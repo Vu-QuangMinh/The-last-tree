@@ -26,8 +26,7 @@ def targets():
     arts = MM.objects(MM.GROUPS["artifacts"])
     for o in arts:
         i = MM._id(o["name"][len("Artifact "):])
-        if i != "scholars_quill":  # (the old committed quill stays; the new one is only an option in Workplace)
-            out.append((os.path.join(AP.PUPPET, "Icon", "Artifact", i + ".png"), True))
+        out.append((os.path.join(AP.PUPPET, "Icon", "Artifact", i + ".png"), True))
     out.append((os.path.join(AP.PUPPET, "Icon", "Effect", "status_stunned.png"), True))
     out.append((os.path.join(AP.PUPPET, "Icon", "Artifact", "hammer.png"), True))
     for b in ("shop_bag_marbles", "shop_bag_cards"):
