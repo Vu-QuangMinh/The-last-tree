@@ -63,14 +63,20 @@ func _test_custom(id: String) -> void:
 			_card_fx_lab()
 
 
-## Test mode's card animation lab (the user, 2026-11-28): a marble fight against three enemies, and every marble card
-## in a list on the right. A click plays that card's animation (CardFx) on the chosen target, from the first card of
-## the row: only the show, nothing is cast, so nobody takes damage or dies. Powers, buffs and chant tricks play on you.
+## Test mode's card animation lab (the user, 2026-11-28): a marble fight against three enemies that never die, and every
+## marble card laid out big along the bottom, as in Test mode's card picker. A click plays that card's animation (CardFx)
+## from that card on the chosen target, then the blow lands as in a real fight (the puppet swings on its rope): only the
+## show, nothing is cast, so nobody takes damage. While it plays the cards fade back, so what lands on you shows.
+const LAB_ZOOM := 0.92  # (the lab's cards: bigger than the picker's 0.72)
+const LAB_COLS := 7
+
+
 func _card_fx_lab() -> void:
 	main._test_mode = true
 	main.run = RunState.new()
 	main.run.setup(GameData.db, SaveManager.unlocked_spells(), SaveManager.unlocked_artifacts())
 	main.run.row = 4
+	main.run.kills = 1  # (not the run's first fight, which is always one spirit alone: all three stand)
 	var f := main.run.make_fight(["iceling", "zephling", "ashling"])
 	var fs := main._new_fight_screen(f)
 	fs.test_mode = true
@@ -79,19 +85,19 @@ func _card_fx_lab() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 6
 	fs.add_child(layer)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiTheme.panel_box(0.85, 10))
-	panel.position = Vector2(1500, 70)
-	panel.size = Vector2(400, 940)
-	layer.add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	panel.add_child(v)
-	v.add_child(UiTheme.heading("Card animations", 24, UiTheme.ACCENT))
+	# the target and Back, top right
+	var top := PanelContainer.new()
+	top.add_theme_stylebox_override("panel", UiTheme.panel_box(0.85, 10))
+	top.position = Vector2(1420, 70)
+	layer.add_child(top)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 6)
+	top.add_child(tv)
+	tv.add_child(UiTheme.heading("Card animations", 22, UiTheme.ACCENT))
 	var target := [1]  # (which enemy a targeted card aims at: 0 left, 1 middle, 2 right)
 	var tgt_row := HBoxContainer.new()
 	tgt_row.add_theme_constant_override("separation", 6)
-	v.add_child(tgt_row)
+	tv.add_child(tgt_row)
 	tgt_row.add_child(UiTheme.label("Target:", 18, Color.WHITE))
 	var tbtns := []
 	for k in 3:
@@ -106,31 +112,39 @@ func _card_fx_lab() -> void:
 			target[0] = kk
 			for j in 3:
 				(tbtns[j] as Button).button_pressed = j == kk)
-	var back := UiTheme.button("Back to Test mode", open_test_mode, 18)
-	v.add_child(back)
+	tv.add_child(UiTheme.button("Back to Test mode", open_test_mode, 18))
+	# every card, big, in a scrolling grid along the bottom
+	var strip := PanelContainer.new()
+	strip.add_theme_stylebox_override("panel", UiTheme.panel_box(0.8, 8))
+	var card_h := SpellCard.H * LAB_ZOOM
+	strip.position = Vector2(10, 1080 - (card_h * 2.0 + 40.0))
+	strip.size = Vector2(1900, card_h * 2.0 + 30.0)
+	layer.add_child(strip)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(380, 780)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 3)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
+	strip.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = LAB_COLS
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 10)
+	scroll.add_child(grid)
 	var ids: Array = MarbleCards.C.keys()
 	ids.sort_custom(func(a, b): return String(MarbleCards.card(String(a)).name) < String(MarbleCards.card(String(b)).name))
 	for id in ids:
 		var cid := String(id)
-		var c := MarbleCards.card(cid)
-		var fam := CardFx.family(cid)
-		var b := UiTheme.button("%s  ·  %s" % [String(c.name), fam], func(): _card_fx_play(fs, cid, int(target[0])), 16)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.tooltip_text = MarbleCards.text(cid)
-		list.add_child(b)
+		var sp := main.run.spell(cid)
+		if sp.is_empty():
+			continue
+		var card := SpellCard.make(sp)
+		card.zoom = LAB_ZOOM
+		card.tooltip_text = "%s  (%s)" % [MarbleCards.text(cid), CardFx.family(cid)]
+		card.clicked.connect(func(c: SpellCard): _card_fx_play(fs, cid, int(target[0]), c, strip))
+		grid.add_child(card)
 
 
-## The lab: card `cid`'s animation, aimed at enemy `t` (or all of them, or you, as the card does).
-func _card_fx_play(fs: FightScreen, cid: String, t: int) -> void:
+## The lab: card `cid`'s animation from the clicked card, aimed at enemy `t` (or all of them, or you, as the card does),
+## then the blow lands as in a real fight (a hit: the puppet swings the way the projectile went).
+func _card_fx_play(fs: FightScreen, cid: String, t: int, from_card: Control = null, strip: Control = null) -> void:
 	if not is_instance_valid(fs) or not (fs.fight is MarbleBridge):
 		return
 	var br := fs.fight as MarbleBridge
@@ -147,7 +161,21 @@ func _card_fx_play(fs: FightScreen, cid: String, t: int) -> void:
 		"all": targets = foes
 	var eff := {"op": String(fx.op), "n": int(fx.n), "target": "self" if String(fx.to) == "you" else "target"}
 	CardFx._last.erase(cid)  # (always its full show, never the quick repeat)
-	fs._anim({"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": br.loadout[0], "from_artifact": "", "drawn": [], "card": cid})
+	if is_instance_valid(strip):  # (the cards fade back while it plays: what lands on you shows)
+		strip.create_tween().tween_property(strip, "modulate:a", 0.18, 0.15)
+	var ev := {"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": br.loadout[0], "from_artifact": "", "drawn": [], "card": cid}
+	if is_instance_valid(from_card):
+		ev["from_pos"] = from_card.get_global_rect().get_center()
+	await fs._anim(ev)
+	if is_instance_valid(fs) and not targets.is_empty():  # (the blow lands: as a real fight's hit / status, the puppet swings)
+		await fs._anim({"type": "effect", "op": String(fx.op), "eff": eff, "targets": targets})
+		for k2 in ["shield", "heal"]:  # (a card that also gives you Shield / heals: Elemental Core)
+			if is_instance_valid(fs) and c.p.has(k2):
+				await fs._anim({"type": "effect", "op": k2, "eff": {"op": k2, "n": int(c.p[k2])}, "targets": []})
+	elif is_instance_valid(fs) and String(fx.op) in ["shield", "heal", "aegis", "thorns"]:  # (what it gives you lands on your HP bar: the heal / shield mist, as in a real fight)
+		await fs._anim({"type": "effect", "op": String(fx.op), "eff": {"op": String(fx.op), "n": maxi(1, int(fx.n))}, "targets": []})
+	if is_instance_valid(strip):
+		strip.create_tween().tween_property(strip, "modulate:a", 1.0, 0.3).set_delay(0.6)
 
 
 ## A test fight: the picked enemies against the picked spells, at full HP, then back to the test screen.

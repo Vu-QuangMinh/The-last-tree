@@ -523,8 +523,34 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 							var dm: Dictionary = nd[nd.size() - 1 - dk]
 							var dsym := String(dm.get("sym", ""))
 							drawn.append("?" if dsym == "star" else String(dm.get("c", "F")) + ("|" + dsym if dsym != "" else ""))
-					last_fx = {"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": sp, "from_artifact": "", "drawn": drawn, "card": cid}
+					if cid in ["geyser", "elizes_hesitation"]:  # (only charging, or does it go off? its show differs: a gathering, or the blast)
+						var fires := false
+						for k2 in range(k + 1, evs.size()):
+							var t2 := String(evs[k2].type)
+							if t2 == "cast":
+								break
+							if t2 in ["hit", "stun", "foe_stunned"]:
+								fires = true
+						if not fires:
+							cid += ":charge"
+					var hits := 0
+					for k3 in range(k + 1, evs.size()):
+						if String(evs[k3].type) == "cast":
+							break
+						if String(evs[k3].type) == "hit":
+							hits += 1
+						if String(evs[k3].type) == "self_damage" and cid in ["embracing_the_pain", "full_glass"] and evs[k3].has("_snap"):
+							player.hp = float(evs[k3]._snap.hp)  # (your HP drops as the blood is drawn out, not after: the user 2026-11-28)
+					last_fx = {"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": sp, "from_artifact": "", "drawn": drawn, "card": cid,
+						"info": {"hits": hits, "bag": m.mrun.bag.map(func(mb): return String(mb.get("c", "F")))}}
 					await anim.call(last_fx)
+			"thunder":  # (Thunderstorm: a bolt from the cloud; "at", not "foe", so it is not taken for that enemy's turn)
+				var tz := _es(int(ev.get("at", -1)))
+				if tz != null:
+					await anim.call({"type": "thunder", "enemy": tz})
+			"forgery":  # (Forgery: each new ticket is forged on the dimmed screen; a click sends it to its slot)
+				_b_show(s)
+				await anim.call({"type": "forgery", "tickets": ev.tickets})
 			"fx_again":  # (a card that repeats: its spell effect plays again for each repeat: Focus Fire)
 				if not last_fx.is_empty():
 					await anim.call(last_fx)
