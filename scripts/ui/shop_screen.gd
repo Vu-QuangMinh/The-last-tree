@@ -683,8 +683,12 @@ func _refresh() -> void:
 				box.add_child(holder)
 			"card_bag", "marble_bag":
 				var cb: bool = it.kind == "card_bag"
-				var bag := UiTheme.label("🎴" if cb else "🔮", 84, Color.WHITE)
-				bag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				var bag: Control = UiSkin.icon("shop_bag_cards" if cb else "shop_bag_marbles", 110.0)  # (the painted pouch, 2026-11-30; the emoji only when the picture is missing)
+				if bag != null:
+					bag.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				else:
+					bag = UiTheme.label("🎴" if cb else "🔮", 84, Color.WHITE)
+					(bag as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				bag.mouse_filter = Control.MOUSE_FILTER_PASS
 				box.set_meta("tip", Keywords.tooltip("A bag of cards" if cb else "A bag of marbles",
 					"Open it and choose 1 of 3 %s. %d%% of the price of one." % ["cards" if cb else "marbles", int(RunState.BAG_DISCOUNT * 100)]))

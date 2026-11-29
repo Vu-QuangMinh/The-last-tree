@@ -1,0 +1,17 @@
+Ticket Health: Common ticket with an orange border; the pictogram on the plate is one plump carved wooden heart painted warm red with a cream highlight.
+Ticket Marble: Common ticket with an orange border; the pictogram on the plate is one round glass marble painted pearly white with a swirl of blue inside and a small cream glint.
+Ticket Shield: Common ticket with an orange border; the pictogram on the plate is one round carved wooden buckler painted steel blue-grey with a brass boss in the middle and a thin brass rim.
+Ticket Greater Marble: Rare ticket with a shining gold border; the pictogram on the plate is a tight cluster of five glass marbles of different colours (red, blue, green, ochre gold and white) piled together, each with a small cream glint.
+Ticket Duplication: Common ticket with an orange border; the pictogram on the plate is two identical glass marbles painted pearly white with a blue swirl, side by side, with a small carved plus sign painted dark red between them.
+Ticket Timeout: Common ticket with an orange border; the pictogram on the plate is one carved wooden hourglass with dark walnut caps and posts, ochre gold sand running through its glass waist.
+Ticket Wax: Common ticket with an orange border; the pictogram on the plate is one blob of deep violet-purple sealing wax with a wavy edge, stamped with a ring in the middle, and a small cream highlight.
+Ticket Blessing: Common ticket with an orange border; the pictogram on the plate is one thin shining golden halo ring seen from slightly above, with three short cream light rays above it.
+Ticket Fixing: Common ticket with an orange border; the pictogram on the plate is a small carved wooden hammer and a steel blue-grey wrench crossed in an X, with brass details.
+Ticket Money: Rare ticket with a shining gold border; the pictogram on the plate is a short stack of round ochre-gold coins with one more coin standing upright on the stack, shining with two small cream sparkles.
+Ticket Discount: Common ticket with an orange border; the pictogram on the plate is one big hand-painted red percent sign made of two small round circles and a slanted slash between them.
+Ticket Carving: Common ticket with an orange border; the pictogram on the plate is one steel blue-grey wood chisel with a walnut handle carving into a small pale wooden marble, with two tiny curled wood shavings.
+Ticket Encore: Common ticket with an orange border; the pictogram on the plate is two overlapping theatre masks, one smiling cream-and-gold mask and one sad teal mask, tied with a short red ribbon.
+Ticket Rehearsal: Common ticket with an orange border; the pictogram on the plate is two curved arrows chasing each other in a circle (a redo symbol), painted teal with cream edges.
+Ticket Upgrade: Rare ticket with a shining gold border; the pictogram on the plate is one big carved golden star with a bold green arrow pointing up from its top, and two small cream sparkles.
+Ticket Removal: Common ticket with an orange border; the pictogram on the plate is one pair of open steel blue-grey scissors with red handles.
+Ticket Mystery: Common ticket with an orange border; the pictogram on the plate is one big hand-painted question mark in deep red with a small cream dot, a few tiny cream sparkles around it.

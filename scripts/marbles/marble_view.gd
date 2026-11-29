@@ -6,7 +6,7 @@ extends Control
 
 signal pressed
 
-const COLS := {"F": Color(0.92, 0.36, 0.18), "W": Color(0.25, 0.55, 0.95), "A": Color(0.62, 0.86, 0.6)}
+const COLS := {"F": Color(0.85, 0.16, 0.16), "W": Color(0.15, 0.45, 0.85), "A": Color(0.22, 0.72, 0.58)}
 const SYM := {"sword": "🗡", "shield": "🛡", "coin": "🪙", "heart": "❤", "skull": "💀", "wing": "🪽", "star": "⭐",
 	"fist": "✊", "ghost": "👻"}
 ## What each carving does when a card's pattern counts its marble (2026-11-22: not when the chant is spoken).
@@ -54,7 +54,8 @@ func _draw() -> void:
 	var col: Color = Color(0.45, 0.45, 0.5) if veiled else (Color(0.95, 0.85, 0.4) if sym == "star" else COLS.get(colour, Color.GRAY))
 	# the main mode's Essence art (2026-11-21: Marble mode looks like the main mode); the plain ball when the art is missing
 	var star := sym == "star" and not veiled
-	var art: Texture2D = null if veiled else UiSkin.tex("essence_any" if star else String(ElementIcon.ART.get(colour, "")))
+	var glass := ElementIcon.carved_art(colour, sym)
+	var art: Texture2D = null if veiled else UiSkin.tex("essence_any" if star else (glass if glass != "" else String(ElementIcon.ART.get(colour, ""))))
 	if art != null:
 		draw_texture_rect(art, Rect2(Vector2.ZERO, size), false)
 	else:
@@ -68,7 +69,7 @@ func _draw() -> void:
 	elif star:
 		if art == null:  # (no art: a "?" on the ball, like the fight's any-colour marble)
 			draw_string(font, c + Vector2(-r, r * 0.38), "?", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 1.1), Color.WHITE)
-	elif sym != "":
+	elif sym != "" and glass == "":
 		var at := c + Vector2(-r, r * 0.36)
 		var fs := int(r * 0.95)
 		draw_string_outline(font, at, String(SYM.get(sym, "")), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, 6, Color(0, 0, 0, 0.7))

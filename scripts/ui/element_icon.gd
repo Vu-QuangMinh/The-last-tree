@@ -27,7 +27,15 @@ var _lift_tween: Tween
 ## New theme: the bead art for each element (anything else, "?" included, is the wildcard bead)
 const ART := {"F": "essence_fire", "W": "essence_water", "A": "essence_wind"}
 ## the halo colour of a lit orb
-const GLOW := {"F": Color(1.0, 0.55, 0.15), "W": Color(0.35, 0.7, 1.0), "A": Color(0.6, 1.0, 0.55)}
+const GLOW := {"F": Color(1.0, 0.28, 0.22), "W": Color(0.25, 0.6, 1.0), "A": Color(0.3, 0.9, 0.68)}  # (the glass marbles: ruby red, sea blue, jade green leaning blue)
+
+
+## The glass marble picture of a carved marble ("essence_fire_sword"), or "" when there is none (then the plain ball and the stamped disc are drawn).
+static func carved_art(p_el: String, p_carve: String) -> String:
+	if p_carve == "" or p_carve == "star" or p_carve == "gone" or not ART.has(p_el):
+		return ""
+	var n := "%s_%s" % [ART[p_el], p_carve]
+	return n if UiSkin.tex(n) != null else ""
 
 
 static func make(p_el: String, px := 40.0) -> ElementIcon:
@@ -250,6 +258,7 @@ func _draw() -> void:
 	if el == "stone":
 		_draw_stone(c, r)
 		return
+	var glass := carved_art(el, carve)
 	if el == "hidden" and UiSkin.draw_fit(self, "essence_unknown", c, r * 2.0 + 2.0, Color(1, 1, 1, a)):
 		pass  # (Puppet: the grey wooden ball with the brass question mark)
 	elif el == "hidden":
@@ -259,7 +268,7 @@ func _draw() -> void:
 		var hf := get_theme_default_font()
 		var hs := int(r * 1.35)
 		draw_string(hf, c + Vector2(-hs * 0.28, hs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, hs, Color(0.85, 0.87, 0.92, a))
-	elif UiSkin.draw_fit(self, ART.get(el, "essence_any"), c, r * 2.0 + 2.0, Color(1, 1, 1, a)):
+	elif UiSkin.draw_fit(self, glass if glass != "" else String(ART.get(el, "essence_any")), c, r * 2.0 + 2.0, Color(1, 1, 1, a)):
 		pass  # the New theme's art
 	elif CardPip.ICON.has(el):
 		CardPip.draw_pip(self, c, r, el, a)
@@ -345,7 +354,7 @@ func _draw() -> void:
 			draw_circle(c + s[0], (2.0 + 3.0 * s[2]) * maxf(1.0, r / 40.0), Color(1.0, 0.97, 0.8, s[2]))
 	if carve == "gone":  # (a used-up Ghost marble: faded, the turn it was used)
 		modulate.a = 0.3
-	elif carve != "" and carve != "star":
+	elif carve != "" and carve != "star" and glass == "":
 		_draw_carve(c, r)
 
 

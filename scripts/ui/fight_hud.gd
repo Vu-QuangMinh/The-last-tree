@@ -125,6 +125,7 @@ func _hud_up(secs := 0.8, free_input := true) -> void:
 	scr._machine_ready = true
 	if free_input:
 		scr.busy = false
+		_refresh_all()  # (Pass / Chant were drawn greyed while busy: draw them again now)
 		_fit_enemy_lift()
 
 

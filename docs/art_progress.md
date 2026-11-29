@@ -9,6 +9,12 @@ Art pipeline: ImageSet (prompts/styles live next to the art in `assets/**`), Tac
 - Icons per room (see `map_room_art_prompts.txt` for what is already drawn): Fuse screen (title flame, eye "See all", warning, wake, arrow), Merchant (cart for the title, price tag, Buy coin), event cost/reward glyphs (Max HP, Leaves, artifact, spell, Legendary, Cursed, purple resin), tutorial pointing hands + Sprout box, Elite / Boss badges, Resin icon (no icon yet).
 - Other rooms are still plain screens over their backgrounds (campfire is the only one rebuilt from separate objects).
 
+## Open after 2026-11-30
+- Choose the Scholar's Quill: old (in game) or `assets/Workplace/artifacts/scholars_quill_NEW_option.png`.
+- Style files in `assets/Workplace/*/` still say black background; art is now made on magenta #FF00FF.
+- Check by eye: hammer in the artifact pick screen and top HUD; orbs everywhere else.
+- Failing test `test_spell_offer_only_from_unlocked` (not investigated).
+
 ## Code
 - Fairy (Lost Sprite event): art and voice read female, text says "he / Help him" (`map_events.gd`, key in `event_stage.gd` + tests): pick one.
 - Old unused 512 px `Enemies/Act2/briar_wall_{left,right}.png` and `Act1/briar_wall_right.png`: can be deleted.
