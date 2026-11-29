@@ -11,9 +11,7 @@ Art pipeline: ImageSet (prompts/styles live next to the art in `assets/**`), Tac
 
 ## Open after 2026-11-30
 - Choose the Scholar's Quill: old (in game) or `assets/Workplace/artifacts/scholars_quill_NEW_option.png`.
-- Style files in `assets/Workplace/*/` still say black background; art is now made on magenta #FF00FF.
 - Check by eye: hammer in the artifact pick screen and top HUD; orbs everywhere else.
-- Failing test `test_spell_offer_only_from_unlocked` (not investigated).
 
 ## Code
 - Fairy (Lost Sprite event): art and voice read female, text says "he / Help him" (`map_events.gd`, key in `event_stage.gd` + tests): pick one.

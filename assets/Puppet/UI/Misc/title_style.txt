@@ -2,6 +2,6 @@ Style: a real physical wooden title sign genuinely hand-carved from thick solid 
 
 Lighting: soft even diffuse light from the upper left, gentle natural shading that shows the depth of the carving, no strong highlights, no glossy shine.
 
-Composition: only the title lettering, centred, seen straight from the front with no perspective, filling the image with a small even margin. Isolated on a pure black seamless background (#000000): no cast shadow on the background, no reflection, no gradient, no other objects, no hands.
+Composition: only the title lettering, centred, seen straight from the front with no perspective, filling the image with a small even margin. Isolated on a pure magenta seamless background (#FF00FF): no cast shadow on the background, no reflection, no gradient, no other objects, no hands.
 
-Must look like a tangible wooden craft object with real material texture. Not vector art, not flat colours, not clean outlines, not a sticker, not plastic, not glossy, not a 3D game render.
+Must look like a tangible wooden craft object with real material texture. Not vector art, not flat colours, not clean outlines, not a sticker, not plastic, not glossy, not a 3D game render. The subject itself must contain no magenta and no hot pink, so the background can be keyed out cleanly.

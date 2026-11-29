@@ -2,6 +2,6 @@ Style: chunky hand-painted wooden game-UI pieces exactly in the style of the ref
 
 Lighting: soft even light from the upper left, gentle shading, a soft brass glint on the metal, no strong shine.
 
-Composition: this one object only, centred, seen straight from the front with no perspective, filling the image with a small even margin. Isolated on a pure black seamless background (#000000), as if cut out: no cast shadow, no reflection, no gradient, no table, no other objects, no hands. Every object is completely empty: nothing is written or drawn on it, no cross, no symbol.
+Composition: this one object only, centred, seen straight from the front with no perspective, filling the image with a small even margin. Isolated on a pure magenta seamless background (#FF00FF), as if cut out: no cast shadow, no reflection, no gradient, no table, no other objects, no hands. Every object is completely empty: nothing is written or drawn on it, no cross, no symbol.
 
-Must look like a tangible painted craft object with real material texture. Not vector art, not clean outlines, not a flat sticker, not a 3D game render. No text, letters, numbers, logos or watermark.
+Must look like a tangible painted craft object with real material texture. Not vector art, not clean outlines, not a flat sticker, not a 3D game render. No text, letters, numbers, logos or watermark. The subject itself must contain no magenta and no hot pink, so the background can be keyed out cleanly.

@@ -2,4 +2,4 @@ Style: one paint splat as a real physical smear of thick opaque gouache paint on
 
 Lighting: soft even diffuse light from the upper left, gentle shading showing the thickness of the paint, no strong glare.
 
-Composition: this one splat only, centred, seen straight from above with no perspective, filling most of the square image with an even margin, a bold silhouette. Isolated on a pure flat black seamless background (#000000), as if cut out: no table, no surface, no cast shadow, no reflection, no text.
+Composition: this one splat only, centred, seen straight from above with no perspective, filling most of the square image with an even margin, a bold silhouette. Isolated on a pure flat magenta seamless background (#FF00FF), as if cut out: no table, no surface, no cast shadow, no reflection, no text. The subject itself must contain no magenta and no hot pink, so the background can be keyed out cleanly.

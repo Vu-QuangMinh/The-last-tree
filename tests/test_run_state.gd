@@ -37,11 +37,12 @@ func test_spell_offer_is_new_and_distinct() -> void:
 			ids[s.id] = true
 
 
-func test_spell_offer_only_from_unlocked() -> void:
+func test_spell_offer_from_all_spells() -> void:
+	# (since 2026-11-22 an offer is drawn from every spell in the game, not only the unlocked ones; never a starter)
 	var r := RunState.new()
 	r.setup(db, ["ember", "droplet", "whisper"], [], 5)
 	for s in r.spell_offer(3, "fight"):
-		assert_true(s.id in ["ember", "droplet", "whisper"], "%s was unlocked" % s.id)
+		assert_true(not db.get_spell(s.id).is_empty() and not s.get("starter", false), "%s is a real, non-starter spell" % s.id)
 
 
 func test_same_seed_same_offer() -> void:

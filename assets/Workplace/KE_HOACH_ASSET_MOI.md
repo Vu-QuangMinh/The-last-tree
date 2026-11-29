@@ -33,7 +33,7 @@ Nền Treasure Room + Screen Victory; rương mở/đóng; khung thẻ Treasure 
 
 ## 2. Phong cách theo từng loại (khớp game: rối gỗ Séc cổ, sơn sữa sờn mép)
 
-Chung: nền ĐEN thuần #000000; vật thể một mình, giữa ảnh, không đĩa/vòng/khung đỡ phía sau; không chữ; cắt nền bằng Tachnen; KHÔNG resize, chỉ trim viền.
+Chung: nền HỒNG thuần #FF00FF (vật thể không có hồng); vật thể một mình, giữa ảnh, không đĩa/vòng/khung đỡ phía sau; không chữ; cắt nền bằng Tachnen; KHÔNG resize, chỉ trim viền.
 
 - **A. Artifact**: dùng đúng `artifact_icons_style.txt` có sẵn (vật gỗ chạm tay, sơn sữa đỏ-nâu vàng-kem-xanh mòng két, chi tiết đồng/sắt cũ, nhìn vuông, đọc được ở 48 px). Mỗi artifact một vật thể đơn, góc nhìn thẳng. Token: 4 đồng xu/viên gỗ dẹt đúng màu đỏ/xanh dương/xanh lá/cầu vồng; Tim: cùng một khuôn tim gỗ, khác chất liệu (gai, than hồng, đen tím); Cursed Book: sách bìa gỗ có ổ khoá xích, viền tím ám.
 - **B. Vé**: kiểu vé hội chợ xưa, bìa giấy cứng kem ngả vàng dán lên nền gỗ, mép răng cưa/khuyết tròn hai bên, chấm sơn tay đỏ cam; Common viền cam, Rare viền vàng (đúng màu code đang dùng); ở giữa chỉ một pictogram sơn tay (tim, khiên, đồng xu...). Không chữ (luật "vé không có chữ"). Gửi Gemini ở tỉ lệ 2.1:1 (dưới ngưỡng 21:9, không cần khung đệm). Lưu ý: các khuyết/răng cưa phải trong suốt sau khi cắt nền, nên nền đen phải rõ.
