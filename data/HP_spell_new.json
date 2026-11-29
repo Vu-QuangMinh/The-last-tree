@@ -369,10 +369,10 @@
    "id": "heat_armor",
    "name": "Heat Armor",
    "pattern": "WFA",
-   "text": "Gain 2 Thorns.",
+   "text": "Gain 2 Thorns. Gain 2 Shield.",
    "upgrades": [
-    "Gain 3 Thorns.",
-    "Gain 4 Thorns."
+    "Gain 3 Thorns. Gain 3 Shield.",
+    "Gain 4 Thorns. Gain 4 Shield."
    ],
    "text_user": "Gain 2 thorn (thorn last for the rest of the fight)",
    "upgrades_user": [
@@ -715,7 +715,7 @@
   },
   {
    "id": "flame_of_vengance",
-   "name": "Flame of Vengeance",
+   "name": "Crown of Thorns",
    "pattern": "FWFW",
    "text": "Power: for every 5 Shield you lose, gain 1 Thorns.",
    "upgrades": [
@@ -826,7 +826,7 @@
   },
   {
    "id": "desperate_drop",
-   "name": "Desperate Drop",
+   "name": "Cleansing Flame",
    "pattern": "WFFF",
    "text": "Cleanse. Apply 3 Burn to all enemies for each debuff removed.",
    "upgrades": [
@@ -1571,7 +1571,7 @@
   },
   {
    "marbles": "Fire, Wind, Water",
-   "name": "Alchemy",
+   "name": "Forgery",
    "text": "Get 1 random ticket. Self-replace.",
    "upgrades": [
     "Get 2 random tickets. Self-replace.",
@@ -1615,14 +1615,14 @@
    ]
   },
   {
-   "marbles": "Water, Fire, Water",
+   "marbles": "Water",
    "name": "A Daughter's Secret",
-   "text": "Lose 20 max HP (it can kill you). Apply 1 Stun.",
+   "text": "Lose 10 max HP (it can kill you). Apply 1 Stun. Durability 1.",
    "upgrades": [
-    "Lose 15 max HP (it can kill you). Apply 1 Stun.",
-    "Lose 10 max HP (it can kill you). Apply 1 Stun."
+    "Lose 7 max HP (it can kill you). Apply 1 Stun. Durability 1.",
+    "Lose 5 max HP (it can kill you). Apply 1 Stun. Durability 1."
    ],
-   "notes": "Rare. Unlocked by beating the game once (2026-11-27).",
+   "notes": "Rare. Unlocked by beating the game once (2026-11-27). 1 Water, -10 / -7 / -5, Durability 1 (2026-11-28).",
    "text_user": "Reduce your max HP by 20 for this fight. Stun 1 (can be lethal)",
    "upgrades_user": [
     "Reduce your max HP by 15 for this fight. Stun 1 (can be lethal)",
@@ -1688,7 +1688,7 @@
   },
   {
    "marbles": "Water, Wind, Fire",
-   "name": "Embracing the Pain",
+   "name": "Hemomancy",
    "text": "Take 2 damage. Gain 6 Shield.",
    "upgrades": [
     "Take 2 damage. Gain 9 Shield.",

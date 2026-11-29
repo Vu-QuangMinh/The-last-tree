@@ -41,7 +41,7 @@ const C := {
 	"updraft": {"p": "FAA", "n": "Updraft", "L": [{"shield": 2, "next": 1}, {"shield": 4, "next": 1}, {"shield": 2, "next": 2}]},
 	"alcohol": {"p": "WFF", "n": "Alcohol", "L": [{"power": 1, "sburn": 3}, {"power": 1, "sburn": 2}, {"power": 1}]},
 	"cyclone": {"p": "WFW", "n": "Cyclone", "t": true, "L": [{"x": 2}, {"x": 3}, {"x": 4}]},
-	"heat_armor": {"p": "WFA", "n": "Heat Armor", "L": [{"thorns": 2}, {"thorns": 3}, {"thorns": 4}]},
+	"heat_armor": {"p": "WFA", "n": "Heat Armor", "L": [{"thorns": 2, "shield": 2}, {"thorns": 3, "shield": 3}, {"thorns": 4, "shield": 4}]},  # (+ Shield as much, the user 2026-11-28)
 	"water_gun": {"p": "WWF", "n": "Water Gun", "t": true, "L": [{"x": 2}, {"x": 3}, {"x": 4}]},  # (2026-11-22: x damage, +x per card with Water cast before it this turn)
 	"ocean": {"p": "WWW", "n": "Ocean", "L": [{"shield": 5}, {"shield": 7}, {"shield": 9}]},
 	"rain": {"p": "WWA", "n": "Rain", "L": [{"shield": 2}, {"shield": 4}, {"shield": 6}]},
@@ -62,8 +62,8 @@ const C := {
 	"all_out": {"p": "FFFA", "n": "All-Out", "power": true, "L": [{"x": 30}, {"x": 40}, {"x": 60}]},
 	"stick_and_carrot": {"p": "FFWW", "n": "Stick and Carrot", "t": true, "L": [{"d": 0}, {"d": 3}, {"d": 5}]},
 	"adams_awakening": {"p": "FFAW", "n": "Adam's Awakening", "power": true, "L": [{}, {"burn": 1}, {"burn": 1, "power": 1}]},
-	"flame_of_vengeance": {"p": "FWFW", "n": "Flame of Vengeance", "power": true, "L": [{"x": 5}, {"x": 4}, {"x": 3}]},
-	"desperate_drop": {"p": "WFFF", "n": "Desperate Drop", "L": [{"burn": 3, "all": true}, {"burn": 5, "all": true}, {"burn": 7, "all": true}]},
+	"flame_of_vengeance": {"p": "FWFW", "n": "Crown of Thorns", "power": true, "L": [{"x": 5}, {"x": 4}, {"x": 3}]},
+	"desperate_drop": {"p": "WFFF", "n": "Cleansing Flame", "L": [{"burn": 3, "all": true}, {"burn": 5, "all": true}, {"burn": 7, "all": true}]},
 	"fervor_of_the_first_apostle": {"p": "WFFW", "n": "Fervor of the First Apostle", "power": true, "L": [{}, {"thorns": 1}, {"thorns": 2}]},
 	"implosion": {"p": "WFFA", "n": "Implosion", "t": true, "L": [{"x": 1}, {"x": 2}, {"x": 3}]},
 	"gaze_of_the_princess": {"p": "WFWF", "n": "Gaze of the Princess", "t": true, "L": [{"stun": 1, "dur": 2}, {"stun": 1, "dur": 3}, {"stun": 1, "dur": 4}]},
@@ -93,15 +93,15 @@ const C := {
 	"hot_blood": {"p": "FWW", "n": "Hot Blood", "power": true, "L": [{"x": 20}, {"x": 15}, {"x": 10}]},
 	"glass_cannon": {"p": "FWA", "n": "Glass Cannon", "t": true, "L": [{"x": 2, "dur": 1}, {"x": 3, "dur": 1}, {"x": 3, "dur": 2}]},  # (2 a marble, the chant's marbles gone for the fight: 2026-11-27)
 	"ludwigs_inspiration": {"p": "FAF", "n": "Ludwig's Inspiration", "L": [{"x": 2, "dur": 1}, {"x": 4, "dur": 1}, {"x": 4, "dur": 2}]},
-	"alchemy": {"p": "FAW", "n": "Alchemy", "L": [{"x": 1}, {"x": 2}, {"x": 3}]},
+	"alchemy": {"p": "FAW", "n": "Forgery", "L": [{"x": 1}, {"x": 2}, {"x": 3}]},
 	"toxic_wind": {"p": "FAA", "n": "Toxic Wind", "L": [{"vuln": 1, "weak": 1, "expose": 1, "all": true, "cd": 1}, {"vuln": 1, "weak": 1, "expose": 1, "all": true}, {"vuln": 1, "weak": 1, "expose": 1, "all": true}]},
 	"over_exertion": {"p": "WFF", "n": "Over Exertion", "L": [{"x": 3}, {"x": 2}, {"x": 1}]},
-	"a_daughters_secret": {"p": "WFW", "n": "A Daughter's Secret", "t": true, "L": [{"stun": 1, "x": 20}, {"stun": 1, "x": 15}, {"stun": 1, "x": 10}]},
+	"a_daughters_secret": {"p": "W", "n": "A Daughter's Secret", "t": true, "L": [{"stun": 1, "x": 10, "dur": 1}, {"stun": 1, "x": 7, "dur": 1}, {"stun": 1, "x": 5, "dur": 1}]},  # (1 Water; -10 / -7 / -5 max HP; Durability 1: the user 2026-11-28)
 	"random_things_go": {"p": "WFA", "n": "Random Things Go!", "power": true, "L": [{"x": 1}, {"x": 2}, {"x": 3}]},
 	"borrowed_warmth": {"p": "WWF", "n": "Borrowed Warmth", "t": true, "L": [{"x": 50, "dur": 1}, {"x": 100, "dur": 1}, {"x": 100, "dur": 2}]},
 	"endless_well": {"p": "WWW", "n": "Endless Well", "power": true, "L": [{}, {}, {}]},
 	"iron_maiden": {"p": "WWA", "n": "Iron Maiden", "L": [{"thorns": 1, "x": 1}, {"thorns": 1, "x": 2}, {"thorns": 2, "x": 2}]},  # (Thorns, then Shield for each Thorns: no damage, 2026-11-27)
-	"embracing_the_pain": {"p": "WAF", "n": "Embracing the Pain", "L": [{"self": 2, "shield": 6}, {"self": 2, "shield": 9}, {"self": 2, "shield": 12}]},
+	"embracing_the_pain": {"p": "WAF", "n": "Hemomancy", "L": [{"self": 2, "shield": 6}, {"self": 2, "shield": 9}, {"self": 2, "shield": 12}]},
 	"nilas_blades": {"p": "WAW", "n": "Nila's Blades", "t": true, "L": [{"d": 5, "x": 1}, {"d": 5, "x": 2}, {"d": 5, "x": 3}]},
 	"knivels_innocence": {"p": "WAA", "n": "Knivel's Innocence", "L": [{"x": 1, "dur": 3}, {"x": 2, "dur": 3}, {"x": 3, "dur": 3}]},
 	"flagellum_of_the_first_apostle": {"p": "AFF", "n": "Flagellum of the First Apostle", "power": true, "L": [{}, {"thorns": 1}, {"thorns": 1, "power": 1}]},
@@ -229,7 +229,8 @@ static func _load_texts() -> void:
 ## The id of a card from the name the user gave it (typos fixed: the ids are the right spellings).
 static func id_of(name: String) -> String:
 	var fixed := {"lazer beam": "laser_beam", "flame of vengance": "flame_of_vengeance", "fevor of the first apostle": "fervor_of_the_first_apostle",
-		"lugwid's inspiration": "ludwigs_inspiration", "knivel's innocent": "knivels_innocence", "all-out": "all_out"}
+		"lugwid's inspiration": "ludwigs_inspiration", "knivel's innocent": "knivels_innocence", "all-out": "all_out",
+		"forgery": "alchemy", "cleansing flame": "desperate_drop", "hemomancy": "embracing_the_pain", "crown of thorns": "flame_of_vengeance"}  # (renamed by the user 2026-11-28: the ids stay)  # (Forgery keeps Alchemy's id: saves and the code know it by that, the user renamed it 2026-11-28)
 	var low := name.strip_edges().to_lower()
 	if fixed.has(low):
 		return String(fixed[low])

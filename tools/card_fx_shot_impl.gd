@@ -38,8 +38,20 @@ func run(t: SceneTree) -> void:
 		var base := root.get_texture().get_image()
 		base.resize(960, 540)
 		base.save_jpg("%s/%s_base.jpg" % [out, id], 0.9)
-		fs._anim({"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": sp, "from_artifact": "", "drawn": [], "card": String(id)})
-		for fr in 84:  # (every other frame for ~1.4 s: tools pick the frames where most is happening)
+		var info := {"hits": 3, "bag": br.m.mrun.bag.map(func(mb): return String(mb.get("c", "F")))}
+		if String(id) == "glass_cannon":  # (no chant on screen here: three marbles where the chant row is)
+			var cr: Vector2 = fs._chant_row.get_global_rect().position + Vector2(40, 30)
+			info["chant"] = [[cr, "F"], [cr + Vector2(60, 0), "W"], [cr + Vector2(120, 0), "A"]]
+		if String(id) == "thunderstorm":  # (the cast, then the cloud strikes twice)
+			fs._anim({"type": "spell_effect", "op": "passive", "eff": eff, "targets": [], "spell": sp, "from_artifact": "", "drawn": [], "card": "thunderstorm", "info": info})
+			(func() -> void:
+				await t.create_timer(0.9).timeout
+				fs._anim({"type": "thunder", "enemy": br.alive()[1]})
+				await t.create_timer(0.6).timeout
+				fs._anim({"type": "thunder", "enemy": br.alive()[0]})).call()
+		else:
+			fs._anim({"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": sp, "from_artifact": "", "drawn": [], "card": String(id), "info": info})
+		for fr in (int(OS.get_environment("SHOT_FRAMES")) if OS.get_environment("SHOT_FRAMES") != "" else 84):  # (every other frame for ~1.4 s: tools pick the frames where most is happening)
 			await t.process_frame
 			if fr % 2 == 0:
 				var img := root.get_texture().get_image()

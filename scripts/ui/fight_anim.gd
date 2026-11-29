@@ -920,6 +920,10 @@ func _anim_event(ev: Dictionary) -> void:
 			await _wait(0.4)
 		"spell_effect":
 			await _spell_fly(ev)
+		"forgery":
+			await _forgery(ev.tickets)
+		"thunder":
+			await _thunder(ev.enemy)
 		"power_proc":
 			# a Power does something: its badge pops and shines, with a chime
 			var pb := _power_badge(String(ev.id))
@@ -2045,6 +2049,8 @@ func _spell_fly(ev: Dictionary) -> void:
 		return
 	var card := _card_for(ev.spell.id)
 	var from := (card.global_position + card.size * card.scale / 2.0) if card else Vector2(960, 620)
+	if ev.has("from_pos"):
+		from = ev.from_pos  # (Test mode's card lab: from the card that was clicked)
 	var src: String = ev.get("from_artifact", "")
 	if src.begins_with("power:"):
 		var badge := _power_badge(src.substr(6))  # a Power repeats it: the show starts from its badge
@@ -2092,9 +2098,26 @@ func _spell_fly(ev: Dictionary) -> void:
 		var tv: EnemyView = scr._views.get(e)
 		if tv != null and is_instance_valid(tv.creature):
 			tv.creature.hit_side = _arrival_side(from, tv.creature.global_position + tv.creature.size / 2.0)
+	if cid in ["embracing_the_pain", "full_glass"]:
+		scr._h_hud._refresh_all()  # (the HP lost shows now, as the blood is drawn out)
+	if cid in ["aoles_magic", "insight_of_the_pianist"] and src == "":  # (the old game's infuse: the card's elements twist and fuse into a new one, which flies to the end of your chant)
+		await _infuse_show(ev)
+		return
+	var info: Dictionary = ev.get("info", {}).duplicate()
+	if scr._hp_bar != null and is_instance_valid(scr._hp_bar):
+		info["hp"] = scr._hp_bar.get_global_rect().get_center() - scr._fx.global_position  # (where your HP bar is: Elemental Core's two balls)
+	if cid == "glass_cannon":
+		var gm := _glass_marbles()
+		if not gm.is_empty():
+			info["chant"] = gm
 	if CardFx.has(cid) and src == "" and op != "draw":  # (a marble card: its own effect, made of what it does and its name)
 		var chant := scr._chant_row.get_global_rect().get_center() if scr._chant_row != null and scr._chant_row.is_visible_in_tree() else from + Vector2(0, -200)
-		var cw := CardFx.play(scr._fx, cid, from, dests, player, chant, int(ev.eff.get("n", 1)), _shake, _hitstop, _fx_behind())
+		var cw := CardFx.play(scr._fx, cid, from, dests, player, chant, int(ev.eff.get("n", 1)), _shake, _hitstop, _fx_behind(),
+			scr._cards.filter(func(c): return is_instance_valid(c)),  # (your cards: Air's wind blows through them)
+			scr._views.values().filter(func(vw): return is_instance_valid(vw) and is_instance_valid(vw.creature)).map(func(vw): return vw.creature.global_position + vw.creature.size / 2.0),  # (where the enemies are: Thunderstorm's cloud)
+			info)  # (how many hits the cast makes, the marbles you own, your chant's marbles: Cyclone, Implosion, Glass Cannon)
+		if cid == "thunderstorm":
+			_storm_cloud()
 		if cw > 0.0:
 			await _wait(cw)
 		return
@@ -2104,6 +2127,212 @@ func _spell_fly(ev: Dictionary) -> void:
 
 
 var _fx_back: Control
+var _storm: Control
+
+
+## Glass Cannon: the marbles of the chant, left to right, each spun fast and faded as it turns into energy (CardFx takes
+## it from there). [[where, letter], ...]
+func _glass_marbles() -> Array:
+	var out := []
+	if scr._chant_row == null or not scr._chant_row.is_visible_in_tree():
+		return out
+	for s in scr._chant_row.get_children():
+		if not (s is Panel):
+			continue
+		for ic in s.get_children():
+			if ic is ElementIcon and String(ic.el) != "stone":
+				out.append([ic.get_global_rect().get_center() - scr._fx.global_position, String(ic.el)])
+				ic.pivot_offset = ic.size / 2.0
+				var tw: Tween = ic.create_tween()
+				tw.tween_property(ic, "rotation", TAU * 5.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				tw.parallel().tween_property(ic, "scale", Vector2(1.15, 1.15), 0.55)
+				tw.tween_property(ic, "modulate:a", 0.0, 0.1)
+	return out
+
+
+## Thunderstorm's cloud: over the enemies, for the rest of the fight (the user, 2026-11-28).
+func _storm_cloud() -> Control:
+	if is_instance_valid(_storm):
+		return _storm
+	var pts: Array = scr._views.values().filter(func(vw): return is_instance_valid(vw) and is_instance_valid(vw.creature)).map(func(vw): return vw.creature.global_position + vw.creature.size / 2.0)
+	var xs: Array = pts.map(func(q): return Vector2(q).x)
+	var w := 700.0 if xs.is_empty() else clampf(float(xs.max()) - float(xs.min()) + 380.0, 500.0, 1400.0)
+	_storm = CardFx.storm_cloud(scr._fx, CardFx.cloud_point(pts) - scr._fx.global_position, w)
+	return _storm
+
+
+## Thunderstorm strikes: a bolt drops straight down from the cloud onto the enemy.
+func _thunder(e: EnemyState) -> void:
+	var cl := _storm_cloud()
+	var v: EnemyView = scr._views.get(e)
+	if v == null or not is_instance_valid(v.creature):
+		return
+	var to := v.creature.global_position + v.creature.size / 2.0 - scr._fx.global_position
+	CardFx.zap(scr._fx, Vector2(to.x + randf_range(-18, 18), cl.position.y + 25.0), to, cl, _shake)
+	Audio.play("sfx_magic_hit")
+	await _wait(0.3)
+
+
+## Aole's Magic, Insight of the Pianist (the user, 2026-11-28: the old infuse animation): the card's own elements twist
+## together on it and fuse into a new marble, which flies to the end of your chant.
+func _infuse_show(ev: Dictionary) -> void:
+	var card := _card_for(ev.spell.id)
+	if card == null:
+		return
+	var born := await _fuse_on_card(card, "?")
+	var to := born + Vector2(0, -120)
+	if scr._chant_row != null and scr._chant_row.is_visible_in_tree():
+		var slots := scr._chant_row.get_children().filter(func(n): return n is Panel and not n.is_queued_for_deletion())
+		var end_slot: Control = null
+		for s in slots:
+			if (s as Control).get_child_count() == 0:
+				end_slot = s
+				break
+		if end_slot == null and not slots.is_empty():
+			end_slot = slots[slots.size() - 1]
+		if end_slot != null:
+			to = end_slot.get_global_rect().get_center()
+	var px := 56.0
+	var orb := ElementIcon.make("?", px)
+	orb.size = Vector2(px, px)
+	orb.pivot_offset = orb.size / 2.0
+	orb.position = born - orb.size / 2.0
+	orb.z_index = 60
+	orb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scr.add_child(orb)
+	var tw := orb.create_tween()
+	tw.tween_property(orb, "position", to - orb.size / 2.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(orb, "rotation", TAU, 0.45)
+	tw.tween_property(orb, "modulate:a", 0.0, 0.15)
+	tw.tween_callback(orb.queue_free)
+	await _wait(0.5)
+
+
+## FORGERY (was Alchemy; the user, 2026-11-28): for each new ticket the screen dims; bubbles of the three colours rise
+## from the card, twisting round each other, and meet in a ball of light in the middle of the screen, which becomes the
+## ticket, a shining light turning behind it. Click it: it shrinks and flies to its place, top left.
+func _forgery(ids: Array) -> void:
+	var r := scr.run
+	var bar: TicketBar = null
+	for n in scr.get_tree().root.find_children("*", "TicketBar", true, false):
+		bar = n
+	var first := r.tickets.size() - ids.size()
+	var hidden := []
+	if bar != null:  # (the new tickets are in your slots already: kept out of sight until they land there)
+		for c in bar.get_children():
+			if c is TicketView and int((c as TicketView).slot) >= first:
+				(c as TicketView).modulate.a = 0.0
+				hidden.append(c)
+	var card := _card_for("alchemy")
+	var from := (card.global_position + card.size * card.scale / 2.0) if card else Vector2(960, 800)
+	for k in ids.size():
+		await _forge_one(String(ids[k]), from, bar, first + k)
+	for c in hidden:
+		if is_instance_valid(c):
+			(c as TicketView).modulate.a = 1.0
+
+
+func _forge_one(id: String, from: Vector2, bar: TicketBar, slot: int) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 6
+	scr.add_child(layer)
+	var ov := Control.new()
+	ov.size = Vector2(1920, 1080)
+	ov.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(ov)
+	var mid := Vector2(960, 470)
+	var st := {"t": 0.0, "rays": 0.0, "spin": 0.0}
+	ov.draw.connect(func():
+		ov.draw_rect(Rect2(Vector2.ZERO, ov.size), Color(0, 0, 0, minf(0.7, float(st.t) * 2.0)))
+		var g: float = st.rays
+		if g <= 0.0:
+			return
+		for ring in 4:  # (the shining light turning behind the ticket: soft rays, a glow)
+			var rr := 640.0 * g * (0.35 + ring * 0.22)
+			for k in 18:
+				var a0: float = float(st.spin) + TAU * k / 18.0
+				ov.draw_colored_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(a0) * rr, mid + Vector2.from_angle(a0 + TAU / 40.0) * rr]), Color(1.0, 0.92, 0.6, 0.11 * (1.0 - ring * 0.2)))
+		for k in 6:
+			ov.draw_circle(mid, (230.0 - k * 34.0) * g, Color(1.0, 0.85, 0.45, 0.07)))
+	var ticker := func(dt: float) -> void:
+		st.t = float(st.t) + dt
+		st.spin = float(st.spin) + dt * 0.35
+		ov.queue_redraw()
+	var tk := Timer.new()  # (its own clock for the dim and the rays)
+	tk.wait_time = 1.0 / 60.0
+	tk.timeout.connect(func(): ticker.call(1.0 / 60.0))
+	ov.add_child(tk)
+	tk.start()
+	var fx := Vfx.make(ov, 5)
+	var cols := [Color(1.0, 0.45, 0.25), Color(0.35, 0.65, 1.0), Color(0.45, 0.95, 0.5)]
+	var rise := 1.0
+	for ci in 3:  # (three strands of bubbles, one per colour, twisting round each other as they rise and meet)
+		var col: Color = cols[ci]
+		var a0 := ci * TAU / 3.0
+		fx.emit(from, rise, 0.0, func(vv: Vfx, it: Vfx.Item, d: float) -> void:
+			var tt := it.t()
+			var axis := from.lerp(mid, tt * tt * (3.0 - 2.0 * tt))
+			var rad := 70.0 * (1.0 - tt) + 6.0
+			var ang := a0 + tt * 14.0
+			var p := axis + Vector2(cos(ang) * rad, sin(ang) * rad * 0.5)
+			if randf() < 40.0 * d:
+				var b := vv.part(p + SpellFx._jit(6), Vector2(0, -randf_range(10, 40)), col, randf_range(0.35, 0.6), randf_range(6, 12), Vfx.BUBBLE)
+				b.add = false
+				b.size1 = b.size0 * 0.6
+			var gl := vv.part(p, Vector2.ZERO, Color(col, 0.55), 0.12, 16.0)
+			gl.size1 = 4.0)
+	fx.glow(mid, 120.0, Color(1, 1, 1, 0.9), 0.5, rise - 0.15)  # (the ball of light they make)
+	fx.glow(mid, 260.0, Color(1.0, 0.9, 0.6, 0.6), 0.7, rise - 0.15)
+	fx.ring(mid, 10.0, 260.0, Color(1, 0.95, 0.75), 0.45, 9.0, rise)
+	await scr.get_tree().create_timer(rise + 0.1).timeout
+	if not is_instance_valid(ov):
+		return
+	st.rays = 1.0
+	fx.flare(mid, 700.0, Color(1, 0.95, 0.8, 0.9), 0.35)
+	fx.burst(mid, 30, Color(1, 0.95, 0.75), Vector2(200, 560), Vector2(0.4, 0.8), Vector2(4, 9))
+	var tv := TicketView.make(id, 200.0)
+	tv.size = tv.custom_minimum_size
+	tv.position = mid - tv.size / 2.0
+	tv.pivot_offset = tv.size / 2.0
+	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tv.scale = Vector2(0.1, 0.1)
+	layer.add_child(tv)  # (over the dimmed screen, not in it: the dim fades away as it flies)
+	tv.create_tween().tween_property(tv, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	var name_l := UiTheme.heading(String(Tickets.get_def(id).get("name", "")), 40, Color(1.0, 0.9, 0.55))
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.size = Vector2(1920, 60)
+	name_l.position = Vector2(0, mid.y + 130)
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(name_l)
+	Audio.play("spell_glow", -2.0)
+	var clicked := [false]
+	ov.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			clicked[0] = true)
+	while not clicked[0] and is_instance_valid(ov):  # (it waits for your click)
+		await scr.get_tree().process_frame
+	if not is_instance_valid(ov):
+		return
+	name_l.queue_free()
+	var to := Vector2(140, 140)
+	var to_h := TicketBar.H
+	if bar != null:
+		for c in bar.get_children():
+			if c is TicketView and int((c as TicketView).slot) == slot:
+				to = (c as Control).get_global_rect().get_center()
+	var tw := tv.create_tween().set_parallel()
+	tw.tween_property(tv, "position", to - tv.size / 2.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(tv, "scale", Vector2.ONE * (to_h / 200.0), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	var fade := ov.create_tween()
+	fade.tween_property(ov, "modulate:a", 0.0, 0.4)
+	await tw.finished
+	if bar != null:
+		for c in bar.get_children():
+			if c is TicketView and int((c as TicketView).slot) == slot:
+				(c as TicketView).modulate.a = 1.0
+	Juice.pop(scr.get_tree(), to, Color(1.0, 0.85, 0.45))
+	Audio.play("elem_pickup")
+	layer.queue_free()
 
 
 ## Which way (+1 right, -1 left) a projectile from `from` is travelling as it reaches `to`, on CardFx's curve (it swings out
@@ -3384,6 +3613,17 @@ func _you_juice(op: String, n: int) -> bool:
 		return false
 	var col: Color = cols[op]
 	var at := (scr._hp_bar.get_global_rect().get_center() if scr._hp_bar != null else _player_point()) - scr._fx.global_position
+	if op == "heal":  # (a mist of green neon plus signs evaporating up, the user 2026-11-28)
+		CardFx.heal_mist(scr._fx, at, n)
+		_pop_number("+%d" % n, at + scr._fx.global_position + Vector2(0, -70), Color(0.45, 1.0, 0.55), 0.35, Color.BLACK, 16)
+		return true
+	if op == "shield":  # (little blue shields evaporating up, the user 2026-11-28)
+		CardFx.shield_mist(scr._fx, at, n)
+		_pop_number("+%d" % n, at + scr._fx.global_position + Vector2(0, -70), Color(0.35, 0.65, 1.0), 0.35, Color.BLACK, 16)
+		return true
+	if op == "aegis":  # (Dodge: its own show is the card's gust and dust wings, CardFx; here only "+1 Dodge", the user 2026-11-28)
+		_pop_number("+%d Dodge" % n, at + scr._fx.global_position + Vector2(0, -70), Color(0.95, 0.95, 0.9), 0.35, Color.BLACK, 14)
+		return true
 	var fx := Vfx.make(scr._fx, 82)
 	fx.glow(at, 170.0, col, 0.45)
 	fx.glow(at, 70.0, Color(1, 1, 1, 0.9), 0.12)

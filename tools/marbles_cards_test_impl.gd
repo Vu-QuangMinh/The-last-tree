@@ -223,7 +223,7 @@ func run() -> void:
 	f = _f(["stick_and_carrot"]); f.block = 6; _cast(f); _ok("Stick and Carrot: your Shield as damage", _hp(f) == 194); done.stick_and_carrot = 1
 	f = _f(["adams_awakening", "firelance"]); f.my_power = 2; _chant(f, ["F", "F", "A", "W", "F", "A"]); f.cast(0); f.cast(1, 0)
 	_ok("Adam's Awakening: Burn + Power", f.foes[0].burn == 5); done.adams_awakening = 1
-	f = _f(["flame_of_vengeance"]); _cast(f); f.block = 10; f._hurt_player(10); _ok("Flame of Vengeance: 10 Shield lost: 2 Thorns", f.my_thorns == 2); done.flame_of_vengeance = 1
+	f = _f(["flame_of_vengeance"]); _cast(f); f.block = 10; f._hurt_player(10); _ok("Crown of Thorns: 10 Shield lost: 2 Thorns", f.my_thorns == 2); done.flame_of_vengeance = 1
 	f = _f(["desperate_drop"]); f.weak = 1; f.burn = 2; _cast(f); _ok("Desperate Drop: 2 cleansed: Burn 6 on all", f.foes[1].burn == 6); done.desperate_drop = 1
 	f = _f(["fervor_of_the_first_apostle"]); _cast(f); f.my_thorns = 2; f._on_attacked(f.foes[0], 3); _ok("Fervor: Thorns as Burn", f.foes[0].burn == 2 and _hp(f) == 200); done.fervor_of_the_first_apostle = 1
 	f = _f(["implosion"]); _cast(f); _ok("Implosion: 1 per marble owned (9)", _hp(f) == 191); done.implosion = 1

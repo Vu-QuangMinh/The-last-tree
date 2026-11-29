@@ -57,7 +57,7 @@ var finger: Foe = null  # Adam's Finger's enemy
 var thunder_k := 1  # Thunderstorm: hits this turn
 var air_bonus := 0  # Air: your Burn cards' Burn +this
 var dodges_gained := 0
-var shield_lost := 0  # (Flame of Vengeance)
+var shield_lost := 0  # (Crown of Thorns)
 var extensions := 0
 ## The carnival artifacts (2026-11-27, see Artifacts): what they count during the fight.
 var token_count := {"F": 0, "W": 0, "A": 0, "all": 0}  # marbles chanted this fight, by colour (the Tokens)
@@ -795,6 +795,7 @@ func _all() -> Array:
 ## Cards whose numbers don't say what they look like: [SpellFx op, where] ("you", "foe", "chant": your chant row).
 ## (2026-11-22: they fell back to "draw", the +1 marble show, though they give no marble.)
 const CARD_FX := {
+	"freeze": ["stun", "all"],  # (it stuns every enemy: its flash grenade lands among them all, 2026-11-28)
 	"wave": ["shield", "you"], "knivels_innocence": ["shield", "you"], "still_lake": ["shield", "you"],
 	"fire_storm": ["burn", "foe"], "stoke_the_fire": ["stoke", "foe"], "borrowed_warmth": ["siphon", "foe"],
 	"steam_engine": ["passive", "you"], "primitive_engine": ["passive", "you"], "over_exertion": ["passive", "you"],
@@ -1005,12 +1006,16 @@ func _effect_body(c: Dictionary, ci: int, target: int) -> void:
 			_recount()
 		"alchemy", "random_things_go":
 			if id == "alchemy":  # (random tickets into your free ticket slots: no bottles any more, the user 2026-11-27)
-				var got := 0
+				var got := []
 				for k in int(p.x):
 					if mrun.tickets.size() < Tickets.SLOTS:
-						mrun.tickets.append(Tickets.random(mrun.rng))
-						got += 1
-				_ev({"type": "bottle", "name": "+%d ticket%s" % [got, "" if got == 1 else "s"] if got > 0 else "Ticket slots full"})
+						var tid := Tickets.random(mrun.rng)
+						mrun.tickets.append(tid)
+						got.append(tid)
+				if got.is_empty():
+					_ev({"type": "bottle", "name": "Ticket slots full"})
+				else:
+					_ev({"type": "forgery", "tickets": got})  # (Forgery, was Alchemy: each ticket is forged on screen, the user 2026-11-28)
 			if mrun.backpack.size() > 0:
 				pending_replace = ci
 		"over_exertion":
@@ -1675,7 +1680,10 @@ func _turn_powers() -> void:
 	if powers.has("thunderstorm"):
 		var step := int(MarbleCards.card("thunderstorm", int(powers.thunderstorm)).p.x)
 		for k in thunder_k:
-			_hit_plain(_random_foe(), 1)
+			var tf := _random_foe()
+			if tf != null:
+				_ev({"type": "thunder", "at": foes.find(tf)})  # (the bolt from the cloud, then the hit)
+			_hit_plain(tf, 1)
 		thunder_k += step
 	if powers.has("adams_awakening"):
 		var p: Dictionary = MarbleCards.card("adams_awakening", int(powers.adams_awakening)).p
