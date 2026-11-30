@@ -199,13 +199,16 @@ func _arrive() -> void:
 			await tw.finished
 		_show_act_sign(true)
 		await FightWait.seconds(scr, 0.6)  # (the cards have landed)
-		scr._h_talk._talk()
+		await scr._h_talk._talk()
+		scr._h_anim._reveal_intents()  # (then the enemies come up with what they'll do)
 		return
 	_hud_up()
 	if tw.is_running():
 		await tw.finished
 	_show_act_sign(true)  # (the props and the enemies are out: the sign goes up after 10 s)
 	scr._h_talk._pianist_start()
+	await FightWait.seconds(scr, 0.3)
+	scr._h_anim._reveal_intents()  # (the enemies come up with what they'll do, one by one)
 
 
 var _dropping := false  # (the lift of the Essence rows leaves the row alone while it is let down)

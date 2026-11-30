@@ -41,8 +41,9 @@ const K := {
 	"evasion": [Color(1.0, 0.9, 0.5), Color(0.6, 0.45, 0.0), "Evasion: dodge one whole hit (each point dodges one)."],
 	"thorns": [Color(0.75, 0.85, 0.4), Color(0.35, 0.45, 0.05), "Thorns: each time an enemy hits you, it loses that many leftmost Essence (Left damage)."],
 	"heal": [Color(0.45, 1.0, 0.55), Color(0.1, 0.5, 0.15), "Heal: restore HP, up to your max."],
-	"weaken": [Color(0.75, 0.65, 0.95), Color(0.4, 0.25, 0.6), "Weaken N: the enemy deals 50% less for N turns."],
-	"weakened": [Color(0.75, 0.65, 0.95), Color(0.4, 0.25, 0.6), "Weaken N: the enemy deals 50% less for N turns."],
+	"weaken": [Color(0.82, 0.55, 1.0), Color(0.5, 0.15, 0.65), "Weaken N: the enemy deals 50% less for N turns."],
+	"weakened": [Color(0.82, 0.55, 1.0), Color(0.5, 0.15, 0.65), "Weakened N: you deal 50% less for N turns."],
+	"expose": [Color(0.82, 0.55, 1.0), Color(0.5, 0.15, 0.65), "Expose N: the next N hits on you deal 1 more damage each."],
 	"freeze": [Color(0.6, 0.9, 1.0), Color(0.1, 0.45, 0.6), "Frozen: Frozen Essence of yours can't be used this turn."],
 	"frozen": [Color(0.6, 0.9, 1.0), Color(0.1, 0.45, 0.6), "Frozen: Frozen Essence of yours can't be used this turn."],
 	"repaint": [Color(1.0, 0.45, 0.55), Color(0.7, 0.1, 0.25), "Repaint N: paint N enemy Essence of your choice (on any enemies) into the Essence shown, for good. The tri-colour orb is Any Essence: any chanted Essence hits it."],
@@ -57,7 +58,7 @@ const K := {
 	"overload": [Color(1.0, 0.5, 0.5), Color(0.65, 0.15, 0.15), "Overload N: N fewer Essence next turn."],
 	"conjured": [Color(0.85, 0.95, 1.0), Color(0.3, 0.45, 0.6), "Conjured: temporary Essence. It fades at the end of the turn."],
 	"power": [Color(1.0, 0.8, 0.4), Color(0.65, 0.4, 0.0), "Power: cast once; lasts the whole fight."],
-	"vulnerable": [Color(1.0, 0.5, 0.4), Color(0.72, 0.15, 0.08), "Vulnerable N: you take 50% more damage. Drops by 1 each turn."],
+	"vulnerable": [Color(0.82, 0.55, 1.0), Color(0.5, 0.15, 0.65), "Vulnerable N: you take 50% more damage. Drops by 1 each turn."],
 	"lasting": [Color(0.6, 0.85, 1.0), Color(0.1, 0.4, 0.7), "Lasting Shield: like Shield, but it stays until it's broken."],
 	"cooldown": [Color(0.7, 0.85, 1.0), Color(0.2, 0.35, 0.6), "Cooldown N: can't be cast for N turns after you cast it."],
 	"brittle": [Color(0.6, 0.8, 1.0), Color(0.15, 0.35, 0.6), "Brittle N: your Shield is 50% smaller for N turns."],
@@ -146,12 +147,46 @@ static func colorize(text: String, on_parchment := false, links := false, icon_p
 			col = K[key][1] if on_parchment else K[key][0]
 		else:
 			col = NUMBER_LIGHT if on_parchment else NUMBER_DARK
+			var tint := _number_key(text, m.get_start(), m.get_end())  # (a number takes its keyword's colour: 5 damage red, 8 Shield blue, heals 6 green, 3 Expose purple; the user 2026-11-29)
+			if tint != "":
+				col = K[tint][1] if on_parchment else K[tint][0]
 		var piece := "[color=#%s][b]%s[/b][/color]" % [col.to_html(false), _escape(word)]
 		if links and letter == "" and key != "" and K.has(key) and K[key][2] != "":
 			piece = "[url=%s]%s[/url]" % [key, piece]
 		out += piece
 		last = m.get_end()
 	return out + _escape(text.substr(last))
+
+
+## The keywords whose number is coloured like them, and the word that gives it: the word right after the number
+## ("5 damage", "3 Expose"), else the word right before it ("heals 6", "Burn 3").
+const NUMBER_TINT := ["damage", "shield", "heal", "burn", "expose", "vulnerable", "weaken", "weakened", "thorns", "lasting"]
+static var _re_after: RegEx
+static var _re_before: RegEx
+
+
+static func _number_key(text: String, from: int, to: int) -> String:
+	if _re_after == null:
+		_re_after = RegEx.create_from_string("^ ([A-Za-z]+)")
+		_re_before = RegEx.create_from_string("([A-Za-z]+) $")
+	var a := _re_after.search(text.substr(to, 20))
+	if a != null:
+		var w := _tint_word(a.get_string(1))
+		if w != "":
+			return w
+	var b := _re_before.search(text.substr(maxi(0, from - 20), mini(from, 20)))
+	if b != null:
+		return _tint_word(b.get_string(1))
+	return ""
+
+
+static func _tint_word(w: String) -> String:
+	var k := w.to_lower()
+	if k in NUMBER_TINT:
+		return k
+	if k.ends_with("s") and k.substr(0, k.length() - 1) in NUMBER_TINT:
+		return k.substr(0, k.length() - 1)
+	return ""
 
 
 ## A keyword's own tooltip: its name as the title, then what it means.

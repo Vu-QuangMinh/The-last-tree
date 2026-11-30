@@ -294,6 +294,14 @@ static func family(id: String) -> String:
 	return String(CARDS.get(id, ["", "", ""])[0])
 
 
+## The colour of the light card `id`'s effect gives off (its motif's kit), for what lands around it.
+static func light_of(id: String) -> Color:
+	var def: Array = CARDS.get(id.trim_suffix(":charge"), ["bolt", "ember", ""])
+	if String(def[2]).contains("orange"):
+		return Color(1.0, 0.6, 0.2)
+	return KITS[KIT_OF.get(String(def[1]), "fire")].light
+
+
 ## What each motif is made of, as textures (Kenney's Particle Pack, CC0; see Vfx.fx_tex): its body (what flies and
 ## blooms), whether that body is light (additive) or matter, its impact bloom, what it leaves behind, and its colours.
 ##   tint: the body's colour ("fire" bodies use the fire ramp instead); light: its glow; after: the aftermath kind.

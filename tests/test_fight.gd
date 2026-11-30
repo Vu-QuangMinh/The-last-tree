@@ -1203,12 +1203,137 @@ func test_hush_moth_marble_flyer() -> void:
 	r.cards = ["spark"]
 	var f := MarblesFight.new()
 	f.setup(r, ["hush_moth"])
-	assert_eq(f.foes[0].max_hp, 14, "its normal HP: 20, less the Act 1 30%")
+	assert_eq(f.foes[0].max_hp, roundi(14 * ManaHungry.HP_MULT) if MarblesFight.mana_hungry_1 else 14, "its normal HP: 20, less the Act 1 30% (and the mana hungry_1 test's +20%)")
 	assert_true(f.foes[0].es.flying, "it flies")
 	for k in StageFight.FLY_HITS:
 		f._hit(f.foes[0], 1)
 	assert_true(not f.foes[0].es.flying, "knocked down")
 	assert_true(f.foes[0].stun > 0, "and stunned")
+
+
+## Test "mana hungry_1" (the user, 2026-11-29): every enemy move is an anti-spell with a fixed pattern of 3-5 marbles;
+## chanting it cancels the move. Only while MarblesFight.mana_hungry_1 is on.
+func _mh_chant(f: MarblesFight, orbs: String) -> void:
+	f.chant.clear()
+	for ch in orbs:
+		f.chant.append({"c": ch, "sym": "", "uid": -1, "src": -1})
+	f.do_chant()
+
+
+func test_mana_hungry_normal_moves_plain() -> void:
+	if not MarblesFight.mana_hungry_1:
+		return
+	var r := MarblesRun.new()
+	r.setup(3)
+	r.act = 1
+	r.cards = ["spark"]
+	var f := MarblesFight.new()
+	f.setup(r, ["ashling"])
+	assert_eq(String(f.foes[0].intent.get("orbs", "")), "", "a normal move has no anti-spell (only the big moves do)")
+	assert_eq(f.snap().foes[0].anti.size(), 0, "no card for an enemy that isn't significant")
+
+
+## The significant enemies' big move: it charges for its turns, then goes off; chanting its 5 marbles cancels it.
+func test_mana_hungry_big_move() -> void:
+	if not MarblesFight.mana_hungry_1:
+		return
+	var r := MarblesRun.new()
+	r.setup(3)
+	r.act = 1
+	r.max_hp = 999
+	r.hp = 999
+	r.cards = ["spark"]
+	var f := MarblesFight.new()
+	f.setup(r, ["rolling_bear"])
+	var bear: StageFight.Foe = f.foes[0]
+	assert_true(f.bigs.has(bear), "the Rolling Bear (hard pool) has a big move")
+	var st: Dictionary = f.bigs[bear]
+	assert_eq(String(st.b.orbs).length(), 4, "Avalanche's pattern is 4 long (the user 2026-11-29)")
+	assert_eq(int(st.left), int(st.b.turns), "it is charging from the start")
+	assert_eq(f.snap().foes[0].anti.size(), 1, "one card: its big move")
+	assert_eq(String(bear.intent.kind), "hold", "charging, it has no other intent")
+	var turns := int(st.b.turns)
+	for k in turns:
+		f.events.clear()
+		f.end_turn()
+	assert_true(f.events.any(func(e): return String(e.type) == "casts" and String(e.name) == String(st.b.name)), "it goes off after its turns")
+	assert_eq(int(st.left), 0, "and stops charging")
+	var f2 := MarblesFight.new()
+	f2.setup(r, ["rolling_bear"])
+	var st2: Dictionary = f2.bigs[f2.foes[0]]
+	_mh_chant(f2, String(st2.b.orbs))
+	assert_eq(int(st2.left), 0, "chanted: cancelled")
+	assert_eq(int(st2.cd), ManaHungry.BIG_REST, "it rests before charging again")
+
+
+## No heal with everyone at full HP (the user, 2026-11-29): the Ripple Sprite's first move is its heal, so it attacks.
+func test_mana_hungry_no_heal_at_full_hp() -> void:
+	if not MarblesFight.mana_hungry_1:
+		return
+	var r := MarblesRun.new()
+	r.setup(3)
+	r.act = 1
+	r.cards = ["spark"]
+	var f := MarblesFight.new()
+	f.setup(r, ["triplet_water"])
+	assert_eq(String(f.foes[0].intent.kind), "attack", "nobody hurt: no heal")
+	f.bigs.erase(f.foes[0])  # (its moves only, not its Tidal Wave charging)
+	f.foes[0].hp -= 3
+	f._plan(f.foes[0])
+	f._plan(f.foes[0])
+	assert_true(String(f.foes[0].intent.kind) in ["heal", "attack"], "hurt: its moves as usual")
+
+
+## The Slimelord (was the Greenseer, the user 2026-11-29): alone, he calls a slime only when there is none; each try
+## is one marble shorter (5, 4, 3, down to 2).
+func test_mana_hungry_slimelord() -> void:
+	if not MarblesFight.mana_hungry_1:
+		return
+	var r := MarblesRun.new()
+	r.setup(3)
+	r.act = 1
+	r.max_hp = 999
+	r.hp = 999
+	r.cards = ["spark"]
+	var f := MarblesFight.new()
+	f.setup(r, ["greenseer"])
+	var lord: StageFight.Foe = f.foes[0]
+	assert_eq(lord.max_hp, 30)
+	var st: Dictionary = f.bigs[lord]
+	assert_eq(String(st.b.orbs).length(), 5, "his first call: 5 marbles")
+	for k in 2:
+		f.end_turn()
+	assert_true(f.alive().any(func(x): return x.id in ManaHungry.SLIMES), "a slime comes")
+	for k in 4:
+		f.end_turn()
+	assert_eq(int(st.left), 0, "with a slime about, he doesn't call another")
+	for x in f.alive():
+		if x.id in ManaHungry.SLIMES:
+			x.hp = 0
+	f.end_turn()
+	assert_eq(String(st.b.orbs).length(), 4, "his next call is a marble shorter")
+
+
+## The Bramble Matron's Overgrowth (test mana hungry_1): 2 of your cards locked; a lock breaks when the chant holds its
+## 2 marbles, and the card can be cast in that same chant.
+func test_mana_hungry_overgrowth_locks() -> void:
+	if not MarblesFight.mana_hungry_1:
+		return
+	var r := MarblesRun.new()
+	r.setup(5)
+	r.max_hp = 999
+	r.hp = 999
+	r.cards = ["spark", "splash", "paper_cut"]
+	var f := MarblesFight.new()
+	f.setup(r, ["bramble_matron"])
+	var her: StageFight.Foe = f.foes.filter(func(x): return x.id == "bramble_matron")[0]
+	assert_eq(int(f.bigs[her].left), 1, "Overgrowth: one turn")
+	f.end_turn()
+	assert_eq(f.locks.size(), 2, "2 cards locked")
+	var ci: int = f.locks.keys()[0]
+	assert_true(not f.usable(ci), "a locked card can't be cast")
+	_mh_chant(f, String(f.locks[ci]))
+	assert_true(not f.locks.has(ci), "chanting its 2 marbles breaks the lock")
 
 
 ## The Bramble Matron in the marble fight (the user, 2026-11-27): her hedges don't attack; while one stands she can't be
@@ -1220,6 +1345,7 @@ func test_bramble_matron_marble() -> void:
 	var f := MarblesFight.new()
 	f.setup(r, ["bramble_matron"])
 	var her: StageFight.Foe = f.foes.filter(func(x): return x.id == "bramble_matron")[0]
+	f.bigs.erase(her)  # (her hedges' turns only: while she charges a big move (test mana hungry_1) she does nothing else)
 	assert_eq(her.hedges.size(), 2)
 	for h in her.hedges:
 		assert_eq(String(h.intent.get("kind", "")), "hold", "the hedges don't attack")

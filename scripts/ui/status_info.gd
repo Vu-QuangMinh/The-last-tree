@@ -7,8 +7,8 @@ extends RefCounted
 ## id -> [name, emoji, colour, what it does (%d: its number), painted art names to try]
 const DEFS := {
 	"burn": ["Burn", "🔥", Color(1.0, 0.55, 0.2), "At the start of its turn it takes %d damage, then Burn drops by 1.", ["status_burn", "intent_burn"]],
-	"weak": ["Weakened", "🥀", Color(0.8, 0.6, 1.0), "Deals 50% less damage. %d turn(s) left: it drops by 1 each turn.", []],
-	"vulnerable": ["Vulnerable", "🎯", Color(1.0, 0.45, 0.35), "Takes 50% more damage. %d turn(s) left: it drops by 1 each turn.", ["status_vulnerable"]],
+	"weak": ["Weakened", "🥀", Color(0.8, 0.6, 1.0), "Deals 50%% less damage. %d turn(s) left: it drops by 1 each turn.", []],
+	"vulnerable": ["Vulnerable", "🎯", Color(1.0, 0.45, 0.35), "Takes 50%% more damage. %d turn(s) left: it drops by 1 each turn.", ["status_vulnerable"]],
 	"expose": ["Expose", "👁", Color(0.85, 0.6, 1.0), "Each hit on it deals %d more damage. It drops by 1 each turn.", []],
 	"armor": ["Armor", "⛨", Color(0.75, 0.78, 0.85), "Each hit on it deals %d less damage.", ["icon_armor_shield"]],
 	"thorns": ["Thorns", "🌵", Color(0.5, 0.85, 0.25), "Whoever hits it with an attack takes %d damage back, per hit.", ["status_thorns"]],
@@ -31,6 +31,8 @@ static func tip(id: String, n: int) -> String:
 	var body := String(d[3])
 	if body.contains("%d"):
 		body = body % n
+	else:
+		body = body.replace("%%", "%")
 	var title := String(d[0]) + (" %d" % n if n > 0 and String(d[3]).contains("%d") else "")
 	return "[b][font_size=25]%s[/font_size][/b]\n%s" % [title, Keywords.colorize(body)]  # (no keyword glossary under it: its own line says it all)
 

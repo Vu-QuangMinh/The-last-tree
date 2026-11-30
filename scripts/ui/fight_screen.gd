@@ -185,6 +185,7 @@ var _end_btn: Button
 @warning_ignore("unused_private_class_variable")
 var _clear_btn: Button
 var _fx: Control
+var stage_light: StageLight
 var _danger: DangerVignette  # the red edge at low HP, and the red flash of a hit
 var _arrow: Control
 var _player_panel: Control
@@ -448,6 +449,8 @@ func _ready() -> void:
 		_log.add_theme_stylebox_override("normal", log_art)
 	add_child(_log)
 	_log.visible = not UiSkin.is_puppet()  # (Puppet Stage: no fight log)
+	stage_light = StageLight.new()  # (the house lights: they go down while spells are cast, under the effects)
+	add_child(stage_light)
 	_fx = Control.new()
 	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -510,6 +513,8 @@ func _ready() -> void:
 		_h_hud._start_down.call_deferred()
 	else:
 		_h_hud._show_act_sign.call_deferred(true)  # (a fight that simply starts: the sign drops now and goes up after 10 s)
+		if fight.talk_id == "" or help_override.is_valid():
+			_h_anim._reveal_intents.call_deferred()  # (the enemies come up with what they'll do, one by one)
 
 
 # ------------------------------------------------------------------ Puppet Stage, between fights
@@ -1448,6 +1453,15 @@ func _needs_pick(spell: Dictionary) -> bool:
 
 func _on_end_turn() -> void:
 	await _h_input._on_end_turn()
+
+
+## Where your tickets stand in a fight: the bottles' place in the HUD (it goes up and down with the HUD). Empty: no HUD.
+func ticket_spot() -> Rect2:
+	if not _puppet_hud or not is_inside_tree():
+		return Rect2()
+	var r: Rect2 = Rect2(NewUiLayout.BOTTLE_AT, Vector2(NewUiLayout.BOTTLE_CELL.x * NewUiLayout.BOTTLE_MAX, NewUiLayout.BOTTLE_CELL.y)) if _nu_ui else PuppetTopHud.BOTTLES
+	r.position.y += _hud_shift
+	return get_global_transform() * r
 
 
 func _damage_step() -> void:

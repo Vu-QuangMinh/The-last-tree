@@ -130,6 +130,7 @@ func _b_show(s: Dictionary) -> void:
 		es.set_meta("statuses", _status_words(d))
 		es.set_meta("status_list", _status_list(d))  # (the screen shows them as symbols: StatusInfo)
 		es.set_meta("shown_flying", int(d.get("fly", 0)) > 0)  # (in the air as of THIS step: it falls with the hit that takes its Flying to 0, the user 2026-11-28)
+		es.set_meta("anti", d.get("anti", []) if int(d.hp) > 0 else [])  # (test mana hungry_1: its move and big move as anti-spell cards)
 		es.set_meta("behind_hedges", f.shielded())  # (the Bramble Matron behind her standing hedges: drawn behind them, no HP bar)
 
 
@@ -187,6 +188,7 @@ func _b_sync() -> void:
 	used.clear()
 	player.cooldowns.clear()
 	player.silenced.clear()
+	player.locks.clear()
 	player.used_powers.clear()
 	broken.clear()
 	hammer_hits.clear()
@@ -203,6 +205,8 @@ func _b_sync() -> void:
 			player.cooldowns[id] = int(m.cooldown[ci])
 		if m.silenced.has(ci) or m.cocooned.has(ci):
 			player.silenced[id] = 1
+		if m.locks.has(ci):  # (test mana hungry_1: the Bramble Matron's Overgrowth)
+			player.locks[id] = String(m.locks[ci])
 		if m.power_used.has(ci):
 			player.used_powers[id] = true
 		if int(m.hammered.get(ci, 0)) > 0:
@@ -231,6 +235,15 @@ func _b_sync() -> void:
 
 
 # ------------------------------------------------------------------ the screen asks
+
+## A big card (the user 2026-11-30): the stage lights go down for it alone. One that breaks after a single use
+## (Durability 1), one that Stuns, or one whose pattern is 4 marbles or more.
+func _big_card(ci: int) -> bool:
+	var pr: Dictionary = m.card(ci).get("p", {})
+	if pr.has("stun") or (pr.has("dur") and int(pr.dur) <= 1):
+		return true
+	return String(loadout[ci].get("pattern", "")).length() >= 4 if ci < loadout.size() else false
+
 
 func durability_left(spell: Dictionary) -> int:
 	var ci := _ci(String(spell.get("id", "")))
@@ -498,7 +511,8 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 				_b_show(s)
 				var ci := int(ev.ci)
 				var sp: Dictionary = loadout[ci]
-				await anim.call({"type": "spell", "spell": sp})
+				var big := _big_card(ci)
+				await anim.call({"type": "spell", "spell": sp, "big": big})
 				var fx: Dictionary = ev.get("fx", {})
 				var cid := String(m.card(ci).get("id", ""))
 				if fx.is_empty() and CardFx.has(cid):
@@ -541,7 +555,7 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 							hits += 1
 						if String(evs[k3].type) == "self_damage" and cid in ["embracing_the_pain", "full_glass"] and evs[k3].has("_snap"):
 							player.hp = float(evs[k3]._snap.hp)  # (your HP drops as the blood is drawn out, not after: the user 2026-11-28)
-					last_fx = {"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": sp, "from_artifact": "", "drawn": drawn, "card": cid,
+					last_fx = {"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": sp, "from_artifact": "", "drawn": drawn, "card": cid, "big": big,
 						"info": {"hits": hits, "bag": m.mrun.bag.map(func(mb): return String(mb.get("c", "F")))}}
 					await anim.call(last_fx)
 			"thunder":  # (Thunderstorm: a bolt from the cloud; "at", not "foe", so it is not taken for that enemy's turn)
@@ -626,12 +640,23 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 				if e5 != null and not (e5.id in defeated):
 					defeated.append(e5.id)
 				await anim.call({"type": "enemy_dies", "enemy": e5})  # (2026-11-27: the kill is a moment of its own: FightAnim)
+			"casts" when ev.has("do"):  # (an enemy's big move goes off: its card on its head casts it, with the look of what it does, test mana hungry_1)
+				await anim.call({"type": "anti_cast", "enemy": foe, "name": String(ev.get("name", "")), "do": ev["do"]})
+				_b_show(s)
+				await anim.call({"type": "refresh"})
 			"foe_block", "foe_heal", "foe_power", "foe_thorns", "foe_dodge_up", "foe_regen", "foe_ethereal", "foe_takes_off", "foe_rests", "foe_cleansed", "foe_deflect", "casts", "charging", "phase2", "transform":
 				_b_show(s)
 				if foe != null:
 					var mv: Dictionary = intents.get(foe, foe.intent)
 					await anim.call({"type": "enemy_move", "enemy": foe, "kind": String(mv.get("kind", t)), "move": mv, "items": []})
-			"foe_stunned", "dodged", "immune", "interrupted", "charge_cut", "deflected":
+			"unlocked":  # (your chant breaks a lock on one of your cards, test mana hungry_1)
+				_b_sync()
+				await anim.call({"type": "unlock", "spell": _sid[int(ev.ci)]})
+			"interrupted":  # (your chant cancels an enemy's move: the chant's marbles hit its card one by one and it breaks, test mana hungry_1)
+				await anim.call({"type": "move_cancelled", "enemy": foe, "name": String(ev.get("name", ""))})
+				_b_show(s)
+				await anim.call({"type": "refresh"})
+			"foe_stunned", "dodged", "immune", "charge_cut", "deflected":
 				_b_show(s)
 				await anim.call({"type": "sfx", "name": "spell_glow" if t == "interrupted" else "ui_click"})
 			_:

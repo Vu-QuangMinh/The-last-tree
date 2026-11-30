@@ -411,6 +411,7 @@ func refresh(preview: Dictionary) -> void:
 			chip.resized.connect(place2)
 			chip2.resized.connect(place2)
 			place2.call()
+	_refresh_anti()
 	for ch in _hp_row.get_children():
 		ch.queue_free()
 	_hp_icons.clear()
@@ -627,6 +628,104 @@ func _place_chip(chip: Control) -> void:
 		chip.position = Vector2(b.position.x - 4.0 - chip.size.x, b.get_center().y - chip.size.y / 2.0)
 
 
+## Test "mana hungry_1" (MarblesFight.mana_hungry_1, the user 2026-11-29): the big move a significant enemy is
+## charging, as an anti-spell card (the photo-negative look) as big as your cards, right on top of its head. Its
+## normal move keeps its intent bubble. Cancelled by your chant, the card fizzles away.
+const ANTI_SCALE := 1.0
+const ANTI_TOP := 125.0  # (the highest a big move's card goes: just under the curtain's valance)
+var _anti_cards: Array = []
+var _anti_key := ""
+
+
+func _refresh_anti() -> void:
+	var cards: Array = enemy.get_meta("anti", []) if enemy.has_meta("anti") else []
+	var key := JSON.stringify(cards)
+	_update_pending(cards)
+	for c in _intent_slot.get_children():  # (charging its big move, it does nothing else: no bubble; a new intent waits for its reveal)
+		if c is Control:
+			(c as Control).modulate.a = 0.0 if not cards.is_empty() or enemy.intent.get("big", false) or _chip_pending else 1.0
+	if key == _anti_key:
+		return
+	_anti_key = key
+	var keep := cards.map(func(s): return String(s.name))
+	for c in _anti_cards:
+		if is_instance_valid(c):
+			if String(c.spell.name) in keep or not c.is_inside_tree():
+				c.queue_free()
+			else:
+				c.fizzle_out()  # (cancelled: it breaks apart)
+	_anti_cards.clear()
+	if cards.is_empty():
+		return
+	var parent := _intent_slot.get_parent()
+	for k in cards.size():
+		var card := SpellCard.make(cards[k])
+		card.size = Vector2(SpellCard.W, SpellCard.H)
+		card.base_scale = ANTI_SCALE
+		card.scale = Vector2(ANTI_SCALE, ANTI_SCALE)
+		card.z_index = 11
+		if String(cards[k].name) in _pending_names:
+			card.visible = false  # (not yet: the enemy comes up with it in its reveal; not modulate: the card's refresh sets that)
+		parent.add_child(card)
+		_anti_cards.append(card)
+	_place_anti()
+
+
+## The big move's card leaves the enemy's head to the screen's animation (broken by your chant, or cast): it stops
+## following the head and is no longer this view's; the animation frees it.
+func take_anti(nm: String) -> SpellCard:
+	for c in _anti_cards:
+		if is_instance_valid(c) and String(c.spell.name) == nm:
+			_anti_cards.erase(c)
+			c.set_meta("breaking", true)
+			return c
+	return null
+
+
+## Into the Breach's way (the user, 2026-11-29): a new intention isn't just there; each enemy comes up with it in turn,
+## left to right (FightAnim._reveal_intents). What it showed last: the enemy's meta "intent_seen".
+var _pending_names: Array = []
+var _chip_pending := false
+
+
+func _update_pending(cards: Array) -> void:
+	var seen: Dictionary = enemy.get_meta("intent_seen", {"intent": "", "names": []})
+	var seen_names: Array = seen.get("names", [])
+	_pending_names = cards.map(func(s): return String(s.name)).filter(func(nm): return not (nm in seen_names))
+	var cur := JSON.stringify(enemy.intent)
+	_chip_pending = cur != String(seen.get("intent", "")) and not enemy.intent.is_empty() and String(enemy.intent.get("kind", "")) != "hold" and not enemy.is_dead()
+
+
+func needs_reveal() -> bool:
+	_update_pending(enemy.get_meta("anti", []) if enemy.has_meta("anti") else [])
+	return not _pending_names.is_empty() or _chip_pending
+
+
+## Its new intention appears: the bubble pops, a new big-move card grows up out of its head.
+func reveal() -> void:
+	var names := _pending_names.duplicate()
+	var chip_new := _chip_pending
+	enemy.set_meta("intent_seen", {"intent": JSON.stringify(enemy.intent), "names": (enemy.get_meta("anti", []) if enemy.has_meta("anti") else []).map(func(s): return String(s.name))})
+	_pending_names.clear()
+	_chip_pending = false
+	for c in _anti_cards:
+		if is_instance_valid(c) and String(c.spell.name) in names:
+			c.pivot_offset = Vector2(SpellCard.W / 2.0, SpellCard.H)  # (from its bottom: up out of the head)
+			c.scale = Vector2(ANTI_SCALE, ANTI_SCALE) * 0.15
+			c.visible = true
+			var tw: Tween = c.create_tween()
+			tw.tween_property(c, "scale", Vector2(ANTI_SCALE, ANTI_SCALE), 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if chip_new:
+		var cards: Array = enemy.get_meta("anti", []) if enemy.has_meta("anti") else []
+		for c in _intent_slot.get_children():
+			if c is Control and cards.is_empty() and not enemy.intent.get("big", false):
+				var ch := c as Control
+				ch.pivot_offset = ch.size / 2.0
+				ch.scale = Vector2(0.3, 0.3)
+				ch.modulate.a = 1.0
+				ch.create_tween().tween_property(ch, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func _replace_chips() -> void:
 	for c in _intent_slot.get_children():
 		if not c.is_queued_for_deletion():
@@ -652,7 +751,31 @@ var _float_t := 0.0
 
 
 ## The Invoker's cards hover: a slow drift up and down and a little sideways, all together.
+## The big move's card stands right on top of the puppet's head, centred, and goes with it as it swings (as the stun
+## stars do).
+func _place_anti() -> void:
+	if not is_instance_valid(creature):
+		return
+	var b := creature.puppet_bounds()
+	if b.size == Vector2.ZERO:
+		b = Rect2(Vector2.ZERO, creature.size)
+	var swing := creature.rope_point(creature._pivot_frac()) - creature.rope_point(creature._pivot_frac(), true)
+	var top := creature.get_global_transform() * Vector2(b.get_center().x, b.position.y) + swing
+	var live := _anti_cards.filter(func(c): return is_instance_valid(c))
+	if live.is_empty():
+		return
+	var gs: Vector2 = (live[0] as Control).get_global_transform().get_scale()
+	var w := SpellCard.W * gs.x
+	var gap := 8.0
+	var total := live.size() * w + (live.size() - 1) * gap
+	for k in live.size():
+		var c: Control = live[k]
+		c.global_position = Vector2(top.x - total / 2.0 + k * (w + gap), maxf(ANTI_TOP, top.y - SpellCard.H * gs.y - 4.0))  # (a tall puppet, the Mirror Fairy's mirror: no higher than under the curtain)
+
+
 func _process(d: float) -> void:
+	if not _anti_cards.is_empty():
+		_place_anti()
 	if _spell_cards.is_empty():
 		return
 	_float_t += d

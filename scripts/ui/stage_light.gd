@@ -1,0 +1,197 @@
+class_name StageLight
+extends Control
+## Theatre lighting for the fight (the user 2026-11-30: "it looks very magical comparing to ours"). When a spell is
+## cast the house lights go down: the stage darkens to a deep blue-violet, soft spotlights fall on the caster and the
+## targets, each from a beam of light coming down from the flies with dust drifting in it; the spell's light then reads
+## bright against the dark (there is no 2D HDR in gl_compatibility, so darkness is our bloom). When the casting stops
+## the lights come back up. Faint dust also drifts over the stage all the time, so it never stands quite still.
+## Two layers, one shader each: the veil (normal blend) and the light (additive: beams, pools, dust).
+## Use: focus([Vector3(x, y, radius), ...], hold, tint) (tint: WARM on your turn, DANGER on the enemies') with x, y in this node's own coordinates (the screen's).
+
+const MAX_SPOTS := 6
+const DIM := 0.66  # (how dark the stage gets: 0..1)
+const WARM := Color(1.0, 0.9, 0.72)  # (the spotlights' colour on your turn)
+const DANGER := Color(1.0, 0.5, 0.42)  # (and on the enemies': a hot red)
+
+const _COMMON := """
+uniform vec2 size = vec2(1920.0, 1080.0);
+uniform float dim = 0.0;
+uniform vec4 spots[6];
+uniform int count = 0;
+uniform float t = 0.0;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+// light from the spots: x = how lit (1: full light), y = the beam's haze, for the additive layer.
+// A spot on the stage is a theatre spotlight: a cone shining down from the flies, narrow at the top and widening
+// over its target down to an oval pool on the floor (the user 2026-11-30: "from the top down, not just a circle").
+// A spot down in the HUD (a card, your HP) just gets a soft round pool.
+vec2 lit(vec2 p) {
+	float pool = 0.0;
+	float beam = 0.0;
+	for (int i = 0; i < 6; i++) {
+		if (i >= count) { break; }
+		vec4 s = spots[i];
+		if (s.w <= 0.001) { continue; }
+		if (s.y > size.y * 0.58) {
+			float d = length((p - s.xy) / vec2(1.0, 0.8));
+			pool = max(pool, s.w * (1.0 - smoothstep(s.z * 0.45, s.z, d)));
+			continue;
+		}
+		vec2 fl = s.xy + vec2(0.0, s.z * 0.8);  // (the floor under it)
+		vec2 top = vec2(s.x + (s.x - size.x * 0.5) * 0.22, -60.0);
+		vec2 ab = fl - top;
+		float h = clamp(dot(p - top, ab) / dot(ab, ab), 0.0, 1.0);
+		float w = mix(s.z * 0.16, s.z * 0.95, h);
+		float dl = length(p - (top + ab * h));
+		float cone = 1.0 - smoothstep(w * 0.55, w, dl);
+		cone *= 1.0 - smoothstep(fl.y, fl.y + s.z * 0.25, p.y);  // (it stops at the floor)
+		vec2 e = (p - fl) / vec2(s.z * 1.1, s.z * 0.3);
+		float floorpool = 1.0 - smoothstep(0.55, 1.0, length(e));
+		pool = max(pool, s.w * max(cone * 0.92, floorpool));
+		float streak = 0.8 + 0.2 * sin(dl / w * 10.0 + h * 4.0 + t * 0.6);
+		beam = max(beam, s.w * max(cone * streak * (0.35 + 0.65 * h), floorpool * 0.8));
+	}
+	return vec2(clamp(pool, 0.0, 1.0), clamp(beam, 0.0, 1.0));
+}
+
+// slow drifting motes: one per 46 px cell, most of them off
+float dust(vec2 p) {
+	float m = 0.0;
+	vec2 drift = vec2(t * 9.0, -t * 14.0);
+	vec2 pp = p + drift;
+	vec2 c = floor(pp / 46.0);
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 cc = c + vec2(float(x), float(y));
+			float r = hash(cc);
+			if (r < 0.72) { continue; }
+			vec2 o = vec2(hash(cc + 3.1), hash(cc + 7.7)) * 46.0;
+			o += vec2(sin(t * 0.7 + r * 30.0), cos(t * 0.5 + r * 17.0)) * 9.0;
+			float d = length(pp - (cc * 46.0 + o));
+			float tw = 0.55 + 0.45 * sin(t * (1.5 + r * 2.0) + r * 40.0);
+			m += (1.0 - smoothstep(0.0, 2.2 + r * 1.6, d)) * tw;
+		}
+	}
+	return m;
+}
+"""
+
+const _VEIL := "shader_type canvas_item;\n" + _COMMON + """
+void fragment() {
+	vec2 p = UV * size;
+	vec2 l = lit(p);
+	float a = dim * (1.0 - l.x);
+	// a vignette: the edges go darker still
+	vec2 e = (UV - 0.5) * vec2(1.0, 1.25);
+	a = clamp(a + dim * 0.18 * smoothstep(0.35, 0.8, length(e)), 0.0, 0.92);
+	COLOR = vec4(0.025, 0.02, 0.07, a);
+}
+"""
+
+const _LIGHT := "shader_type canvas_item;\nrender_mode blend_add;\n" + _COMMON + """
+uniform float ambient = 0.0;
+uniform vec3 warm = vec3(1.0, 0.9, 0.72);
+void fragment() {
+	vec2 p = UV * size;
+	vec2 l = lit(p);
+	float stage = 1.0 - smoothstep(0.52, 0.62, UV.y);
+	float dd = dust(p);
+	vec3 c = warm * (l.y * 0.13 * dim);
+	c += warm * dd * (l.y * 0.7 * dim + ambient * stage);
+	COLOR = vec4(c, 1.0);
+}
+"""
+
+var _veil: ColorRect
+var _light: ColorRect
+var _dim := 0.0
+var _goal := 0.0
+var _until := 0.0  # (time, in seconds, the lights come back up)
+var _spots: Array = []  # [Vector4 now, Vector3 goal] each
+var _time := 0.0
+var _tint := WARM
+var _tint_goal := WARM
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _ready() -> void:
+	_veil = _layer(_VEIL)
+	_light = _layer(_LIGHT)
+	(_light.material as ShaderMaterial).set_shader_parameter("ambient", 0.05)
+
+
+func _layer(code: String) -> ColorRect:
+	var r := ColorRect.new()
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = code
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	r.material = mat
+	add_child(r)
+	return r
+
+
+## The house lights go down (or stay down) for `sec` seconds, with a spotlight on each point: Vector3(x, y, radius)
+## in this node's coordinates. New points slide over from the old ones.
+func focus(points: Array, sec := 1.2, tint := WARM) -> void:
+	_tint_goal = tint
+	_goal = 1.0
+	_until = maxf(_until, _time + sec)
+	var old := _spots.duplicate()
+	_spots.clear()
+	for i in mini(points.size(), MAX_SPOTS):
+		var g: Vector3 = points[i]
+		var now := Vector4(g.x, g.y, g.z * 0.6, 0.0)
+		if i < old.size():
+			var o: Vector4 = old[i][0]
+			now = Vector4(o.x, o.y, o.z, o.w)
+		_spots.append([now, g])
+
+
+## Keeps the lights down a little longer, on the spots there are.
+func hold(sec: float) -> void:
+	_until = maxf(_until, _time + sec)
+	_goal = 1.0
+
+
+func _process(d: float) -> void:
+	_time += d
+	if _time > _until:
+		_goal = 0.0
+	# down fast, up slow
+	_dim = move_toward(_dim, _goal, d * (5.0 if _goal > _dim else 1.6))
+	var arr := PackedVector4Array()
+	for s in _spots:
+		var now: Vector4 = s[0]
+		var g: Vector3 = s[1]
+		var k := 1.0 - exp(-d * 9.0)
+		now = Vector4(lerpf(now.x, g.x, k), lerpf(now.y, g.y, k), lerpf(now.z, g.z, k), move_toward(now.w, 1.0, d * 5.0))
+		s[0] = now
+		arr.append(now)
+	while arr.size() < MAX_SPOTS:
+		arr.append(Vector4.ZERO)
+	_tint = _tint.lerp(_tint_goal, 1.0 - exp(-d * 6.0))
+	var flicker := 1.0 + 0.015 * sin(_time * 13.0) * sin(_time * 7.3)
+	for r in [_veil, _light]:
+		var m := (r as ColorRect).material as ShaderMaterial
+		m.set_shader_parameter("size", size)
+		m.set_shader_parameter("dim", _dim * flicker if r == _light else _dim * DIM)
+		m.set_shader_parameter("spots", arr)
+		m.set_shader_parameter("count", _spots.size())
+		m.set_shader_parameter("t", _time)
+		if r == _light:
+			m.set_shader_parameter("warm", Vector3(_tint.r, _tint.g, _tint.b))
+	if _dim <= 0.0 and _goal <= 0.0:
+		_spots.clear()
+
+
+## How far down the lights are now (0 up, 1 down).
+func level() -> float:
+	return _dim

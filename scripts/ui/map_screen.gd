@@ -62,6 +62,14 @@ const WHEEL_SOUND_MS := 140  # the winch is heard this long after each notch of 
 var _drop_v := 0.0
 var _land_t := -1.0  # seconds since the map first reached its place (-1 = not yet / over)
 var _base := {}  # Vector2i(floor, col) -> the room button's own place
+## The board (2026-11-30, MapBoard): on the stage the map is a wooden board drawn on in charcoal, under a lamp.
+var _board: ColorRect
+var _ink: Control  # (the charcoal: paths, rings round the rooms you can go to; drawn over the board, under the rooms)
+var _lamp: Array = []  # [dark, light] layers
+var _lamp_at := Vector2(960, 560)
+var _focus: Control  # the room the mouse is on (the lamp swings over to it)
+var _bt := 0.0  # seconds since the board came down (the rings are scribbled in)
+var _sizes := {}  # Vector2i(floor, col) -> the room's size on the board
 
 
 func setup(p_run: RunState) -> void:
@@ -100,6 +108,20 @@ func _ready() -> void:
 		_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_content.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # (the big rope and knot pictures are shrunk a lot)
 		_world.add_child(_content)
+		if not testing:  # the board, and the charcoal layer on it
+			var bw := (MapGen.COLS - 1) * _col_w + MapBoard.BOARD_PAD * 2.0
+			_board = MapBoard.make_board(Vector2(_cx - bw / 2.0, 30.0), Vector2(bw, rows * ROW_H + 150.0))
+			_content.add_child(_board)
+			_ink = Control.new()
+			_ink.size = _content.size
+			_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_ink.draw.connect(_draw_paths)
+			_content.add_child(_ink)
+			_lamp = MapBoard.make_lamp(Vector2(1920, 1080))
+			for l: Control in _lamp:
+				l.z_index = WORLD_Z  # (over the board, under the stage's ceiling and the HUD)
+				l.modulate.a = 0.0
+				add_child(l)
 	else:
 		sheet = PanelContainer.new()
 		var sb := StyleBoxFlat.new()
@@ -125,7 +147,7 @@ func _ready() -> void:
 		sheet.add_child(_scroll)
 		_content.custom_minimum_size = Vector2(_map_w, _test_height() if testing else rows * ROW_H + 140)
 		_scroll.add_child(_content)
-	if not testing:
+	if not testing and _ink == null:
 		_content.draw.connect(_draw_paths)
 	var choices := [] if testing else run.choices()
 	if testing:
@@ -253,6 +275,8 @@ func _place_content() -> void:
 func _process(delta: float) -> void:
 	if not on_stage or _content == null:
 		return
+	if _board != null:
+		_board_tick(delta)
 	# the winch (sfx_cog_gear) runs only while the map is really moving: let down (until it reaches its place; the bouncing after is silent), pulled up, or scrolled
 	_winch(_lowering or (_drop and _land_t < 0.0) or Time.get_ticks_msec() - _wheel_ms < WHEEL_SOUND_MS)
 	if _drop:
@@ -298,6 +322,8 @@ func _step_drop(dt: float) -> void:
 
 ## Every room swings on the rope: the same wave as the whole map's, later and bigger the further down it hangs (the boss, at the top, only follows the rope).
 func _dy(f: int) -> float:
+	if _board != null:
+		return 0.0  # (the rooms are drawn on the board: they move with it, not on their own)
 	if _land_t < 0.0 or _land_t > WOBBLE_END:
 		return 0.0
 	var top := run.map.size() - 1
@@ -311,7 +337,7 @@ func _wobble() -> void:
 		var b: Control = _buttons[key]
 		if _base.has(key):
 			b.position.y = _base[key].y + _dy(key.x)
-	_content.queue_redraw()
+	_redraw()
 
 
 ## The wheel moves the hanging map (the rooms are Buttons that ignore it, so it comes here).
@@ -429,6 +455,8 @@ func _icon_name(t: String) -> String:
 
 
 func _node_button(f: int, n: Dictionary, choices: Array) -> Control:
+	if _board != null:
+		return _board_button(f, n, choices)
 	var look: Array = LOOK.get(n.type, LOOK.fight)
 	var boss: bool = n.type == "boss"
 	var sz := 110.0 if boss else 66.0
@@ -510,6 +538,9 @@ func _node_button(f: int, n: Dictionary, choices: Array) -> Control:
 
 ## The sprout walks along the path to the chosen room, eating the ink dots on the way, then the room opens.
 func _walk_to(f: int, col: int) -> void:
+	if _board != null:
+		await _board_walk(f, col)
+		return
 	_moving = true
 	var to := _pos(f, col)
 	var from := to + Vector2(0, ROW_H)  # (the start of the act: from just below the first row)
@@ -556,12 +587,15 @@ func _walk_to(f: int, col: int) -> void:
 			for i in steps:
 				if i >= 3 and i <= steps - 4 and i / float(steps) <= p + 0.02:
 					_eaten["%d_%d_%d_%d" % [run.row, run.col, col, i]] = true
-		_content.queue_redraw(), 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_redraw(), 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 	node_chosen.emit(col)
 
 
 func _draw_paths() -> void:
+	if _board != null:
+		_draw_board()
+		return
 	var dot := UiSkin.tex("map_path_dot")
 	for f in run.map.size() - 1:
 		for n in run.map[f]:
@@ -598,6 +632,219 @@ func _draw_paths() -> void:
 				if knot != null:
 					var ks := Vector2(KNOT_W, KNOT_W * knot.get_height() / knot.get_width())
 					_content.draw_texture_rect(knot, Rect2(bp + Vector2(-ks.x / 2.0, -BOSS_R * 1.05 - ks.y * 0.52), ks), false)
+
+
+# ------------------------------------------------------------------ the board (MapBoard)
+
+func _redraw() -> void:
+	if _ink != null:
+		_ink.queue_redraw()
+	else:
+		_content.queue_redraw()
+
+
+## Every frame on the board: the lamp swings over to the room under the mouse (else your own room) and flickers a
+## little; it comes on as the board comes down and goes off as it is pulled up. The rings are scribbled in.
+func _board_tick(delta: float) -> void:
+	_bt += delta
+	var want := _lamp_at
+	var on_board := _world.visible and not _lowering
+	if is_instance_valid(_focus):
+		want = _focus.get_global_rect().get_center()
+	elif _buttons.has(Vector2i(run.row, run.col)):
+		want = (_buttons[Vector2i(run.row, run.col)] as Control).get_global_rect().get_center() + Vector2(0, -ROW_H * 0.6)
+	else:
+		want = Vector2(960, 640)
+	_lamp_at = _lamp_at.lerp(want, 1.0 - exp(-delta * 3.0))
+	var flick := 1.0 + 0.012 * sin(_bt * 11.0) + 0.008 * sin(_bt * 23.7)
+	for l: ColorRect in _lamp:
+		l.modulate.a = move_toward(l.modulate.a, 1.0 if on_board else 0.0, delta * (1.6 if on_board else 3.0))
+		var m := l.material as ShaderMaterial
+		m.set_shader_parameter("lamp", _lamp_at)
+		m.set_shader_parameter("t", _bt)
+		m.set_shader_parameter("flick", flick)
+		m.set_shader_parameter("radius", 640.0)
+	if _bt < 4.0 or is_instance_valid(_focus):
+		_ink.queue_redraw()
+	elif int(_bt * 20.0) % 3 == 0:
+		_ink.queue_redraw()  # (the rings breathe)
+
+
+## The picture a room is sketched from: the boss its own portrait (once it is chosen), a fight one of the act's
+## creatures, an elite one of its elites, the rest their room icon.
+func _board_tex(f: int, n: Dictionary) -> Texture2D:
+	var t := String(n.type)
+	var sd := f * 31 + int(n.col) * 7 + run.act * 101
+	var id := ""
+	if t == "boss":
+		id = String(run.act_bosses.get(run.act, ""))
+	elif t == "fight":
+		var pools: Dictionary = EnemyDefs.POOLS.get(run.act, {})
+		var tier := "easy" if f < 4 else ("medium" if f < 8 else "hard")
+		var pool: Array = pools.get(tier, pools.get("easy", []))
+		if not pool.is_empty():
+			var ids: Array = pool[sd % pool.size()].get("ids", [])
+			if not ids.is_empty():
+				id = String(ids[sd % ids.size()])
+	elif t == "elite":
+		var el := []
+		for k: String in EnemyDefs.E:
+			var d: Dictionary = EnemyDefs.E[k]
+			if d.get("elite", false) and int(d.get("act", 0)) == run.act and not d.get("retired", false) and not d.get("member", false) and not d.get("hidden", false):
+				el.append(k)
+		el.sort()
+		if not el.is_empty():
+			id = String(el[sd % el.size()])
+	if id != "":
+		var tex := Creature._puppet_tex(id, run.act)
+		if tex != null:
+			return tex
+	var icon := UiSkin.tex(_icon_name(t))
+	return icon if icon != null else UiSkin.tex("map_icon_normal")
+
+
+## A room on the board: its charcoal sketch (red chalk for elites and the boss), no ring, no badge. The rooms ahead
+## are a little fainter, the ones behind fainter still.
+func _board_button(f: int, n: Dictionary, choices: Array) -> Control:
+	var look: Array = LOOK.get(n.type, LOOK.fight)
+	var t := String(n.type)
+	var sz := 250.0 if t == "boss" else (124.0 if t == "elite" else (104.0 if t == "fight" else 88.0))
+	_sizes[Vector2i(f, n.col)] = sz
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(sz, sz)
+	b.size = Vector2(sz, sz)
+	b.position = _pos(f, n.col) - Vector2(sz, sz) / 2.0
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = "%s\n%s" % [look[1], look[3]]
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var here: bool = f == run.row and n.col == run.col
+	var can: bool = f == run.row + 1 and n.col in choices
+	var past: bool = f <= run.row and not here
+	var tex := _board_tex(f, n)
+	if tex != null:
+		var sk := MapBoard.sketch(tex, sz, float(f * 7 + n.col), t in ["elite", "boss"])
+		sk.position = Vector2.ZERO
+		sk.size = Vector2(sz, sz)
+		b.add_child(sk)
+		sk.modulate.a = 0.38 if past else (1.0 if can or here else 0.8)
+	if t == "boss":
+		var nm := String(EnemyDefs.get_def(String(run.act_bosses.get(run.act, ""))).get("name", "")) if run.act_bosses.has(run.act) else ""
+		var l := UiTheme.label(nm if nm != "" else "The Boss", 26, MapBoard.RED.darkened(0.15))
+		UiTheme.use_heading_font(l)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT  # (written beside it, clear of the rooms below)
+		l.size = Vector2(260.0, 36)
+		l.position = Vector2(sz - 6.0, sz * 0.42)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
+	b.disabled = not can
+	b.pivot_offset = Vector2(sz, sz) / 2.0
+	b.mouse_entered.connect(func() -> void:
+		_focus = b
+		if can:
+			b.create_tween().tween_property(b, "scale", Vector2.ONE * 1.08, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			Audio.play("ui_hover", -14.0))
+	b.mouse_exited.connect(func() -> void:
+		if _focus == b:
+			_focus = null
+		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.15))
+	if can:
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var col: int = n.col
+		b.pressed.connect(func() -> void:
+			if _moving:
+				return
+			Audio.play("map_node_select")
+			_walk_to(f, col))
+	return b
+
+
+## The charcoal on the board: the paths (the ones out of your room bold and whole, the ones further on dashed, the
+## ones behind you faint), a ring scribbled round each room you can go to (thicker round the one under the mouse),
+## and the board's two ropes going up into the flies.
+func _draw_board() -> void:
+	var ci := _ink
+	var bx0 := _board.position.x + 70.0
+	var bx1 := _board.position.x + _board.size.x - 70.0
+	for x: float in [bx0, bx1]:
+		MapRope.draw_between(ci, Vector2(x, _board.position.y + 8.0), Vector2(x, _board.position.y - ROPE_UP), 0.0, Color.WHITE, 9.0)
+	var choices := run.choices()
+	for f in run.map.size() - 1:
+		for n in run.map[f]:
+			if n == null:
+				continue
+			for c in n.next:
+				var from_here: bool = f == run.row and n.col == run.col
+				var behind: bool = f < run.row
+				var a := _pos(f, n.col)
+				var b := _pos(f + 1, c)
+				var ra: float = _sizes.get(Vector2i(f, n.col), 90.0) * 0.5
+				var rb: float = _sizes.get(Vector2i(f + 1, c), 90.0) * 0.5
+				var dir := (b - a).normalized()
+				var pts := MapBoard.hand_line(a + dir * ra * 0.85, b - dir * rb * 0.85, f * 1000 + n.col * 17 + c * 3, 14.0)
+				var inkc := Color(MapBoard.INK, 0.22 if behind else (0.95 if from_here else 0.6))
+				MapBoard.stroke(ci, pts, 4.6 if from_here else 3.0, inkc, f * 77 + n.col * 5 + c, 0.0 if from_here else 16.0)
+	var row := run.row + 1
+	for k in choices.size():
+		var key := Vector2i(row, int(choices[k]))
+		var btn: Control = _buttons.get(key)
+		if btn == null:
+			continue
+		var c := _pos(row, int(choices[k]))
+		var r: float = _sizes.get(key, 90.0) * 0.54
+		var prog := clampf((_bt - 0.9 - k * 0.18) / 0.55, 0.0, 1.0)
+		var hot := _focus == btn
+		var breathe := 0.85 + 0.15 * sin(_bt * 3.0 + k)
+		MapBoard.ring(ci, c, r * (1.06 if hot else 1.0), 5.5 if hot else 4.0, Color(MapBoard.RED if run.map[row][choices[k]].type in ["elite", "boss"] else MapBoard.INK, breathe), row * 13 + int(choices[k]), prog)
+
+
+## Your piece hops along the drawn path to the room you chose (little arcs, its shadow on the board shrinking as it
+## rises), the lamp following it; then the room opens.
+func _board_walk(f: int, col: int) -> void:
+	_moving = true
+	_focus = null
+	var to := _pos(f, col)
+	var from := _pos(run.row, run.col) if run.row >= 0 else to + Vector2(0, ROW_H)
+	var piece := _token()
+	_content.add_child(piece)
+	var hops := maxi(2, int(from.distance_to(to) / 70.0))
+	var secs := 0.22 * hops
+	var tw := create_tween()
+	tw.tween_method(func(p: float) -> void:
+		var hop := absf(sin(p * hops * PI))
+		var at := from.lerp(to, p)
+		piece.position = at - piece.size * Vector2(0.5, 0.85) + Vector2(0, -hop * 26.0)
+		(piece.get_meta("shadow") as Control).position = Vector2(piece.size.x * 0.5 - 22.0 * (1.0 - hop * 0.35), piece.size.y * 0.82 + hop * 26.0)
+		(piece.get_meta("shadow") as Control).scale = Vector2.ONE * (1.0 - hop * 0.35)
+		_lamp_at = _lamp_at.lerp((piece.get_global_rect().get_center()), 0.08), 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	Audio.play("map_node_select", -6.0, 0.8)
+	await get_tree().create_timer(0.15).timeout
+	node_chosen.emit(col)
+
+
+## Your piece on the board: the painted sprout (a little wooden piece, not charcoal), with a soft shadow under it.
+func _token() -> Control:
+	var sz := 78.0
+	var piece := Control.new()
+	piece.size = Vector2(sz, sz)
+	piece.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	piece.z_index = 5
+	var shadow := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.03, 0.02, 0.45)
+	sb.set_corner_radius_all(22)
+	shadow.add_theme_stylebox_override("panel", sb)
+	shadow.size = Vector2(44, 14)
+	shadow.position = Vector2(sz * 0.5 - 22.0, sz * 0.82)
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	piece.add_child(shadow)
+	piece.set_meta("shadow", shadow)
+	var hero := UiSkin.icon("map_icon_you_are_here", sz)
+	if hero != null:
+		hero.size = Vector2(sz, sz)
+		piece.add_child(hero)
+	return piece
 
 
 const RING_R := 33.0  # (the room rings are 66 px)

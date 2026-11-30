@@ -37,6 +37,7 @@ func _ready() -> void:
 	tbar.get_run = func(): return run if run != null and not run.over and is_instance_valid(current) and not (current is MenuScreen) else null
 	tbar.get_where = _tickets.where
 	tbar.on_use = _tickets.use
+	tbar.get_spot = func(): return (current as FightScreen).ticket_spot() if current is FightScreen and is_instance_valid(current) else Rect2()
 	al.add_child(tbar)
 	add_child(al)
 	var cur := CanvasLayer.new()  # the Puppet Stage's wooden arrow pointer, over everything
