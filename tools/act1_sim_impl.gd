@@ -193,6 +193,14 @@ func _chant(f: MarblesFight) -> void:
 			budget[ci] = int(c.p.get("rep", 1))
 	var order := []  # hand indices, in chant order
 	var left := free.duplicate()
+	if MarblesFight.mana_hungry_1:  # (cancel each charging big move first: chant its pattern)
+		for foe in f.bigs:
+			if int(f.bigs[foe].left) > 0 and not foe.dead():
+				var cu := _form(f, String(f.bigs[foe].b.orbs), left)
+				if not cu.is_empty() and order.size() + cu.size() <= MarblesFight.MAX_CHANT:
+					for h in cu:
+						order.append(h)
+						left.erase(h)
 	while true:
 		var best := -1
 		var best_use := []

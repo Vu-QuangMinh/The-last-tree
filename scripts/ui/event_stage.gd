@@ -568,7 +568,7 @@ func _take_sea() -> void:
 
 
 ## The page that kept the sea is gone: the act's own stage comes back unless the next page (or the minigame) already took the sea over.
-static func _release_water(stage: PuppetStage, host: Node) -> void:
+static func _release_water(stage, host) -> void:  # (untyped: either may already be freed when this deferred call runs)
 	if not is_instance_valid(stage) or not stage.is_underwater():
 		return
 	if is_instance_valid(host):

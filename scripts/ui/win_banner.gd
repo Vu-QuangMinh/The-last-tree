@@ -27,7 +27,6 @@ static func play(parent: Node, words: String, colour := Color(1.0, 0.9, 0.55), p
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	size = Vector2(1920, 1080)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 50
 	theme = UiTheme.get_theme()
