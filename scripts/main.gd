@@ -37,6 +37,7 @@ func _ready() -> void:
 	tbar.get_run = func(): return run if run != null and not run.over and is_instance_valid(current) and not (current is MenuScreen) else null
 	tbar.get_where = _tickets.where
 	tbar.on_use = _tickets.use
+	tbar.get_spot = func(): return (current as FightScreen).ticket_spot() if current is FightScreen and is_instance_valid(current) else Rect2()
 	al.add_child(tbar)
 	add_child(al)
 	var cur := CanvasLayer.new()  # the Puppet Stage's wooden arrow pointer, over everything
@@ -195,6 +196,9 @@ func _pin_tooltip(content: Control) -> void:
 
 
 func _unhandled_input(ev: InputEvent) -> void:
+	if ev is InputEventKey and ev.pressed and not ev.echo and (ev as InputEventKey).keycode == KEY_ESCAPE and _esc_menu():
+		get_viewport().set_input_as_handled()
+		return
 	if ev.is_action_pressed("ui_fullscreen"):
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -202,6 +206,43 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("dev_text_inspector") and UiSkin.dev_keys():
 		TextInspector.toggle(self)  # (the game stops; click any text to see and change its font, size, gap and colour)
 		get_viewport().set_input_as_handled()
+
+
+var _pause_layer: CanvasLayer
+
+
+## Esc on a screen of the run that has no menu of its own (the shop, the campfire, an event, the rewards...: the fight and
+## the map open theirs first): the pause menu, over everything (the user 2026-11-30). Esc again, or Resume, closes it.
+## Returns whether it did something.
+func _esc_menu() -> bool:
+	if is_instance_valid(_pause_layer):
+		_pause_layer.queue_free()
+		_pause_layer = null
+		return true
+	if run == null or not is_instance_valid(current) or current is MenuScreen:
+		return false
+	_pause_layer = CanvasLayer.new()
+	_pause_layer.layer = 40
+	add_child(_pause_layer)
+	var host := Control.new()
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.theme = UiTheme.get_theme()
+	_pause_layer.add_child(host)
+	var saved := "Your run is saved at the map: Continue on the main menu brings you back there (this room starts over)."
+	var pm := PauseMenu.open(host, "Return to the Main Menu? " + saved, "Quit Behind the Curtain? " + saved)
+	pm.resumed.connect(func() -> void:
+		if is_instance_valid(_pause_layer):
+			_pause_layer.queue_free()
+		_pause_layer = null)
+	pm.main_menu.connect(func() -> void:
+		if is_instance_valid(_pause_layer):
+			_pause_layer.queue_free()
+		_pause_layer = null
+		run = null
+		show_menu())
+	Audio.play("ui_open_panel")
+	return true
 
 
 func open_codex() -> void:

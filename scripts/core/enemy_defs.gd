@@ -31,11 +31,11 @@ const E := {
 		"flavor": "Its wings steal your words."},
 	"cinder_hound": {"name": "Cinder Hound", "act": 0, "tier": 2.5, "hp": "FFAFFWFFAF", "moves": [{"kind": "attack", "n": 6}], "passives": ["burn_immune"],
 		"flavor": "Flame Essence burns under its skin like tattoos."},
-	"mirror_fairy": {"name": "Mirror Fairy", "act": 1, "tier": 2.5, "hp": "AWFWAAWFWA", "size": 3.0, "passives": ["mirror_deflect"], "moves": [{"kind": "blind", "fight": true}, {"kind": "attack", "n": 6}],
+	"mirror_fairy": {"name": "Mirror Fairy", "act": 1, "tier": 2.5, "hp": "AWFWAAWFWA", "size": 2.1, "passives": ["mirror_deflect"], "moves": [{"kind": "blind", "fight": true}, {"kind": "attack", "n": 6}],
 		"flavor": "A fairy's face in a mirror, her hands gripping it from behind."},
 	"yeti": {"name": "Yeti", "act": 0, "tier": 2.5, "hp": "WWAWWAWWAWWA", "moves": [{"kind": "freeze", "n": 2}, {"kind": "attack", "n": 7}],
 		"flavor": "Big, white and very cold."},
-	"greenseer": {"name": "Greenseer", "act": 1, "tier": 3.0, "hp": "AWFAWAFWAWFAW", "moves": [{"kind": "summon", "ids": ["purple_slime", "green_slime", "yellow_slime"], "n": 1}, {"kind": "mend", "el": "random", "n": 2, "who": "self"}, {"kind": "attack", "n": 6}],
+	"greenseer": {"name": "Slimelord", "act": 1, "tier": 3.0, "hp": "AWFAWAFWAWFAW", "moves": [{"kind": "summon", "ids": ["purple_slime", "green_slime", "yellow_slime"], "n": 1}, {"kind": "mend", "el": "random", "n": 2, "who": "self"}, {"kind": "attack", "n": 6}],
 		"flavor": "A druid in moss clothes under a big mushroom hat."},
 	"rolling_bear": {"name": "Rolling Bear", "act": 1, "tier": 3.0, "hp": "FWFAFWFAFWFAFWF", "moves": [{"kind": "attack", "n": 3, "also": {"kind": "empower", "n": 2}}],
 		"flavor": "It rolls. It never stops rolling."},
@@ -606,7 +606,7 @@ const POOLS := {
 		# (by the numbers: medium tops out near 10 Essence and 9 damage a turn; the 13+ Essence groups are hard)
 		"hard": [
 			{"name": "The Slime Trio", "ids": ["purple_slime", "green_slime", "yellow_slime"], "w": 1.0},
-			{"name": "The Greenseer's Garden", "ids": ["greenseer", "green_slime"], "w": 1.0},
+			{"name": "The Slimelord", "ids": ["greenseer"], "w": 1.0},  # (alone now, he calls his slimes: the user 2026-11-29)
 			{"name": "Rolling Bear", "ids": ["rolling_bear"], "w": 1.0},
 			{"name": "Giant Slime", "ids": ["giant_slime"], "w": 1.0},
 			{"name": "Hall of Mirrors", "ids": ["mirror_fairy", "zephling"], "w": 0.7},

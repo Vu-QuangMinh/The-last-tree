@@ -26,6 +26,11 @@ const SWORD := 3
 const SHIELD_SYM := 3
 
 var mrun: MarblesRun
+## TEST "mana hungry_1" (the user, 2026-11-29): the significant enemies' big charged moves as anti-spells you cancel
+## by chanting their pattern; -20% enemy damage / +20% enemy HP. false: the game as it was before it. See ManaHungry.
+static var mana_hungry_1 := true
+var locks := {}  # (mana hungry_1) card index -> its lock's 2 marbles: it can't be cast until the chant holds them (the Bramble Matron's Overgrowth)
+var bigs := {}  # (mana hungry_1) Foe -> {"b": its big move, "left": its turns till it goes off (0: not charging), "cd": turns before it charges}
 var _damaged := {}  # the enemies the card being cast has damaged (for their Thorns)
 var draw_pile: Array = []  # indices into mrun.bag
 var used_pile: Array = []
@@ -73,6 +78,9 @@ var _coal := false  # (a Coal Heart heal is going on)
 var mono := false  # this turn's chant is of one colour only (the Monochrome Prism)
 var switch_done := false  # the Switcheroo has worked this fight
 var pending_infuse := 0  # Insight of the Pianist: marbles to pick from your bag into the chant (the screen asks)
+## Infused marbles waiting for you to put them in the chant (the user 2026-11-30: as the old game's Infuse, you drag it
+## to any spot of the chant; the cards it completes wake, as with any Extension). The screen asks where: place_pending.
+var pending_place: Array = []
 var woke_prev := {}  # card index -> true: woken this turn (Warm Up grows if it then isn't cast)
 var encore := 0  # Ticket of Encore: the next card(s) you cast trigger a second time
 var pending_replace := -1  # a card that replaces itself (Alchemy, Random Things Go!): the screen asks which backpack card
@@ -99,6 +107,24 @@ func setup(p_run: MarblesRun, ids: Array) -> void:
 	if run.has_artifact("blood_pact"):
 		pact = 3
 	CombatLog.line("  [start, after event Shield / Iron Ward] YOU: %s" % _me_text())
+
+
+## (mana hungry_1) Each enemy's anti-spells in the numbers the screen gets: its move's, its big move's.
+func snap() -> Dictionary:
+	var s := super.snap()
+	if mana_hungry_1:
+		for k in foes.size():
+			var f: Foe = foes[k]
+			var cards := []
+			for sp in f.spells:  # (the Wizard's spells: anti-spells over his head, 3 marbles each)
+				if String(sp.get("orbs", "")) != "" and not sp.get("charge", false) and not f.dead():
+					cards.append(ManaHungry.raw_card(String(sp.get("name", "Spell")), String(sp.orbs), String(sp.get("text", ""))))
+			if bigs.has(f) and int(bigs[f].left) > 0 and not f.dead():
+				var b: Dictionary = bigs[f].b.duplicate(true)
+				b["left"] = int(bigs[f].left)
+				cards.append(ManaHungry.card_of(b["do"], String(b.orbs), f.power if String(b["do"].kind) == "attack" else 0, f.weak > 0, b))
+			s.foes[k]["anti"] = cards
+	return s
 
 
 func _me_extra() -> String:
@@ -145,7 +171,8 @@ static func hp_of(id: String, act := 0) -> int:
 	if act == 1 and ACT1_HP.has(id):
 		return int(ACT1_HP[id])
 	var hp := int(MARBLE_HP.get(id, StageFight.base_hp(id)))
-	return maxi(1, roundi(hp * ACT1_NERF)) if act == 1 and not (id in NO_NERF) else hp
+	hp = maxi(1, roundi(hp * ACT1_NERF)) if act == 1 and not (id in NO_NERF) else hp
+	return roundi(hp * ManaHungry.HP_MULT) if mana_hungry_1 else hp
 
 
 ## Act 1 is gentler (the user, 2026-11-22): every enemy there has 30% less HP and deals 30% less damage per hit
@@ -183,13 +210,126 @@ func _spawn_def(d: Dictionary, at := -1) -> Foe:
 	if mrun.act == 1 and ACT1_HP.has(f.id):
 		f.max_hp = int(ACT1_HP[f.id])
 		f.hp = f.max_hp
+	if mana_hungry_1:  # (the test: 20% more HP, 20% less damage a hit, and the significant ones' big move)
+		f.max_hp = maxi(1, roundi(f.max_hp * ManaHungry.HP_MULT))
+		f.hp = f.max_hp
+		f.moves = f.moves.duplicate(true)
+		f.moves2 = f.moves2.duplicate(true)
+		for mv in f.moves + f.moves2:
+			_mh_nerf(mv)
+		var own: Dictionary = ManaHungry.ENEMY.get(f.id, {})  # (the user's own numbers for it: as they are, no -20% / +20%)
+		if own.has("hp"):
+			f.max_hp = int(own.hp)
+			f.hp = f.max_hp
+		if own.has("moves"):
+			f.moves = (own.moves as Array).duplicate(true)
+			f.moves2 = []
+			f.move_i = 0
+		if ManaHungry.significant(f.id, mrun.act):
+			var b := ManaHungry.big_of(f.id, f.moves)
+			bigs[f] = {"b": b, "left": 0, "cd": int(b.get("wait", 0)), "tries": 0}
 	f.es.flying = f.id in MARBLE_FLYERS
 	return f
 
 
+static func _mh_nerf(mv: Dictionary) -> void:
+	if String(mv.get("kind", "")) == "attack" and mv.has("n"):
+		mv.n = maxi(1, roundi(int(mv.n) * ManaHungry.DMG_MULT))
+	if mv.get("also", null) is Dictionary:
+		_mh_nerf(mv.also)
+
+
+## (mana hungry_1) Its big move goes off now, if its charge has run down; else one turn less to go.
+func _after_act(f: Foe) -> void:
+	if not bigs.has(f) or over or f.dead():
+		return
+	var st: Dictionary = bigs[f]
+	if int(st.left) <= 0:
+		return
+	if int(st.left) > 1:
+		st.left = int(st.left) - 1
+		return
+	st.left = 0
+	st.cd = ManaHungry.BIG_REST
+	var b: Dictionary = st.b
+	var i := foes.find(f)
+	CombatLog.line("  ! %s's big move goes off: %s" % [_fname(f), String(b.name)])
+	var d: Dictionary = b["do"]
+	_ev({"type": "casts", "foe": i, "name": String(b.name), "do": d})
+	match String(d.kind):
+		"heal_all":
+			for x in alive():
+				var h := mini(int(d.n), x.max_hp - x.hp)
+				x.hp += h
+				_ev({"type": "foe_heal", "foe": foes.find(x), "n": h})
+		"power_all":
+			for x in alive():
+				x.power += int(d.n)
+				_ev({"type": "foe_power", "foe": foes.find(x), "n": int(d.n)})
+		"heal":
+			var h2 := mini(int(d.n), f.max_hp - f.hp)
+			f.hp += h2
+			_ev({"type": "foe_heal", "foe": i, "n": h2})
+		"block_all":
+			for x in alive():
+				x.block += int(d.n)
+				_ev({"type": "foe_block", "foe": foes.find(x), "n": int(d.n)})
+		"summon_slime":
+			_summon(f, {"ids": ManaHungry.SLIMES, "n": 1})
+		"lock_cards":
+			var free := []
+			for ci in run.cards.size():
+				if not locks.has(ci) and not power_used.has(ci):
+					free.append(ci)
+			for k in mini(int(d.n), free.size()):
+				var ci: int = free.pop_at(run.rng.randi() % free.size())
+				locks[ci] = String(ManaHungry.LETTERS[run.rng.randi() % 3]) + String(ManaHungry.LETTERS[run.rng.randi() % 3])
+				CombatLog.line("    your %s is locked (%s)" % [String(card(ci).get("name", "?")), String(locks[ci])])
+			_ev({"type": "debuff", "foe": i, "what": "Locked"})
+		_:
+			_act(f, d)
+
+
+func _greenseer_heals() -> bool:
+	return not mana_hungry_1
+
+
 func _plan(f: Foe) -> void:
 	f.random_moves = false
+	var move_was := f.move_i
 	super._plan(f)
+	if mana_hungry_1:  # (only the big moves are anti-spells: its normal moves are as before, the user 2026-11-29)
+		var heals := ["heal", "heal_all", "regen"]
+		var anyone_hurt := alive().any(func(x): return x.hp < x.max_hp)
+		if String(f.intent.get("kind", "")) in heals and not anyone_hurt:  # (no heal with everyone at full HP: its next move instead, the user 2026-11-29)
+			for k in f.moves.size():
+				var mv: Dictionary = f.moves[f.move_i % f.moves.size()]
+				f.move_i += 1
+				if not (String(mv.get("kind", "")) in heals):
+					f.intent = mv
+					f.es.intent = {"kind": String(mv.kind)}
+					break
+		if bigs.has(f):
+			var st: Dictionary = bigs[f]
+			var slime_call := String(st.b["do"].kind) == "summon_slime"
+			if int(st.left) <= 0:
+				if int(st.cd) > 0:
+					st.cd = int(st.cd) - 1
+				elif slime_call and alive().any(func(x): return x.id in ManaHungry.SLIMES):
+					pass  # (the Slimelord calls a slime only when there is none)
+				elif String(st.b["do"].kind) in heals and not anyone_hurt:
+					pass  # (a big heal waits until someone is hurt)
+				else:
+					if slime_call:  # (each try is one marble shorter, down to 2: easier to stop)
+						st.b.orbs = ManaHungry.pattern_for("%s|big|%d" % [f.id, int(st.tries)], st.b["do"], maxi(2, int(st.b.get("len", 5)) - int(st.tries)))
+						st.tries = int(st.tries) + 1
+					st.left = int(st.b.turns)
+					CombatLog.line("  %s starts charging %s (%s), %d turns" % [_fname(f), String(st.b.name), String(st.b.orbs), int(st.left)])
+			if int(st.left) > 0:  # (charging, it does nothing else: no other intent, the user 2026-11-29; its moves go on where they were after)
+				f.move_i = move_was
+				f.intent = {"kind": "hold", "big": true}
+				f.es.intent = {"kind": "hold"}
+				f.deflect = false
 	if String(f.intent.get("kind", "")) == "mirror":  # (no secret mirror in Marble mode: she Dodges)
 		f.deflect = false
 	for k in f.spells.size():
@@ -201,6 +341,8 @@ func _plan(f: Foe) -> void:
 				sp["orbs"] = MATRON_ORBS
 			elif sp.get("charge", false):
 				sp["orbs"] = String(CHARGE_ORBS.get(int(sp.n), "WAW"))
+			elif mana_hungry_1 and sp.get("cast", null) is Dictionary:  # (test mana hungry_1: 3 marbles from what it does)
+				sp["orbs"] = ManaHungry.pattern_for("wizard|" + String(sp.get("id", "")), sp.cast, 3)
 			else:
 				sp["orbs"] = String(WIZARD_ORBS.get(String(sp.get("id", "")), "FWA"))
 
@@ -218,6 +360,12 @@ func _cancel_intents() -> void:
 				_ev({"type": "interrupted", "foe": i, "name": String(sp.get("name", "It"))})
 		if f.spells.is_empty() and String(f.intent.get("kind", "")) in ["invoke", "charging"]:
 			f.intent = {"kind": "hold"}
+		if mana_hungry_1:  # (its big move's anti-spell: chanted, it is cancelled)
+			if bigs.has(f) and int(bigs[f].left) > 0 and occurrences(String(bigs[f].b.orbs)) > 0:
+				CombatLog.line("  your chant holds %s: %s's %s is cancelled" % [String(bigs[f].b.orbs), _fname(f), String(bigs[f].b.name)])  # (the event after: its picture has the card gone)
+				bigs[f].left = 0
+				bigs[f].cd = ManaHungry.BIG_REST
+				_ev({"type": "interrupted", "foe": i, "name": String(bigs[f].b.name)})
 
 
 func targets_for(ci: int) -> Array:
@@ -364,7 +512,7 @@ func durability_left(ci: int) -> int:
 ## Can this card wake at all this turn?
 func usable(ci: int) -> bool:
 	var c := card(ci)
-	if c.is_empty() or silenced.has(ci) or cocooned.has(ci) or int(hammered.get(ci, 0)) >= HAMMER_BREAKS:
+	if c.is_empty() or silenced.has(ci) or cocooned.has(ci) or locks.has(ci) or int(hammered.get(ci, 0)) >= HAMMER_BREAKS:
 		return false
 	if durability_left(ci) == 0 or cooldown.has(ci) or power_used.has(ci):
 		return false
@@ -421,6 +569,11 @@ func occurrences(pattern: String) -> int:
 func _recount() -> void:
 	if not chanted:
 		return
+	for ci in locks.keys():  # (a lock breaks when the chant holds its 2 marbles: the card can be cast this same chant)
+		if occurrences(String(locks[ci])) > 0:
+			CombatLog.line("  your chant breaks the lock (%s) on %s" % [String(locks[ci]), String(card(ci).get("name", "?"))])
+			locks.erase(ci)
+			_ev({"type": "unlocked", "ci": ci})
 	for ci in run.cards.size():
 		var before := int(charges.get(ci, 0))
 		if not usable(ci):
@@ -627,11 +780,21 @@ func _chant_artifacts() -> void:
 		_art_ev("monochrome_prism", "One colour: +50%!", -1, true)
 
 
-## Infuse: a Star marble at the end of the chant (an Extension can follow).
+## Infuse: a Star marble for the chant, waiting for you to place it (place_pending; an Extension can follow).
 func _infuse(n: int) -> void:
 	for k in n:
 		_uid += 1
-		chant.append({"c": "A", "sym": "star", "src": -1, "uid": _uid})
+		pending_place.append({"c": "A", "sym": "star", "src": -1, "uid": _uid})
+
+
+## The first marble waiting to be placed goes into the chant at `at` (clamped: past the end is the end); the chant is
+## counted again, so a card it completes wakes (again, for a Repeatable one).
+func place_pending(at: int) -> void:
+	if pending_place.is_empty():
+		return
+	var mb: Dictionary = pending_place.pop_front()
+	chant.insert(clampi(at, 0, chant.size()), mb)
+	CombatLog.line("  infused marble placed at %d: chant %s" % [clampi(at, 0, chant.size() - 1), "".join(chant_letters())])
 	_recount()
 	_cancel_intents()
 
@@ -639,7 +802,7 @@ func _infuse(n: int) -> void:
 # ------------------------------------------------------------------ casting
 
 func can_cast(ci: int) -> bool:
-	return not over and chanted and int(charges.get(ci, 0)) > 0 and pending_replace < 0 and pending_infuse <= 0
+	return not over and chanted and int(charges.get(ci, 0)) > 0 and pending_replace < 0 and pending_infuse <= 0 and pending_place.is_empty()
 
 
 ## Insight of the Pianist: the marbles still in your bag you can pick from (indices into mrun.bag).
@@ -658,9 +821,7 @@ func infuse_pick(i: int) -> void:
 		return
 	draw_pile.erase(i)
 	_uid += 1
-	chant.append({"c": String(mrun.bag[i].c), "sym": String(mrun.bag[i].get("sym", "")), "src": i, "uid": _uid})
-	_recount()
-	_cancel_intents()
+	pending_place.append({"c": String(mrun.bag[i].c), "sym": String(mrun.bag[i].get("sym", "")), "src": i, "uid": _uid})  # (you place it: place_pending)
 
 
 func cast(ci: int, target := -1) -> void:
@@ -1479,8 +1640,8 @@ func _on_attacked(f: Foe, _n: int) -> void:
 		_ev({"type": "foe_heal", "foe": foes.find(f), "n": h})
 	if run.has_artifact("glow_stick") and not glow_done and _lost > 0 and not f.dead():
 		glow_done = true
-		_art_ev("glow_stick", "10 Burn!", foes.find(f), true)
-		_apply_burn(f, 10, false)
+		_art_ev("glow_stick", "5 Burn!", foes.find(f), true)
+		_apply_burn(f, 5, false)  # (5, not 10: the user 2026-11-29)
 	var th := my_thorns
 	if powers.has("flagellum_of_the_first_apostle"):
 		th += power_now()

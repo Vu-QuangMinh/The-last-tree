@@ -662,6 +662,63 @@ func fizzle_out() -> void:
 	await tw.finished
 
 
+var _doom: _DoomMark
+
+
+## An anti-spell your chant will break (FightAnim._light_anti): a faint veil over the whole card and a faint red X.
+func set_doomed(on: bool) -> void:
+	if on == (_doom != null and _doom.on):
+		return
+	if _doom == null:
+		_doom = _DoomMark.new()
+		_doom.z_index = 3  # (over the negative and the orbs)
+		_doom.zoom = zoom
+		add_child(_doom)
+		_doom.position = -Vector2(_box.content_margin_left, _box.content_margin_top)
+		_doom.size = size
+		resized.connect(func(): if is_instance_valid(_doom): _doom.size = size)
+	_doom.on = on
+	var tw := _doom.create_tween()
+	tw.tween_property(_doom, "modulate:a", 1.0 if on else 0.0, 0.18)
+	if on:
+		_doom.scale = Vector2(1.08, 1.08)
+		_doom.pivot_offset = size / 2.0
+		tw.parallel().tween_property(_doom, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Audio.play("ui_click", -8.0)
+
+
+class _DoomMark extends Control:
+	var on := false
+	var zoom := 1.0
+	var _t := 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		modulate.a = 0.0
+
+	func _process(d: float) -> void:
+		if on:
+			_t += d
+			queue_redraw()
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.1, 0.02, 0.04, 0.3)
+		sb.set_corner_radius_all(int(10 * zoom))
+		draw_style_box(sb, r)
+		var pulse := 0.5 + 0.5 * sin(_t * 5.0)
+		var m := minf(size.x, size.y) * 0.16
+		var a := Vector2(size.x / 2.0 - (size.y / 2.0 - m), m)
+		var b := Vector2(size.x / 2.0 + (size.y / 2.0 - m), size.y - m)
+		var c := Vector2(b.x, a.y)
+		var e := Vector2(a.x, b.y)
+		var w := 14.0 * zoom
+		for seg in [[a, b], [c, e]]:
+			draw_line(seg[0], seg[1], Color(1.0, 0.15, 0.12, 0.1 + 0.05 * pulse), w * 1.9, true)
+			draw_line(seg[0], seg[1], Color(1.0, 0.2, 0.16, 0.3 + 0.08 * pulse), w, true)
+
+
 ## A full-card shader overlay (the anti-spell negative, the Ephemeral static). It sits in a plain holder (a
 ## PanelContainer would squeeze it inside its margins) and is stretched over the whole card, corners included.
 func _add_overlay(shader: Shader) -> ShaderMaterial:

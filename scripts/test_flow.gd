@@ -159,13 +159,21 @@ func _card_fx_play(fs: FightScreen, cid: String, t: int, from_card: Control = nu
 	match String(fx.to):
 		"foe": targets = [foes[clampi(t, 0, foes.size() - 1)]]
 		"all": targets = foes
-	var eff := {"op": String(fx.op), "n": int(fx.n), "target": "self" if String(fx.to) == "you" else "target"}
+	var sp: Dictionary = main.run.spell(cid)
+	if sp.is_empty():
+		sp = br.loadout[0]
+	var shows := MarbleBridge.cast_shows(cid, sp, fx, targets, MarbleBridge.is_big(c.get("p", {}), String(sp.get("pattern", ""))), [], {"hits": 1, "bag": []})
+	var eff: Dictionary = shows[1].eff
 	CardFx._last.erase(cid)  # (always its full show, never the quick repeat)
 	if is_instance_valid(strip):  # (the cards fade back while it plays: what lands on you shows)
 		strip.create_tween().tween_property(strip, "modulate:a", 0.18, 0.15)
-	var ev := {"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": br.loadout[0], "from_artifact": "", "drawn": [], "card": cid}
+	# the game's own two events (MarbleBridge.cast_shows), only from the card that was clicked here
+	var lift: Dictionary = shows[0]
+	var ev: Dictionary = shows[1]
 	if is_instance_valid(from_card):
+		lift["card_node"] = from_card
 		ev["from_pos"] = from_card.get_global_rect().get_center()
+	await fs._anim(lift)
 	await fs._anim(ev)
 	if is_instance_valid(fs) and not targets.is_empty():  # (the blow lands: as a real fight's hit / status, the puppet swings)
 		await fs._anim({"type": "effect", "op": String(fx.op), "eff": eff, "targets": targets})

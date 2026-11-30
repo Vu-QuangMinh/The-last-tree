@@ -402,7 +402,7 @@ func _plan(f: Foe) -> void:
 			f.intent = {"kind": "summon_hedges"}
 			f.es.intent = {"kind": "summon", "n": 2, "name": "Briar Hedges"}
 		return
-	if f.id == "greenseer" and alive().any(func(x): return x.hp < x.max_hp):
+	if f.id == "greenseer" and _greenseer_heals() and alive().any(func(x): return x.hp < x.max_hp):
 		f.intent = GREENSEER_HEAL
 		f.es.intent = {"kind": "heal"}
 		return
@@ -610,6 +610,7 @@ func end_turn() -> void:
 			_ev({"type": "foe_stunned", "foe": i})
 		else:
 			_act(f, f.intent)
+			_after_act(f)
 		f.redirect = false
 		f.weak = maxi(0, f.weak - 1)
 		if not f.dead():
@@ -844,6 +845,18 @@ func _act(f: Foe, m: Dictionary) -> void:
 		CombatLog.line("    result: YOU: %s | %s" % [_me_text(), _foe_text(f)])
 	if m.has("also") and not over:
 		_act(f, m.also)
+
+
+## Hook for a subclass: the Greenseer heals a hurt ally before anything else (not in the Marbles mode's test
+## "mana hungry_1": the Slimelord's heal is one of his moves).
+func _greenseer_heals() -> bool:
+	return true
+
+
+## Hook for a subclass: after an enemy's move on its turn (not when it is Stunned). The Marbles mode's test
+## "mana hungry_1": a big move charging goes off.
+func _after_act(_f: Foe) -> void:
+	pass
 
 
 ## The Retainer's lord (the Samurai), alive.

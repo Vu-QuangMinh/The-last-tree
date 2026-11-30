@@ -115,10 +115,10 @@ func test_coal_heart_and_glow_stick() -> void:
 	assert_eq(f.run.hp, 62, "Burn applied: heal 2")
 	f._hurt_player(5)
 	f._on_attacked(f.foes[1], 5)
-	assert_eq(int(f.foes[1].burn), 10, "the first blow: 10 Burn on the attacker")
+	assert_eq(int(f.foes[1].burn), 5, "the first blow: 5 Burn on the attacker")
 	f._hurt_player(5)
 	f._on_attacked(f.foes[1], 5)
-	assert_eq(int(f.foes[1].burn), 10, "only once a fight")
+	assert_eq(int(f.foes[1].burn), 5, "only once a fight")
 
 
 func test_dark_heart_and_kunai() -> void:

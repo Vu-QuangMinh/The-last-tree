@@ -11,6 +11,8 @@ const GAP := 12.0
 var get_run: Callable  # () -> RunState, or null
 var get_where: Callable  # () -> "fight" / "shop" / "event" / "map" / "" (busy: nothing can be used now)
 var on_use: Callable  # (slot: int, view: TicketView) -> void
+var get_spot: Callable  # () -> Rect2: where the tickets stand on this screen (a fight: the bottles' place); empty: top left
+const HOME := Vector2(24, 112)
 var _shown := "?"
 var _views: Array = []
 var _menu: Control
@@ -18,7 +20,7 @@ var _sel := -1
 
 
 func _ready() -> void:
-	position = Vector2(24, 112)
+	position = HOME
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UiTheme.get_theme()
 	set_process(true)
@@ -32,6 +34,12 @@ func _process(_dt: float) -> void:
 		_rebuild(r)
 	if _menu != null and is_instance_valid(_menu):
 		_update_menu()
+	var spot: Rect2 = get_spot.call() if get_spot.is_valid() else Rect2()
+	if spot.has_area():  # (in a fight the tickets sit where the bottles were, and go up and down with the HUD: the user 2026-11-29)
+		var w := Tickets.SLOTS * (H * TicketView.RATIO + GAP) - GAP
+		position = (spot.get_center() - Vector2(w, H) / 2.0).round()
+	else:
+		position = HOME
 
 
 func _rebuild(r: RunState) -> void:
@@ -88,6 +96,8 @@ func _on_pressed(tv: TicketView) -> void:
 	_menu = VBoxContainer.new()
 	_menu.add_theme_constant_override("separation", 4)
 	_menu.position = tv.position + Vector2(0, H + 2.0)
+	if position.y > 540.0:  # (low on the screen, the fight's HUD: the buttons go above the ticket)
+		_menu.position = tv.position - Vector2(0, 72.0)
 	_menu.z_index = 5
 	var use := UiTheme.button("Use", func():
 		var s := _sel

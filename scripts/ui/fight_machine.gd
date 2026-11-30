@@ -743,7 +743,7 @@ func _puppet_launch(balls: Array) -> void:
 	var role: Array = []
 	role.resize(n)
 	role.fill("extra")
-	if first_hand:
+	if first_hand and not scr.fight.no_release:  # (the marble fight: no free marble of each colour, the Bag starts empty and all 3 come out of the reels, then the lever is pulled again for next turn: the user 2026-11-29)
 		for el in ["F", "W", "A"]:
 			for j in n:
 				if role[j] == "extra" and balls[j][0].el == el:

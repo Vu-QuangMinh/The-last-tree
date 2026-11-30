@@ -504,7 +504,24 @@ func _needs_pick(spell: Dictionary) -> bool:
 	return false
 
 
+var _pass_waiting := false
+
+
 func _on_end_turn() -> void:
+	if scr.fight.over:
+		return
+	if scr.aiming and scr.aim_cancellable and scr.fight.no_release:  # (a selected card goes back first: Pass still works, the user 2026-11-29)
+		_cancel()
+	if scr.busy:  # (something is still playing out: the press is kept, and Pass goes through as soon as it is done, on this same turn)
+		if _pass_waiting:
+			return
+		_pass_waiting = true
+		var turn_was: int = scr.fight.turn
+		while scr.is_inside_tree() and scr.busy and not scr.fight.over:
+			await FightWait.frame(scr)
+		_pass_waiting = false
+		if not scr.is_inside_tree() or scr.fight.over or scr.fight.turn != turn_was:
+			return
 	if scr.busy or scr.aiming or scr.move_view != null or scr.pick_view != null or scr.chant_mode != "":
 		return
 	if not scr._allowed("release" if scr.phase == "spells" else "pass"):
@@ -512,7 +529,22 @@ func _on_end_turn() -> void:
 	if scr.phase == "spells":  # (spells still alive go back to sleep: they aren't kept for later)
 		await scr._h_anim._damage_step()
 		return
-	# before chanting: pass the turn and keep your elements
+	# before chanting: pass the turn and keep your elements (marbles in the chant fly back to the bag first: no need to Clear)
+	if is_instance_valid(scr._bdrag):
+		scr._bdrag.queue_free()
+		scr._bdrag = null
+	if not scr.chant_idx.is_empty():
+		var going: Array = []
+		var px := scr._h_hud._chant_px()
+		for k in scr.chant_idx.size():
+			going.append([scr.fight.player.stock[scr.chant_idx[k]], scr._h_hud._chant_slot_center(k)])
+		scr.chant_idx.clear()
+		scr._h_anim._elem_sound("remove")
+		for g in going:
+			scr._flying[g[0].uid] = true
+		scr._h_hud._chant_changed()
+		for g in going:
+			scr._h_anim._fly(g[0], g[1], scr._h_hud._bag_target_center(g[0].uid), px, FightScreen.BAG_PX)
 	scr.busy = true
 	scr.chant_idx.clear()
 	scr._prompt.text = "The enemies act…"
@@ -1180,7 +1212,7 @@ func _placer(spell: Dictionary, el: String) -> int:
 	scr.chant_mode = "insert"
 	scr.tut.emit("placing", null)
 	scr.chant_i = scr.fight.chant.size()
-	scr._prompt.text = "%s: drag the glowing %s from the card into your chant" % [spell.name, Elements.NAMES[el]]
+	scr._prompt.text = "%s: drag the glowing %s from the card into your chant" % [spell.name, Elements.NAMES.get(el, "marble")]
 	scr._h_hud._refresh_all()
 	scr._h_anim._spawn_infuse_orb(spell, el)
 	var i: int = await scr._chant_done

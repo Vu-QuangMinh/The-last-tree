@@ -151,6 +151,33 @@ func _light_patterns() -> void:
 		for j in range(before, k):
 			_pop_orb(orbs[j])
 		_lit[sp.id] = k
+	if scr.phase == "build":
+		_light_anti(c)
+
+
+## The enemies' anti-spell cards (test mana hungry_1) light their orbs as your chant builds towards them, as your own
+## cards do; a full match puts a faint red X and a veil over the card: this chant will break it (the user 2026-11-29).
+func _light_anti(c: String) -> void:
+	for v in scr._views.values():
+		if not is_instance_valid(v):
+			continue
+		for card in v._anti_cards:
+			if not is_instance_valid(card) or card.is_queued_for_deletion() or card.has_meta("breaking"):
+				continue
+			var pat := String(card.spell.get("pattern", ""))
+			var orbs: Array = card.live_orbs()
+			var k := mini(_pattern_progress(pat, c) if c != "" else 0, orbs.size())
+			var key := "anti:%d" % card.get_instance_id()
+			var before: int = _lit.get(key, 0)
+			for j in orbs.size():
+				var on := j < k
+				if orbs[j].highlight != on:
+					orbs[j].highlight = on
+					orbs[j].queue_redraw()
+			for j in range(before, k):
+				_pop_orb(orbs[j])
+			_lit[key] = k
+			card.set_doomed(pat != "" and k >= pat.length())
 
 
 ## How far the chant has got towards this pattern: all of it if it appears anywhere, otherwise the longest start of
@@ -911,12 +938,12 @@ func _anim_event(ev: Dictionary) -> void:
 				return
 			Audio.play("spell_glow")
 			# the card lifts and glows (its text is right there on the card); 2026-11-27: it also pops up with a ring of light and sparks rising off it
-			var card := _card_for(ev.spell.id)
+			var card: SpellCard = ev.get("card_node") if ev.get("card_node") is SpellCard and is_instance_valid(ev.get("card_node")) else _card_for(ev.spell.id)  # (Test mode's card lab: the card clicked there)
 			if card:
 				var tw := card.create_tween()
 				tw.tween_property(card, "modulate", Color(1.5, 1.4, 1.1), 0.12)
 				tw.tween_property(card, "modulate", Color.WHITE, 0.4)
-				_cast_pop(card)
+				_cast_pop(card, bool(ev.get("big", false)))
 			await _wait(0.4)
 		"spell_effect":
 			await _spell_fly(ev)
@@ -959,6 +986,7 @@ func _anim_event(ev: Dictionary) -> void:
 			elif snd != "":
 				Audio.play(snd)
 			_effect_landed(ev)
+			_effect_word(ev)
 			scr._h_hud._sync_views()
 			scr._h_hud._refresh_all()
 			await _wait(maxf(0.3, 0.11 * ev.targets.size()) if ev.op == "barrage" else 0.3)  # (a volley lasts as long as its shots)
@@ -986,6 +1014,17 @@ func _anim_event(ev: Dictionary) -> void:
 			_hitstop(0.1)
 			_shake(10.0)
 			await _wait(0.2)
+		"move_cancelled":  # (your chant held an enemy move's pattern: its marbles hit the card one by one and it breaks, test mana hungry_1)
+			await _break_anti(ev)
+		"anti_cast":  # (an enemy's big move goes off from its card, looking like what it does)
+			await _anti_cast(ev)
+		"foe_hex":  # (an enemy curses you: Weaken, Expose, Lock... the curse flies from it into your chant)
+			var hv: EnemyView = scr._views.get(ev.enemy)
+			if hv != null and is_instance_valid(hv) and is_instance_valid(hv.creature):
+				await _foe_hex(hv, String(HEX_KIND.get(String(ev.get("what", "")), "curse")))
+		"refresh":
+			scr._h_hud._sync_views()
+			scr._h_hud._refresh_all()
 		"sfx":  # (a sound that goes with something the rules did and that has no picture of its own: the Sentinel waking, the lamp glowing...)
 			Audio.play(String(ev.name))
 			scr._h_hud._refresh_all()
@@ -1138,10 +1177,10 @@ func _anim_event(ev: Dictionary) -> void:
 			Audio.play("enemy_spawn")
 		"intents_shown":
 			scr._turn_batch_until = Time.get_ticks_msec() + 4000  # (Cirus: the Essence of the new turn come out of the tube)
-			Audio.play("enemy_intent_show")
 			scr._h_hud._sync_views()
 			scr._h_hud._refresh_all()
 			await _wait(0.1)
+			await _reveal_intents()
 		"blind":
 			Audio.play("sfx_blind_apply")
 			scr._h_hud._refresh_all()
@@ -2110,23 +2149,351 @@ func _spell_fly(ev: Dictionary) -> void:
 		var gm := _glass_marbles()
 		if not gm.is_empty():
 			info["chant"] = gm
+	var on_foes := not targets.is_empty()
+	var spots := [Vector3(from.x, from.y, 190.0)]
+	for d: Dictionary in dests:
+		spots.append(Vector3(d.body.x, d.body.y, 200.0 if on_foes else 280.0))
+	var dims := bool(ev.get("big", false))  # (the house lights go down for big cards only: Durability 1, Stun, 4+ marbles; the user 2026-11-30)
+	if dims:
+		_spot(spots, 1.6)
+	var big := dims or int(ev.eff.get("n", 1)) >= 8
 	if CardFx.has(cid) and src == "" and op != "draw":  # (a marble card: its own effect, made of what it does and its name)
-		var chant := scr._chant_row.get_global_rect().get_center() if scr._chant_row != null and scr._chant_row.is_visible_in_tree() else from + Vector2(0, -200)
+		var chant :=scr._chant_row.get_global_rect().get_center() if scr._chant_row != null and scr._chant_row.is_visible_in_tree() else from + Vector2(0, -200)
 		var cw := CardFx.play(scr._fx, cid, from, dests, player, chant, int(ev.eff.get("n", 1)), _shake, _hitstop, _fx_behind(),
 			scr._cards.filter(func(c): return is_instance_valid(c)),  # (your cards: Air's wind blows through them)
 			scr._views.values().filter(func(vw): return is_instance_valid(vw) and is_instance_valid(vw.creature)).map(func(vw): return vw.creature.global_position + vw.creature.size / 2.0),  # (where the enemies are: Thunderstorm's cloud)
 			info)  # (how many hits the cast makes, the marbles you own, your chant's marbles: Cyclone, Implosion, Glass Cannon)
 		if cid == "thunderstorm":
 			_storm_cloud()
+		_after_cast(cw, dests, Color(CardFx.light_of(cid)), on_foes, big, dims)
 		if cw > 0.0:
 			await _wait(cw)
 		return
 	var wait := SpellFx.play(scr._fx, op, ev.eff, from, dests, col, player, _shake, _hitstop)
+	_after_cast(wait, dests, col, on_foes, big, dims)
 	if wait > 0.0:
 		await _wait(wait)
 
 
+## The lights stay down until the spell has landed and settled; where it lands gets _impact_light.
+func _after_cast(wait: float, dests: Array, col: Color, on_foes: bool, big: bool, dims := false) -> void:
+	if dims and scr.stage_light != null and is_instance_valid(scr.stage_light):
+		scr.stage_light.hold(wait + 0.9)
+	if dests.is_empty():
+		return
+	if wait <= 0.0:
+		_impact_light(dests, col, on_foes, big)
+		return
+	scr.get_tree().create_timer(wait).timeout.connect(func() -> void:
+		if is_instance_valid(scr):
+			_impact_light(dests, col, on_foes, big))
+
+
 var _fx_back: Control
+var _revealing := false
+
+
+## Your chant breaks an enemy's anti-spell (the user 2026-11-29): the marbles of the chant that match its pattern fly
+## at it one at a time, each to its orb, each a crack; then it shatters into pieces that fall to the stage and fade.
+func _break_anti(ev: Dictionary) -> void:
+	var v: EnemyView = scr._views.get(ev.get("enemy"))
+	var card: SpellCard = v.take_anti(String(ev.get("name", ""))) if v != null and is_instance_valid(v) else null
+	if card == null:
+		Audio.play("spell_glow")
+		await _wait(0.3)
+		return
+	card.visible = true
+	card.set_doomed(true)
+	var pat := String(card.spell.get("pattern", ""))
+	var chant := String(scr.fight.call("chant_string")) if scr.fight.has_method("chant_string") else ""
+	var starts: Array = Chant.occurrences(pat, chant) if pat != "" and chant != "" else []
+	var st: int = int(starts[0]) if not starts.is_empty() else -1
+	var slots: Array = scr._chant_row.get_children().filter(func(n): return n is Panel and not n.is_queued_for_deletion()) if is_instance_valid(scr._chant_row) else []
+	var orbs: Array = card.live_orbs()
+	var fly := 0.3
+	for j in orbs.size():
+		var o: Control = orbs[j]
+		if not is_instance_valid(o) or not is_instance_valid(card):
+			break
+		var el := pat[j] if j < pat.length() else "F"
+		var from: Vector2 = scr._chant_row.get_global_rect().get_center() if is_instance_valid(scr._chant_row) else Vector2(960, 800)
+		if st >= 0 and st + j < slots.size():
+			for ic in slots[st + j].get_children():
+				if ic is ElementIcon:
+					from = ic.get_global_rect().get_center()
+					el = String(ic.el)
+					_hop(ic, 16.0)
+		var col: Color = Elements.COLORS.get(el, Color(1.0, 0.9, 0.5))
+		var cm := Comet.launch(scr._fx, from, o.get_global_rect().get_center(), col)
+		cm.dur = fly
+		cm.rise = 90.0
+		Audio.play(FightScreen.LAUNCH_SFX.get(el, "elem_pickup"), -6.0)
+		var hit := func() -> void:
+			if not is_instance_valid(card) or not is_instance_valid(o):
+				return
+			var at := o.get_global_rect().get_center() - scr._fx.global_position
+			var fx := Vfx.make(scr._fx, 84)
+			fx.glow(at, 90.0, col.lightened(0.4), 0.25)
+			fx.burst(at, 14, col.lightened(0.3), Vector2(120, 360), Vector2(0.2, 0.4), Vector2(3, 7))
+			o.pivot_offset = o.size / 2.0
+			var ot := o.create_tween()
+			ot.tween_property(o, "scale", Vector2(1.5, 1.5), 0.06)
+			ot.parallel().tween_property(o, "modulate", Color(2.2, 2.2, 2.2), 0.06)
+			ot.tween_property(o, "scale", Vector2.ONE, 0.16)
+			ot.parallel().tween_property(o, "modulate", Color(0.55, 0.55, 0.55), 0.16)  # (spent: dark)
+			card.pivot_offset = card.size / 2.0
+			var ct := card.create_tween()
+			for w in 3:
+				ct.tween_property(card, "rotation", 0.045 * (1.0 - w * 0.3) * (1.0 if w % 2 == 0 else -1.0), 0.035)
+			ct.tween_property(card, "rotation", 0.0, 0.04)
+			if card._cracks != null:
+				card._cracks.set_level(mini(2, 1 + j * 2 / maxi(1, orbs.size() - 1)), String(card.spell.get("id", "")))
+			Audio.play("sfx_glass_clank", -8.0)
+		scr.get_tree().create_timer(fly).timeout.connect(hit)
+		await _wait(0.17)
+	await _wait(fly + 0.15)
+	if is_instance_valid(card):
+		await _shatter_anti(card, v)
+
+
+## The card bursts into glass-like shards (a picture of it as it looks now, cut from the impact point outwards) that
+## fall onto the stage, bounce a little and fade.
+func _shatter_anti(card: SpellCard, v: EnemyView) -> void:
+	var vp := card.get_viewport()
+	var img: Image = vp.get_texture().get_image() if vp != null else null
+	var sz := card.size
+	var gx := card.get_global_transform()
+	var cx := card.get_global_transform_with_canvas()
+	var vis := vp.get_visible_rect().size if vp != null else Vector2.ZERO
+	var tex: Texture2D = null
+	if img != null and not img.is_empty() and vis.x > 0.0:
+		var k := minf(img.get_width() / vis.x, img.get_height() / vis.y)
+		var off := (Vector2(img.get_width(), img.get_height()) - vis * k) / 2.0
+		var p0 := cx * Vector2.ZERO * k + off
+		var p1 := cx * sz * k + off
+		var r := Rect2i(Vector2i(p0.floor()), Vector2i((p1 - p0).ceil())).intersection(Rect2i(0, 0, img.get_width(), img.get_height()))
+		if r.size.x > 4 and r.size.y > 4:
+			tex = ImageTexture.create_from_image(img.get_region(r))
+	if tex == null:  # (no picture to cut: it fizzles away as before)
+		await card.fizzle_out()
+		card.queue_free()
+		return
+	var at0 := gx * (sz / 2.0) - scr._fx.global_position
+	var flash := Vfx.make(scr._fx, 86)
+	flash.glow(at0, 260.0, Color(1.0, 0.35, 0.3, 0.9), 0.35)
+	flash.glow(at0, 120.0, Color(1, 1, 1, 1.0), 0.15)
+	flash.ring(at0, 20.0, 240.0, Color(1.0, 0.45, 0.4), 0.4, 8.0)
+	flash.burst(at0, 26, Color(1.0, 0.85, 0.9), Vector2(200, 600), Vector2(0.3, 0.6), Vector2(3, 7))
+	Audio.play("sfx_glass_break")
+	_shake(7.0)
+	_hitstop(0.06)
+	var gs := gx.get_scale()
+	var origin := gx * Vector2.ZERO - scr._fx.global_position
+	var floor_y := origin.y + sz.y * gs.y + 260.0
+	if v != null and is_instance_valid(v) and is_instance_valid(v.creature):
+		floor_y = v.creature.get_global_rect().end.y - scr._fx.global_position.y - 6.0
+	card.queue_free()
+	# the cut: from an impact point near the middle, jittered points round the edge, a fan of slices, each cut in two
+	var imp := sz * Vector2(randf_range(0.4, 0.6), randf_range(0.4, 0.6))
+	var edge: Array = [Vector2.ZERO, Vector2(sz.x, 0), sz, Vector2(0, sz.y)]
+	for q in 10:
+		var t := randf() * 2.0 * (sz.x + sz.y)
+		if t < sz.x:
+			edge.append(Vector2(t, 0))
+		elif t < sz.x + sz.y:
+			edge.append(Vector2(sz.x, t - sz.x))
+		elif t < 2.0 * sz.x + sz.y:
+			edge.append(Vector2(2.0 * sz.x + sz.y - t, sz.y))
+		else:
+			edge.append(Vector2(0, 2.0 * (sz.x + sz.y) - t))
+	edge.sort_custom(func(a, b): return (a - imp).angle() < (b - imp).angle())
+	var polys: Array = []
+	for i in edge.size():
+		var a: Vector2 = edge[i]
+		var b: Vector2 = edge[(i + 1) % edge.size()]
+		if a.distance_to(b) < 2.0:
+			continue
+		var qa: Vector2 = imp.lerp(a, randf_range(0.35, 0.6))
+		var qb: Vector2 = imp.lerp(b, randf_range(0.35, 0.6))
+		polys.append([imp, qa, qb])
+		polys.append([qa, a, b, qb])
+	var holder := Node2D.new()
+	holder.z_index = 60
+	scr._fx.add_child(holder)
+	var tsz := tex.get_size()
+	var shards: Array = []
+	for pts in polys:
+		var c := Vector2.ZERO
+		for p in pts:
+			c += p
+		c /= pts.size()
+		var poly := Polygon2D.new()
+		poly.texture = tex
+		var pv := PackedVector2Array()
+		var uv := PackedVector2Array()
+		for p in pts:
+			pv.append((p - c) * gs)
+			uv.append(p / sz * tsz)
+		poly.polygon = pv
+		poly.uv = uv
+		poly.position = origin + c * gs
+		holder.add_child(poly)
+		var out := (c - imp).normalized() if c.distance_to(imp) > 1.0 else Vector2.UP
+		shards.append({"n": poly, "v": out * randf_range(90.0, 330.0) + Vector2(0, -randf_range(60.0, 260.0)), "w": randf_range(-7.0, 7.0), "rest": false})
+	var life := 1.6
+	var step := func(t: float) -> void:
+		for sh in shards:
+			var n: Polygon2D = sh.n
+			if not is_instance_valid(n):
+				continue
+			var dt := 1.0 / 60.0
+			if not sh.rest:
+				sh.v += Vector2(0, 1500.0) * dt
+				n.position += sh.v * dt
+				n.rotation += sh.w * dt
+				if n.position.y > floor_y and sh.v.y > 0.0:
+					n.position.y = floor_y
+					sh.v = Vector2(sh.v.x * 0.45, -sh.v.y * 0.28)
+					sh.w *= 0.4
+					if absf(sh.v.y) < 60.0:
+						sh.rest = true
+			n.modulate.a = clampf((life - t) / 0.55, 0.0, 1.0)
+	var tw := holder.create_tween()
+	tw.tween_method(step, 0.0, life, life)
+	tw.tween_callback(holder.queue_free)
+	await _wait(0.45)
+
+
+## An enemy's big move goes off (test mana hungry_1, the user 2026-11-29): its card on its head lights up and casts it
+## the way your own spells look (a strike, fire, a curse, a heal, a shield...), from the card to where it lands; the
+## card is used up.
+func _anti_cast(ev: Dictionary) -> void:
+	var e: EnemyState = ev.get("enemy")
+	var v: EnemyView = scr._views.get(e) if e != null else null
+	if v == null or not is_instance_valid(v):
+		return
+	var card: SpellCard = v.take_anti(String(ev.get("name", "")))
+	var from: Vector2 = v.creature.get_global_rect().get_center() if is_instance_valid(v.creature) else Vector2(960, 400)
+	if card != null:
+		card.visible = true
+		card.pivot_offset = card.size / 2.0
+		from = card.get_global_transform() * (card.size / 2.0)
+		var gt := card.create_tween()
+		gt.tween_property(card, "scale", Vector2(1.14, 1.14) * card.base_scale, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		gt.parallel().tween_property(card, "self_modulate", Color(1.8, 1.5, 1.6), 0.16)
+		var at := from - scr._fx.global_position
+		var fx := Vfx.make(scr._fx, 84)
+		fx.glow(at, 300.0, Color(0.95, 0.4, 0.9, 0.8), 0.45)
+		fx.ring(at, 30.0, 220.0, Color(1.0, 0.6, 0.95), 0.4, 7.0)
+	var pp := scr._player_panel.get_global_rect().get_center()
+	_spot([Vector3(from.x, from.y, 240.0), Vector3(pp.x, pp.y, 260.0)], 2.0)  # (the lights go down on the enemy's big move too)
+	Audio.play("spell_glow")
+	await _wait(0.4)
+	if card != null and is_instance_valid(card):
+		card.fizzle_out()
+		get_tree_timer(0.6).connect(card.queue_free)
+	var parts: Array = []
+	var d = ev.get("do", {})
+	while d is Dictionary and not d.is_empty():
+		parts.append(d)
+		d = d.get("also", null)
+	var player := scr._player_panel.get_global_rect().get_center()
+	for p in parts:
+		var kind := String(p.get("kind", ""))
+		var n := int(p.get("n", 1))
+		var op := ""
+		var dests: Array = []
+		var on_you := {"body": _attack_point(), "row": _attack_point(), "rect": scr._chant_panel.get_global_rect() if is_instance_valid(scr._chant_panel) else Rect2(_attack_point() - Vector2(200, 50), Vector2(400, 100))}
+		var foes: Array = []
+		for w in scr._views.values():
+			if is_instance_valid(w) and is_instance_valid(w.creature) and not w.enemy.is_dead():
+				if kind.ends_with("_all") or w == v:
+					var r: Rect2 = w.creature.get_global_rect()
+					foes.append({"body": r.get_center(), "row": r.get_center(), "rect": r, "feet": Vector2(r.get_center().x, r.end.y)})
+		match kind:
+			"attack":
+				op = "strike"
+				dests = [on_you]
+				n = maxi(1, int(p.get("hits", 1)))
+			"burn":
+				op = "burn"
+				dests = [on_you]
+			"weak":
+				op = "weak"
+				dests = [on_you]
+			"vulnerable", "expose":
+				op = "expose"
+				dests = [on_you]
+			"confuse", "lock_cards", "silence", "freeze", "stun":
+				op = "curse"
+				dests = [on_you]
+			"heal", "heal_all":
+				op = "heal"
+				dests = foes
+			"block", "block_all":
+				op = "shield"
+				dests = foes
+			"thorns":
+				op = "thorns"
+				dests = foes
+			"power", "power_all":
+				for f in foes:  # (a red-gold surge rising through it)
+					var at2: Vector2 = f.body - scr._fx.global_position
+					var pfx := Vfx.make(scr._fx, 84)
+					pfx.glow(at2, 260.0, Color(1.0, 0.45, 0.15, 0.85), 0.6)
+					pfx.ring(at2, 20.0, 200.0, Color(1.0, 0.75, 0.3), 0.5, 9.0)
+					pfx.burst(at2 + Vector2(0, 60), 30, Color(1.0, 0.7, 0.25), Vector2(120, 360), Vector2(0.4, 0.8), Vector2(4, 9), Vfx.SPARK, 0.0, 0.9, -PI / 2.0)
+				Audio.play("spellfx_power" if Audio.has_sfx("spellfx_power") else "spell_glow")
+				await _wait(0.6)
+				continue
+			"summon", "summon_slime":
+				var at3 := from - scr._fx.global_position
+				var sfx := Vfx.make(scr._fx, 84)
+				sfx.glow(at3, 320.0, Color(0.5, 1.0, 0.55, 0.8), 0.6)
+				sfx.ring(at3, 30.0, 320.0, Color(0.6, 1.0, 0.6), 0.6, 10.0)
+				await _wait(0.45)
+				continue
+		if op == "" or dests.is_empty():
+			continue
+		var fx_group: String = FightScreen.EFFECT_FX.get(op, "")
+		if fx_group != "" and Audio.has_sfx("spellfx_" + fx_group):
+			Audio.play("spellfx_" + fx_group)
+		var wait := SpellFx.play(scr._fx, op, {"op": op, "n": n}, from, dests, Color(0.95, 0.45, 0.9), player, _shake, _hitstop)
+		if wait > 0.0:
+			await _wait(wait)
+
+
+func get_tree_timer(sec: float) -> Signal:
+	return scr.get_tree().create_timer(sec).timeout
+
+
+## Into the Breach's way (the user, 2026-11-29): each enemy whose intention is new comes up with it in turn, left to
+## right; the others dim while it does. Nothing new: nothing happens.
+func _reveal_intents() -> void:
+	if _revealing or not scr.is_inside_tree():
+		return
+	_revealing = true
+	var all: Array = scr._views.values().filter(func(v): return is_instance_valid(v) and v.is_inside_tree())
+	var todo: Array = all.filter(func(v): return v.needs_reveal())
+	todo.sort_custom(func(a, b): return a.global_position.x < b.global_position.x)
+	for v in todo:
+		if not is_instance_valid(v):
+			continue
+		for o in all:
+			if is_instance_valid(o):
+				o.create_tween().tween_property(o, "modulate", Color.WHITE if o == v else Color(0.5, 0.5, 0.56), 0.12)
+		var fl: Tween = v.create_tween()  # (it lights up as it decides)
+		fl.tween_property(v, "modulate", Color(1.35, 1.3, 1.2), 0.1).set_delay(0.12)
+		fl.tween_property(v, "modulate", Color.WHITE, 0.25)
+		await _wait(0.15)
+		if is_instance_valid(v):
+			v.reveal()
+			Audio.play("enemy_intent_show")
+		await _wait(0.55)
+	for o in all:
+		if is_instance_valid(o):
+			o.create_tween().tween_property(o, "modulate", Color.WHITE, 0.2)
+	_revealing = false
 var _storm: Control
 
 
@@ -2724,6 +3091,9 @@ func _enemy_turn_start(ev: Dictionary) -> void:
 		actor.creature.pivot_offset = actor.creature.size / 2.0
 		tw.tween_property(actor.creature, "scale", Vector2(1.12, 1.12), 0.15)
 		tw.tween_property(actor.creature, "scale", Vector2.ONE, 0.2)
+	if is_instance_valid(actor.creature):  # (2026-11-30: the lights go down to a red spotlight on whoever acts: it moves from enemy to enemy)
+		var ab := actor.creature.global_position + actor.creature.size / 2.0
+		_spot([Vector3(ab.x, ab.y, _body_r(actor.creature) * 1.7)], FightScreen.TURN_READ_TIME + 0.8, StageLight.DANGER)
 	var m: Dictionary = ev.move
 	var words := "💫 Stunned: it skips its turn." if ev.get("stunned", false) else _move_words(m, ev.enemy)
 	await _file_turn_box()  # (in case the last one is still up)
@@ -2805,6 +3175,7 @@ func _bell_strike(v: EnemyView, alarm: bool) -> void:
 func _enemy_attack(ev: Dictionary) -> void:
 	var v: EnemyView = scr._views.get(ev.enemy)
 	var target := _attack_point()
+	var styled := false
 	var hedge: HedgeWall = v.hedges_by_side.get(ev.get("part", ""), null) if v else null
 	if is_instance_valid(hedge):
 		# one of the Matron's walls attacks: the hedge itself lunges
@@ -2834,6 +3205,9 @@ func _enemy_attack(ev: Dictionary) -> void:
 		# a Handyman hand: the arm winds back and swings down at you (about its shoulder and its elbow)
 		_arm_swing(v.creature, 1.0)
 		await _wait(0.23)
+	elif v and not v.creature.is_dragon():
+		styled = true
+		await _foe_strike(v, ev, target)  # (2026-11-30: a warning, its own kind of blow, and the swing back)
 	elif v:
 		v.creature.dragon_fx()
 		var c := v.creature
@@ -2851,7 +3225,10 @@ func _enemy_attack(ev: Dictionary) -> void:
 		tw.parallel().tween_property(c, "scale", Vector2.ONE, 0.2 * sl)
 		await _wait(maxf(0.2 * sl, c.dragon_hit_time()))  # (the Winter Wyvern's bite or slam takes longer to land)
 	var was_blocked: bool = ev.get("blocked", false)
-	SaberSlash.hit(scr._fx, _slash_point(), was_blocked and ev.n == 0, float(ev.n), scr.fight.player.max_hp)  # (the light-saber cuts, sparks and red vignette: the two cuts cross on the bar at the HP you have left)
+	if styled and ev.n > 0:
+		_punch(clampf(float(ev.n) / maxf(1.0, scr.fight.player.max_hp * 0.25), 0.0, 1.0))
+	if not styled or was_blocked or EnemyFx.style_of(String(ev.enemy.id)) == "blade":  # (the styled blows have their own impact; the blade's is these cuts, and a blocked blow's the blue ones)
+		SaberSlash.hit(scr._fx, _slash_point(), was_blocked and ev.n == 0, float(ev.n), scr.fight.player.max_hp)  # (the light-saber cuts, sparks and red vignette: the two cuts cross on the bar at the HP you have left)
 	Audio.play("sfx_player_hit" if ev.n > 0 else "release_armour_block")
 	if was_blocked:
 		scr._hp_bar.crack()
@@ -2871,6 +3248,83 @@ func _enemy_attack(ev: Dictionary) -> void:
 		_float_text("Blocked!", target + Vector2(-40, -70), Color(0.6, 0.85, 1))
 	scr._h_hud._refresh_all()
 	await _wait(0.6)
+
+
+## An enemy's blow in three beats (2026-11-30, the user: "spectacular", "match what the enemy IS"; see EnemyFx):
+## the warning: a red spotlight on it and on your chant, it rears back on its rope (a heavy body rises instead) while
+## its colour gathers on it and a glint flashes; a big hit (a quarter of your HP or more) winds up longer, with a
+## closing red ring and a rumble. The strike: it lunges (a thrower only leans in) and its blow leaves it (EnemyFx.strike).
+## The recovery: it swings back home on its rope and wobbles. Returns once the blow has landed.
+func _foe_strike(v: EnemyView, ev: Dictionary, target: Vector2) -> void:
+	var c := v.creature
+	var id := String(ev.enemy.id)
+	var st := EnemyFx.style_of(id)
+	var col := EnemyFx.color_of(id)
+	var n := int(ev.n)
+	var heavy := clampf(float(n) / maxf(1.0, scr.fight.player.max_hp * 0.25), 0.0, 1.0)
+	var sl := _slow_of(ev.enemy)
+	var body := c.global_position + c.size / 2.0
+	_spot([Vector3(body.x, body.y, _body_r(c) * 1.7), Vector3(target.x, target.y, 280.0)], 2.2, StageLight.DANGER)
+	var home := c.position
+	var toward := (target - body).normalized()
+	var rises := st in EnemyFx.RISE
+	var ranged := st in EnemyFx.RANGED
+	c.pivot_offset = c.size / 2.0
+	# the warning
+	var wind := (0.32 + 0.22 * heavy) * sl
+	var back := Vector2(0.0, -(80.0 + 50.0 * heavy)) if rises else -toward * (46.0 + 34.0 * heavy)
+	var tw := c.create_tween()
+	tw.tween_property(c, "position", home + back, wind).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(c, "scale", Vector2(0.93, 1.09) if rises else Vector2(1.07, 0.9), wind).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	c.kick(signf(toward.x) * 0.9)  # (it leans away on its rope)
+	var at := body - scr._fx.global_position
+	var fx := Vfx.make(scr._fx, 64)
+	var r := _body_r(c)
+	fx.glow(at, r * 3.2, Color(col, 0.4), wind + 0.2)
+	for i in 16:
+		var ang := randf() * TAU
+		var dd := randf_range(r * 1.4, r * 2.4)
+		var p := fx.part(at + Vector2.from_angle(ang) * dd, -Vector2.from_angle(ang) * dd / wind, col.lerp(Color.WHITE, 0.4), wind, randf_range(3.0, 6.0), Vfx.SPARK, randf() * wind * 0.4)
+		p.stretch = 0.12
+		p.size1 = 1.5
+	fx.flare(at + Vector2(r * 0.35, -r * 0.4), r * 3.0, Color(1.0, 0.95, 0.9), 0.24, maxf(0.0, wind - 0.1))  # (the glint just before it strikes)
+	if heavy >= 0.5:
+		fx.ring(at, r * 2.6, r * 0.5, Color(1.0, 0.25, 0.2, 0.85), wind, 5.0)
+		fx.sigil(at + Vector2(0, r * 0.9), r * 1.5, Color(1.0, 0.3, 0.25, 0.8), wind + 0.4, 6, 0.0, 0.3, 2.0)
+		_quake(wind, 3.0 + 4.0 * heavy)
+	Audio.play("spell_glow", -10.0, 0.7)
+	await _wait(wind)
+	if not is_instance_valid(c):
+		return
+	# the strike
+	var reach := (40.0 if ranged else 120.0) + 30.0 * heavy
+	var hit_pos := home + toward * reach if not rises else home + Vector2(0.0, 30.0) + toward * 50.0
+	var tw2 := c.create_tween()
+	tw2.tween_property(c, "position", hit_pos, (0.08 if not rises else 0.1) * sl).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw2.parallel().tween_property(c, "scale", Vector2(1.18, 0.86) if rises else Vector2(1.12, 1.22), 0.08 * sl)
+	tw2.tween_interval(0.14 * sl)
+	tw2.tween_property(c, "position", home, 0.42 * sl).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw2.parallel().tween_property(c, "scale", Vector2.ONE, 0.42 * sl).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	await _wait((0.1 if rises else 0.06) * sl)
+	if not is_instance_valid(c):
+		return
+	var from := c.global_position + c.size / 2.0
+	var land := EnemyFx.strike(scr._fx, id, from, target, n, heavy, _shake, _hitstop)
+	c.kick(-signf(toward.x) * Creature.SWING_PUSH * 0.8)  # (the follow-through: it swings on past and wobbles home)
+	await _wait(land)
+
+
+## About how big a puppet's body is (half of it), whatever the size of its box: for its spotlight and glows.
+func _body_r(c: Control) -> float:
+	return clampf(minf(c.size.x, c.size.y) * 0.42, 90.0, 190.0)
+
+
+## A punch of the camera at you when a blow lands: the whole screen swells a little and settles (with the shake).
+func _punch(heavy: float) -> void:
+	scr.pivot_offset = scr.size / 2.0
+	var tw := scr.create_tween()
+	tw.tween_property(scr, "scale", Vector2.ONE * (1.012 + 0.02 * heavy), 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(scr, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 ## The Winter Wyvern's Fireball leaves its hover, curves across the stage into your HP bar and bursts there. Returns the point it burst at.
@@ -3293,7 +3747,9 @@ func _enemy_move_fx(ev: Dictionary) -> void:
 	if v and v.creature.has_rig():  # (a Handyman hand: its arm acts it out, a little gentler than a blow)
 		_arm_swing(v.creature, 0.6)
 		await _wait(0.23)
-	if (kind in Fight.AT_PLAYER or kind in ["virus", "vulnerable"]) and v:
+	if (kind in Fight.AT_PLAYER or kind in ["virus", "vulnerable", "weak", "expose"]) and v and not v.creature.has_rig():
+		await _foe_hex(v, kind)  # (2026-11-30: a curse thrown at you looks like what it does, as your own spells do)
+	elif (kind in Fight.AT_PLAYER or kind in ["virus", "vulnerable"]) and v:
 		var from := v.creature.global_position + v.creature.size / 2.0
 		var to := _attack_point()
 		var comet := Comet.launch(scr._fx, from, to, (look[1] as Color).lightened(0.3))
@@ -3304,12 +3760,105 @@ func _enemy_move_fx(ev: Dictionary) -> void:
 		v.creature.flash = 0.7  # (a hand of the Handyman that charges or buffs only glows: hit_flash would make it blink and his face cry as if it had been struck)
 	elif v and ev.enemy.id == "samurai_retainer":
 		await _retainer_acts(v, ev)
-	elif v:
+	elif v and v.creature.is_dragon():
 		v.hit_flash()
 		v.creature.dragon_fx()  # (the Winter Wyvern's Fireball / roar)
+	elif v:
+		await _foe_self(v, kind)  # (2026-11-30: its own look for each kind of move: a shield forms, light heals, it swells with power...)
 	scr._h_hud._sync_views()
 	scr._h_hud._refresh_all()
 	await _wait(0.5)
+
+
+const HEX_KIND := {"Weakened": "weak", "Exposed": "expose", "Expose": "expose", "Vulnerable": "vulnerable", "Stunned": "stun",
+	"Ignite": "burn", "Burn": "burn", "Confused": "curse", "Locked": "lock", "Silenced": "silence"}
+const HEX_OP := {"burn": "burn", "ignite_spell": "burn", "freeze": "freeze", "stun": "freeze", "weak": "weak",
+	"vulnerable": "expose", "expose": "expose", "brittle": "expose"}
+
+
+## An enemy curses you (Burn, Freeze, Weaken, Expose, Lock, Silence...): a red spotlight, it gathers the curse's colour
+## and throws it the way your own spell of that kind would fly (SpellFx), into your chant.
+func _foe_hex(v: EnemyView, kind: String) -> void:
+	var c := v.creature
+	var body := c.global_position + c.size / 2.0
+	var to := _attack_point()
+	_spot([Vector3(body.x, body.y, _body_r(c) * 1.7), Vector3(to.x, to.y, 280.0)], 2.0, StageLight.DANGER)
+	var look: Array = IntentChip.LOOK.get(kind, ["✦", Color(0.8, 0.5, 1.0)])
+	var col: Color = (look[1] as Color).lightened(0.25)
+	var fx := Vfx.make(scr._fx, 64)
+	var at := body - scr._fx.global_position
+	fx.sigil(at, _body_r(c) * 1.2, Color(col, 0.9), 0.7, 5, 0.0, 1.0, 1.6)
+	fx.glow(at, _body_r(c) * 3.2, Color(col, 0.45), 0.5)
+	c.pivot_offset = c.size / 2.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "scale", Vector2(1.08, 1.08), 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	await _wait(0.24)
+	var rect := scr._chant_panel.get_global_rect() if is_instance_valid(scr._chant_panel) else Rect2(to - Vector2(200, 50), Vector2(400, 100))
+	var dest := {"body": to, "row": to, "rect": rect, "feet": to + Vector2(0, 40)}
+	var land := SpellFx.play(scr._fx, String(HEX_OP.get(kind, "curse")), {"n": 1}, body, [dest], col, to, _shake, _hitstop)
+	await _wait(minf(land, 0.7))
+
+
+## An enemy's move on itself, each kind with its own look: Block / Armor a shield of light forming round it, a heal a
+## column of rising light, a power-up it swelling with a flare, a ring and embers, thorns bursting out, a summon a beam
+## of light from the flies, a dodge a ghostly shimmer. A warm spotlight on it while it does.
+func _foe_self(v: EnemyView, kind: String) -> void:
+	var c := v.creature
+	var body := c.global_position + c.size / 2.0
+	var r := _body_r(c)
+	_spot([Vector3(body.x, body.y, r * 1.8)], 1.6)
+	var area := {"body": body, "row": body, "rect": c.get_global_rect(), "feet": body + Vector2(0, c.size.y * 0.45)}
+	var at := body - scr._fx.global_position
+	var fx := Vfx.make(scr._fx, 66)
+	var op := ""
+	match kind:
+		"block", "armor", "guard", "deflect", "hammer":
+			op = "shield"
+		"heal", "mend", "regen", "regrow", "revive", "resurrect":
+			op = "heal"
+		"thorns", "thorns_team", "grow_thorns":
+			op = "thorns"
+		"cleanse_self", "cleanse":
+			op = "cleanse"
+		"foe_dodge", "ethereal", "mirror":
+			op = "ethereal"
+	var self_word := {"block": "Shield", "armor": "Armor", "guard": "Guard", "heal": "Heal", "mend": "Heal", "regen": "Regen",
+		"regrow": "Regrow", "revive": "Revive", "resurrect": "Revive", "thorns": "Thorns", "thorns_team": "Thorns", "grow_thorns": "Thorns",
+		"cleanse_self": "Cleanse", "cleanse": "Cleanse", "foe_dodge": "Dodge", "ethereal": "Ethereal", "mirror": "Mirror",
+		"power": "Power", "empower": "Power", "charge": "Charge", "charging": "Charging", "summon": "Summon", "summon_clock": "Summon"}
+	if self_word.has(kind):  # (its word rises off it, in its keyword's colour: 2026-11-30)
+		pop_word(String(self_word[kind]), body + Vector2(0, -r * 0.9), 0.25)
+	if op != "":
+		var oc := Color(0.5, 0.8, 1.0) if op == "shield" else Color(0.5, 1.0, 0.6)
+		var land := SpellFx.play(scr._fx, op, {"n": 1}, body, [area], oc, body, _shake, _hitstop)
+		await _wait(minf(maxf(land, 0.35), 0.7))
+		return
+	if kind in ["summon", "summon_clock"]:
+		# a beam of light comes down from the flies onto it, and a ring opens on the floor
+		var top := Vector2(at.x, -40.0)
+		fx.beam(top, at, Color(1.0, 0.92, 0.7, 0.7), 0.7, r * 1.2)
+		fx.beam(top, at, Color(1, 1, 1, 0.9), 0.5, r * 0.3)
+		fx.ring(at + Vector2(0, r * 0.9), 20.0, r * 2.6, Color(1.0, 0.9, 0.6), 0.6, 8.0, 0.1, 0.3)
+		fx.burst(at, 24, Color(1.0, 0.95, 0.75), Vector2(60, 220), Vector2(0.6, 1.2), Vector2(3, 6), Vfx.STAR, 0.1)
+		await _wait(0.5)
+		return
+	# a power-up (and anything else): it swells, flares red-gold, a ring bursts off it and embers rise
+	var col := Color(1.0, 0.45, 0.2) if kind in ["power", "empower", "charge", "charging", "glow"] else Color(1.0, 0.85, 0.55)
+	c.pivot_offset = c.size / 2.0
+	var tw := c.create_tween()
+	tw.tween_property(c, "scale", Vector2(1.18, 1.18), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	fx.glow(at, r * 3.4, Color(col, 0.55), 0.6)
+	fx.glow(at, r * 1.4, Color(1, 1, 1, 0.7), 0.15, 0.1)
+	fx.flare(at, r * 5.0, col.lerp(Color.WHITE, 0.4), 0.3, 0.1)
+	fx.ring(at, r * 0.6, r * 2.8, col, 0.45, 9.0, 0.1)
+	fx.sigil(at + Vector2(0, r * 0.9), r * 1.6, Color(col, 0.85), 0.9, 6, 0.0, 0.3, 1.8)
+	for e in fx.burst(at + Vector2(0, r * 0.4), 22, col.lerp(Color.WHITE, 0.3), Vector2(40, 160), Vector2(0.7, 1.3), Vector2(3, 6), Vfx.GLOW, 0.1, PI * 0.7, -PI / 2.0):
+		e.grav = Vector2(0, -120)
+		e.wobble = 18.0
+	_shake(4.0)
+	await _wait(0.45)
 
 
 ## A violent, building earthquake: the whole screen shakes harder and harder for `dur` seconds.
@@ -3638,9 +4187,68 @@ func _you_juice(op: String, n: int) -> bool:
 	return true
 
 
+## The word of an effect rises from where it landed (the user 2026-11-30): its keyword's colour, a bold black
+## outline, as the Shield number; on each enemy it reached, or over your HP for what lands on you. Damage has its own
+## numbers, so it says nothing here.
+func _effect_word(ev: Dictionary) -> void:
+	var eff: Dictionary = ev.get("eff", {})
+	var w := String(eff.get("what", ""))
+	if w == "":
+		w = String({"burn": "Burn", "freeze": "Stunned", "stun": "Stunned", "weak": "Weakened", "expose": "Expose", "vulnerable": "Vulnerable",
+			"shield": "Shield", "heal": "Heal", "thorns": "Thorns", "aegis": "Dodge", "cleanse": "Cleanse", "curse": "Cursed", "ethereal": "Ethereal"}.get(String(ev.get("op", "")), ""))
+	if w == "":
+		return
+	var targets: Array = ev.get("targets", [])
+	if targets.is_empty():
+		var at := (scr._hp_bar.get_global_rect().get_center() if scr._hp_bar != null else _player_point()) + Vector2(0, -135)
+		pop_word(w, at, 0.08)
+		return
+	for e in targets:
+		var v: EnemyView = scr._views.get(e)
+		if v != null and is_instance_valid(v) and is_instance_valid(v.creature):
+			pop_word(w, v.creature.global_position + Vector2(v.creature.size.x * 0.5, v.creature.size.y * 0.12), 0.08)
+
+
+## A word rises briefly and fades (an effect's name, "Repeated"...): `at` on the screen, in its keyword's colour unless
+## `col` is given, with a bold black outline.
+func pop_word(word: String, at: Vector2, delay := 0.0, col := Color(0, 0, 0, 0), px := 40) -> void:
+	if col.a <= 0.0:
+		col = Keywords.word_color(word)
+	var l := UiTheme.heading(word, px, col)
+	l.add_theme_constant_override("outline_size", int(px * 0.35))
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(320, 64)
+	l.position = at - scr._fx.global_position - l.size / 2.0
+	l.pivot_offset = l.size / 2.0
+	l.z_index = 91
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.modulate.a = 0.0
+	scr._fx.add_child(l)
+	l.scale = Vector2.ONE * 0.5
+	var tw := l.create_tween()
+	tw.tween_interval(delay)
+	tw.tween_property(l, "modulate:a", 1.0, 0.06)
+	tw.parallel().tween_property(l, "scale", Vector2.ONE * 1.15, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.12)
+	tw.parallel().tween_property(l, "position:y", l.position.y - 60.0, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.45)
+	tw.tween_callback(l.queue_free)
+
+
+## A card that the chant woke more than once (Repeatable): "Repeated" rises off it in gold.
+func repeated_pop(card: Control) -> void:
+	if not is_instance_valid(card) or not card.is_inside_tree():
+		return
+	var r := card.get_global_rect()
+	pop_word("Repeated", r.get_center() + Vector2(0, -r.size.y * 0.45), 0.05, Color(1.0, 0.82, 0.3), 27)  # (small enough for the next card's)
+	Audio.play("spell_glow", -12.0, 1.3)
+
+
 ## A card is cast: it pops up past its size and settles (its holder is scaled, about its middle: the card keeps its own
-## scale and pivot), a ring of light and a glow open behind it, sparks rise off it.
-func _cast_pop(card: SpellCard) -> void:
+## scale and pivot), a ring of light and a glow open behind it, sparks rise off it. (2026-11-30: back to this one, the
+## user preferred it to the wind-up; a big card still dims the stage.)
+func _cast_pop(card: SpellCard, big := false) -> void:
 	if not is_instance_valid(card):
 		return
 	var holder := card.get_parent() as Control
@@ -3649,11 +4257,63 @@ func _cast_pop(card: SpellCard) -> void:
 		var tw := holder.create_tween()
 		tw.tween_property(holder, "scale", Vector2.ONE * 1.14, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(holder, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var at := card.get_global_rect().get_center() - scr._fx.global_position
+	var r := card.get_global_rect()
+	var at := r.get_center() - scr._fx.global_position
 	var fx := Vfx.make(scr._fx, 70)
 	fx.glow(at, 190.0, Color(1.0, 0.85, 0.45), 0.35)
 	fx.ring(at, 20.0, 150.0, Color(1.0, 0.9, 0.6), 0.32, 6.0)
 	fx.burst(at, 16, Color(1.0, 0.9, 0.6), Vector2(120, 300), Vector2(0.35, 0.7), Vector2(3, 6), Vfx.SPARK, 0.0, PI * 0.8, -PI / 2.0)
+	if big:  # (only a big card dims the house lights: the user 2026-11-30)
+		_spot([Vector3(r.get_center().x, r.get_center().y - 20.0, maxf(r.size.x, r.size.y) * 0.95)], 1.4)
+
+
+## A card's colour: its pattern's element(s), a little lighter.
+func _card_col(card: SpellCard) -> Color:
+	var sp: Dictionary = card.spell if card != null and card.spell is Dictionary else {}
+	var pat := String(sp.get("full_pattern", sp.get("pattern", "")))
+	return GameData.spell_color(pat).lightened(0.2) if pat != "" else Color(1.0, 0.85, 0.45)
+
+
+## The house lights go down (StageLight) with a spotlight on each point: Vector3(global x, global y, radius).
+func _spot(points: Array, hold := 1.2, tint := StageLight.WARM) -> void:
+	var sl: StageLight = scr.stage_light
+	if sl == null or not is_instance_valid(sl):
+		return
+	var o := sl.global_position
+	var arr := []
+	for p: Vector3 in points:
+		arr.append(Vector3(p.x - o.x, p.y - o.y, p.z))
+	sl.focus(arr, hold, tint)
+
+
+## What every spell adds where it lands (2026-11-30, the seven layers): a white-hot core and a big soft light of its
+## colour (the light it throws on the stage), a shockwave running along the floor, and embers that hang in the air and
+## drift up for a second afterwards. On you (Shield, heals...) it is gentler: a rising ring of light.
+func _impact_light(dests: Array, col: Color, on_foes: bool, big := false) -> void:
+	var fx := Vfx.make(scr._fx, 66)
+	var hot := col.lerp(Color.WHITE, 0.5)
+	var k := 1.35 if big else 1.0
+	var i := 0
+	for d: Dictionary in dests:
+		var body: Vector2 = d.get("body", Vector2.ZERO)
+		var at := body - scr._fx.global_position
+		var dl := i * 0.05
+		i += 1
+		if on_foes:
+			var feet: Vector2 = Vector2(d.get("feet", body + Vector2(0, 110))) - scr._fx.global_position
+			fx.glow(at, 70.0 * k, Color.WHITE, 0.12, dl)
+			fx.glow(at, 300.0 * k, Color(hot, 0.55), 0.6, dl)
+			fx.ring(feet, 16.0, 230.0 * k, Color(hot, 0.85), 0.45, 6.0, dl, 0.28)
+			fx.ring(feet, 10.0, 150.0 * k, Color(col, 0.6), 0.6, 10.0, dl + 0.05, 0.28)
+			fx.glow(feet, 220.0 * k, Color(col, 0.35), 0.7, dl)
+			for e in 9:
+				var p := fx.part(at + Vector2(randf_range(-60, 60), randf_range(-40, 50)), Vector2(randf_range(-30, 30), randf_range(-70, -25)),
+					Color(hot, 0.9), randf_range(0.9, 1.6), randf_range(2.5, 4.5), Vfx.GLOW, dl + randf() * 0.15)
+				p.size1 = 0.5
+		else:
+			fx.glow(at, 260.0, Color(hot, 0.45), 0.6, dl)
+			fx.ring(at + Vector2(0, 50), 30.0, 200.0, Color(hot, 0.8), 0.5, 5.0, dl, 0.35)
+			fx.burst(at + Vector2(0, 40), 12, Color(hot, 0.9), Vector2(40, 120), Vector2(0.8, 1.3), Vector2(3, 5), Vfx.GLOW, dl, PI * 0.6, -PI / 2.0)
 
 
 ## The Chant: each marble of the chant row lights up in turn (a glow and a little burst, 50 ms apart), left to right.

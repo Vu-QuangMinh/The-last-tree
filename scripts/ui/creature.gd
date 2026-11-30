@@ -296,6 +296,18 @@ func _handy_ko_watch() -> void:
 	_ko_seen = true
 
 
+## A push on a puppet's rope that isn't a blow (it lunged, it reared up): `push` is an angular speed, negative swings it
+## right (SWING_PUSH is a hit's). Not a puppet: nothing.
+func kick(push: float) -> void:
+	if _puppet:
+		_swing_v += push
+
+
+## Whether this is a dragon / wyvern part with its own drawn moves (dragon_fx, its fireball).
+func is_dragon() -> bool:
+	return _dragon != null
+
+
 func hit(strength := 1.0) -> void:
 	_handy_grunt()
 	if not _rig.is_empty() and is_inside_tree():  # (a hand of the Handyman took damage: his body cries)

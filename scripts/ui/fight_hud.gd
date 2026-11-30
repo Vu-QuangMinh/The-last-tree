@@ -200,13 +200,16 @@ func _arrive() -> void:
 			await tw.finished
 		_show_act_sign(true)
 		await FightWait.seconds(scr, 0.6)  # (the cards have landed)
-		scr._h_talk._talk()
+		await scr._h_talk._talk()
+		scr._h_anim._reveal_intents()  # (then the enemies come up with what they'll do)
 		return
 	_hud_up()
 	if tw.is_running():
 		await tw.finished
 	_show_act_sign(true)  # (the props and the enemies are out: the sign goes up after 10 s)
 	scr._h_talk._pianist_start()
+	await FightWait.seconds(scr, 0.3)
+	scr._h_anim._reveal_intents()  # (the enemies come up with what they'll do, one by one)
 
 
 var _dropping := false  # (the lift of the Essence rows leaves the row alone while it is let down)
@@ -1523,7 +1526,10 @@ Turn %d" % [scr.run.act, scr.run.floor_no(), scr.fight.turn]))  # (two lines on 
 			card.state = "locked"
 			card.lock_pattern = p.locks[s.id]
 		card.fires = pv.get("spells", {}).get(s.id, 0) if scr.phase == "build" else 0
+		var had: int = card.charges
 		card.charges = scr.fight.charges.get(s.id, 0) if scr.phase == "spells" else 0
+		if card.charges >= 2 and had < 2:  # (woken more than once: it can be cast again: "Repeated", the user 2026-11-30)
+			scr._h_anim.repeated_pop(card)
 		if s.get("anti", false):
 			# an anti-spell comes alive with the chant, unless the chant contains its pattern (that breaks it)
 			var broken: bool = card.fires > 0 if scr.phase == "build" else scr.fight.anti_broken.has(s.id)
