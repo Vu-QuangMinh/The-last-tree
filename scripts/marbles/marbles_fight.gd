@@ -78,6 +78,9 @@ var _coal := false  # (a Coal Heart heal is going on)
 var mono := false  # this turn's chant is of one colour only (the Monochrome Prism)
 var switch_done := false  # the Switcheroo has worked this fight
 var pending_infuse := 0  # Insight of the Pianist: marbles to pick from your bag into the chant (the screen asks)
+## Infused marbles waiting for you to put them in the chant (the user 2026-11-30: as the old game's Infuse, you drag it
+## to any spot of the chant; the cards it completes wake, as with any Extension). The screen asks where: place_pending.
+var pending_place: Array = []
 var woke_prev := {}  # card index -> true: woken this turn (Warm Up grows if it then isn't cast)
 var encore := 0  # Ticket of Encore: the next card(s) you cast trigger a second time
 var pending_replace := -1  # a card that replaces itself (Alchemy, Random Things Go!): the screen asks which backpack card
@@ -777,11 +780,21 @@ func _chant_artifacts() -> void:
 		_art_ev("monochrome_prism", "One colour: +50%!", -1, true)
 
 
-## Infuse: a Star marble at the end of the chant (an Extension can follow).
+## Infuse: a Star marble for the chant, waiting for you to place it (place_pending; an Extension can follow).
 func _infuse(n: int) -> void:
 	for k in n:
 		_uid += 1
-		chant.append({"c": "A", "sym": "star", "src": -1, "uid": _uid})
+		pending_place.append({"c": "A", "sym": "star", "src": -1, "uid": _uid})
+
+
+## The first marble waiting to be placed goes into the chant at `at` (clamped: past the end is the end); the chant is
+## counted again, so a card it completes wakes (again, for a Repeatable one).
+func place_pending(at: int) -> void:
+	if pending_place.is_empty():
+		return
+	var mb: Dictionary = pending_place.pop_front()
+	chant.insert(clampi(at, 0, chant.size()), mb)
+	CombatLog.line("  infused marble placed at %d: chant %s" % [clampi(at, 0, chant.size() - 1), "".join(chant_letters())])
 	_recount()
 	_cancel_intents()
 
@@ -789,7 +802,7 @@ func _infuse(n: int) -> void:
 # ------------------------------------------------------------------ casting
 
 func can_cast(ci: int) -> bool:
-	return not over and chanted and int(charges.get(ci, 0)) > 0 and pending_replace < 0 and pending_infuse <= 0
+	return not over and chanted and int(charges.get(ci, 0)) > 0 and pending_replace < 0 and pending_infuse <= 0 and pending_place.is_empty()
 
 
 ## Insight of the Pianist: the marbles still in your bag you can pick from (indices into mrun.bag).
@@ -808,9 +821,7 @@ func infuse_pick(i: int) -> void:
 		return
 	draw_pile.erase(i)
 	_uid += 1
-	chant.append({"c": String(mrun.bag[i].c), "sym": String(mrun.bag[i].get("sym", "")), "src": i, "uid": _uid})
-	_recount()
-	_cancel_intents()
+	pending_place.append({"c": String(mrun.bag[i].c), "sym": String(mrun.bag[i].get("sym", "")), "src": i, "uid": _uid})  # (you place it: place_pending)
 
 
 func cast(ci: int, target := -1) -> void:

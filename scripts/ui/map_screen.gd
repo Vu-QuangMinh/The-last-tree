@@ -64,12 +64,14 @@ var _land_t := -1.0  # seconds since the map first reached its place (-1 = not y
 var _base := {}  # Vector2i(floor, col) -> the room button's own place
 ## The board (2026-11-30, MapBoard): on the stage the map is a wooden board drawn on in charcoal, under a lamp.
 var _board: ColorRect
-var _ink: Control  # (the charcoal: paths, rings round the rooms you can go to; drawn over the board, under the rooms)
+var _ink: Control  # (the charcoal paths: drawn once, again only when something changes; over the board, under the rooms)
+var _rings: Control  # (the rings scribbled round the rooms you can go to: they breathe, so this small layer is redrawn every frame)
 var _lamp: Array = []  # [dark, light] layers
 var _lamp_at := Vector2(960, 560)
 var _focus: Control  # the room the mouse is on (the lamp swings over to it)
 var _bt := 0.0  # seconds since the board came down (the rings are scribbled in)
 var _sizes := {}  # Vector2i(floor, col) -> the room's size on the board
+var _piece: Control  # your piece, standing on your room
 
 
 func setup(p_run: RunState) -> void:
@@ -117,6 +119,11 @@ func _ready() -> void:
 			_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_ink.draw.connect(_draw_paths)
 			_content.add_child(_ink)
+			_rings = Control.new()
+			_rings.size = _content.size
+			_rings.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_rings.draw.connect(_draw_rings)
+			_content.add_child(_rings)
 			_lamp = MapBoard.make_lamp(Vector2(1920, 1080))
 			for l: Control in _lamp:
 				l.z_index = WORLD_Z  # (over the board, under the stage's ceiling and the HUD)
@@ -162,6 +169,10 @@ func _ready() -> void:
 				_buttons[Vector2i(f, n.col)] = nb
 				_base[Vector2i(f, n.col)] = nb.position
 				_content.add_child(nb)
+	if _board != null and run.row >= 0:  # your piece stands on your room
+		_piece = _token()
+		_piece.position = _pos(run.row, run.col) - _piece.size * Vector2(0.5, 0.85)
+		_content.add_child(_piece)
 	# left: title and legend
 	var left := VBoxContainer.new()
 	legend = left
@@ -337,7 +348,8 @@ func _wobble() -> void:
 		var b: Control = _buttons[key]
 		if _base.has(key):
 			b.position.y = _base[key].y + _dy(key.x)
-	_redraw()
+	if _board == null:  # (on the board nothing moves on its own: the paths stay as drawn)
+		_redraw()
 
 
 ## The wheel moves the hanging map (the rooms are Buttons that ignore it, so it comes here).
@@ -646,7 +658,8 @@ func _redraw() -> void:
 ## Every frame on the board: the lamp swings over to the room under the mouse (else your own room) and flickers a
 ## little; it comes on as the board comes down and goes off as it is pulled up. The rings are scribbled in.
 func _board_tick(delta: float) -> void:
-	_bt += delta
+	if _world.visible and _world.modulate.a > 0.5:  # (not during the warm-up before the drop: the rings are scribbled once it is seen)
+		_bt += delta
 	var want := _lamp_at
 	var on_board := _world.visible and not _lowering
 	if is_instance_valid(_focus):
@@ -664,42 +677,13 @@ func _board_tick(delta: float) -> void:
 		m.set_shader_parameter("t", _bt)
 		m.set_shader_parameter("flick", flick)
 		m.set_shader_parameter("radius", 640.0)
-	if _bt < 4.0 or is_instance_valid(_focus):
-		_ink.queue_redraw()
-	elif int(_bt * 20.0) % 3 == 0:
-		_ink.queue_redraw()  # (the rings breathe)
+	_rings.queue_redraw()  # (only the rings: the paths were drawn once)
 
 
-## The picture a room is sketched from: the boss its own portrait (once it is chosen), a fight one of the act's
-## creatures, an elite one of its elites, the rest their room icon.
-func _board_tex(f: int, n: Dictionary) -> Texture2D:
-	var t := String(n.type)
-	var sd := f * 31 + int(n.col) * 7 + run.act * 101
-	var id := ""
-	if t == "boss":
-		id = String(run.act_bosses.get(run.act, ""))
-	elif t == "fight":
-		var pools: Dictionary = EnemyDefs.POOLS.get(run.act, {})
-		var tier := "easy" if f < 4 else ("medium" if f < 8 else "hard")
-		var pool: Array = pools.get(tier, pools.get("easy", []))
-		if not pool.is_empty():
-			var ids: Array = pool[sd % pool.size()].get("ids", [])
-			if not ids.is_empty():
-				id = String(ids[sd % ids.size()])
-	elif t == "elite":
-		var el := []
-		for k: String in EnemyDefs.E:
-			var d: Dictionary = EnemyDefs.E[k]
-			if d.get("elite", false) and int(d.get("act", 0)) == run.act and not d.get("retired", false) and not d.get("member", false) and not d.get("hidden", false):
-				el.append(k)
-		el.sort()
-		if not el.is_empty():
-			id = String(el[sd % el.size()])
-	if id != "":
-		var tex := Creature._puppet_tex(id, run.act)
-		if tex != null:
-			return tex
-	var icon := UiSkin.tex(_icon_name(t))
+## The picture a room is sketched from: its room symbol (crossed swords for a fight, the elite's mask, the crown for
+## the boss...), never a creature (the user 2026-11-30: "the symbolism of the fight only").
+func _board_tex(_f: int, n: Dictionary) -> Texture2D:
+	var icon := UiSkin.tex(_icon_name(String(n.type)))
 	return icon if icon != null else UiSkin.tex("map_icon_normal")
 
 
@@ -729,8 +713,7 @@ func _board_button(f: int, n: Dictionary, choices: Array) -> Control:
 		b.add_child(sk)
 		sk.modulate.a = 0.38 if past else (1.0 if can or here else 0.8)
 	if t == "boss":
-		var nm := String(EnemyDefs.get_def(String(run.act_bosses.get(run.act, ""))).get("name", "")) if run.act_bosses.has(run.act) else ""
-		var l := UiTheme.label(nm if nm != "" else "The Boss", 26, MapBoard.RED.darkened(0.15))
+		var l := UiTheme.label("The Boss", 26, MapBoard.RED.darkened(0.15))
 		UiTheme.use_heading_font(l)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT  # (written beside it, clear of the rooms below)
 		l.size = Vector2(260.0, 36)
@@ -768,7 +751,6 @@ func _draw_board() -> void:
 	var bx1 := _board.position.x + _board.size.x - 70.0
 	for x: float in [bx0, bx1]:
 		MapRope.draw_between(ci, Vector2(x, _board.position.y + 8.0), Vector2(x, _board.position.y - ROPE_UP), 0.0, Color.WHITE, 9.0)
-	var choices := run.choices()
 	for f in run.map.size() - 1:
 		for n in run.map[f]:
 			if n == null:
@@ -784,6 +766,13 @@ func _draw_board() -> void:
 				var pts := MapBoard.hand_line(a + dir * ra * 0.85, b - dir * rb * 0.85, f * 1000 + n.col * 17 + c * 3, 14.0)
 				var inkc := Color(MapBoard.INK, 0.22 if behind else (0.95 if from_here else 0.6))
 				MapBoard.stroke(ci, pts, 4.6 if from_here else 3.0, inkc, f * 77 + n.col * 5 + c, 0.0 if from_here else 16.0)
+
+
+## The rings round the rooms you can go to: scribbled in one after another as the board arrives, breathing, thicker
+## round the one under the mouse (red round an elite or the boss).
+func _draw_rings() -> void:
+	var ci := _rings
+	var choices := run.choices()
 	var row := run.row + 1
 	for k in choices.size():
 		var key := Vector2i(row, int(choices[k]))
@@ -805,8 +794,10 @@ func _board_walk(f: int, col: int) -> void:
 	_focus = null
 	var to := _pos(f, col)
 	var from := _pos(run.row, run.col) if run.row >= 0 else to + Vector2(0, ROW_H)
-	var piece := _token()
-	_content.add_child(piece)
+	var piece := _piece
+	if piece == null or not is_instance_valid(piece):
+		piece = _token()
+		_content.add_child(piece)
 	var hops := maxi(2, int(from.distance_to(to) / 70.0))
 	var secs := 0.22 * hops
 	var tw := create_tween()

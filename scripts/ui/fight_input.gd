@@ -1212,7 +1212,7 @@ func _placer(spell: Dictionary, el: String) -> int:
 	scr.chant_mode = "insert"
 	scr.tut.emit("placing", null)
 	scr.chant_i = scr.fight.chant.size()
-	scr._prompt.text = "%s: drag the glowing %s from the card into your chant" % [spell.name, Elements.NAMES[el]]
+	scr._prompt.text = "%s: drag the glowing %s from the card into your chant" % [spell.name, Elements.NAMES.get(el, "marble")]
 	scr._h_hud._refresh_all()
 	scr._h_anim._spawn_infuse_orb(spell, el)
 	var i: int = await scr._chant_done

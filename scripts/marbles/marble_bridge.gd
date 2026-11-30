@@ -239,10 +239,24 @@ func _b_sync() -> void:
 ## A big card (the user 2026-11-30): the stage lights go down for it alone. One that breaks after a single use
 ## (Durability 1), one that Stuns, or one whose pattern is 4 marbles or more.
 func _big_card(ci: int) -> bool:
-	var pr: Dictionary = m.card(ci).get("p", {})
-	if pr.has("stun") or (pr.has("dur") and int(pr.dur) <= 1):
-		return true
-	return String(loadout[ci].get("pattern", "")).length() >= 4 if ci < loadout.size() else false
+	return is_big(m.card(ci).get("p", {}), String(loadout[ci].get("pattern", "")) if ci < loadout.size() else "")
+
+
+## `pr`: the card's numbers at its level (MarbleCards' "p"), `pattern`: its marbles.
+static func is_big(pr: Dictionary, pattern: String) -> bool:
+	return pr.has("stun") or (pr.has("dur") and int(pr.dur) <= 1) or pattern.length() >= 4
+
+
+## The two events that show card `cid` being cast: [its cast (the card lifts, gathers, flashes), its effect (CardFx /
+## SpellFx, from the card to `targets`)]. The fight sends exactly these, and Test mode's card lab sends the very same
+## (the user 2026-11-30: one version, the game's). `fx`: what it does ({op, to, n}; empty: only the cast is needed).
+static func cast_shows(cid: String, sp: Dictionary, fx: Dictionary, targets: Array, big: bool, drawn := [], info := {}) -> Array:
+	var lift := {"type": "spell", "spell": sp, "big": big}
+	if fx.is_empty():
+		return [lift, {}]
+	var eff := {"op": String(fx.op), "n": int(fx.n), "target": "self" if String(fx.to) == "you" else "target"}
+	return [lift, {"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": sp, "from_artifact": "",
+		"drawn": drawn, "card": cid, "big": big, "info": info}]
 
 
 func durability_left(spell: Dictionary) -> int:
@@ -335,11 +349,26 @@ func resolve_spell(id: String, target_idx := -1) -> void:
 	await _b_play(_b_take(), false)
 	if m.pending_infuse > 0:
 		await _pick_infuse()
+	await _place_pending(loadout[ci])
 	if m.pending_replace >= 0:
 		await _self_replace()
 	_b_sync()
 	_cl_ui("after cast")
 	_b_after()
+
+
+## Infuse (Aole's Magic, Insight of the Pianist): each new marble rises off the card and you drag it to any spot of the
+## chant, as the old game's Infuse (FightInput._placer); then the chant is counted again and what it completes wakes.
+func _place_pending(sp: Dictionary) -> void:
+	while not m.pending_place.is_empty() and not over:
+		_b_sync()
+		var mb: Dictionary = m.pending_place[0]
+		var el := "?" if String(mb.get("sym", "")) == "star" else String(mb.get("c", "A"))
+		var at: int = await placer.call(sp, el) if placer.is_valid() else m.chant.size()
+		m.place_pending(at)
+		_b_sync()
+		await _b_play(_b_take(), false)
+		await anim.call({"type": "refresh"})  # (the chant with it in its place, and the cards it woke, at once)
 
 
 ## Insight of the Pianist: you open your bag and pick the marble(s) added to the end of your chant (the ticket picker).
@@ -512,11 +541,11 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 				var ci := int(ev.ci)
 				var sp: Dictionary = loadout[ci]
 				var big := _big_card(ci)
-				await anim.call({"type": "spell", "spell": sp, "big": big})
 				var fx: Dictionary = ev.get("fx", {})
 				var cid := String(m.card(ci).get("id", ""))
 				if fx.is_empty() and CardFx.has(cid):
 					fx = {"op": "passive", "to": "you", "n": 1}  # (a Power: its own calm show too, see CardFx)
+				await anim.call(cast_shows(cid, sp, {}, [], big)[0])  # (the card's cast: the same event Test mode's card lab plays)
 				if not fx.is_empty():
 					var targets := []
 					match String(fx.to):
@@ -529,7 +558,6 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 								targets.append(e)
 						"all":
 							targets = alive()
-					var eff := {"op": String(fx.op), "n": int(fx.n), "target": "self" if String(fx.to) == "you" else "target"}
 					var drawn := []
 					if String(fx.op) == "draw":  # (the marbles it adds to next turn's draw: the real ones, from your bag)
 						var nd := m.next_draw_known()
@@ -555,8 +583,7 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 							hits += 1
 						if String(evs[k3].type) == "self_damage" and cid in ["embracing_the_pain", "full_glass"] and evs[k3].has("_snap"):
 							player.hp = float(evs[k3]._snap.hp)  # (your HP drops as the blood is drawn out, not after: the user 2026-11-28)
-					last_fx = {"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": sp, "from_artifact": "", "drawn": drawn, "card": cid, "big": big,
-						"info": {"hits": hits, "bag": m.mrun.bag.map(func(mb): return String(mb.get("c", "F")))}}
+					last_fx = cast_shows(cid, sp, fx, targets, big, drawn, {"hits": hits, "bag": m.mrun.bag.map(func(mb): return String(mb.get("c", "F")))})[1]
 					await anim.call(last_fx)
 			"thunder":  # (Thunderstorm: a bolt from the cloud; "at", not "foe", so it is not taken for that enemy's turn)
 				var tz := _es(int(ev.get("at", -1)))
@@ -577,8 +604,9 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 			"foe_burn", "stun", "foe_weak", "foe_expose", "foe_vulnerable":
 				_b_show(s)
 				var op: String = {"foe_burn": "burn", "stun": "freeze", "foe_weak": "weak", "foe_expose": "expose", "foe_vulnerable": "expose"}[t]
+				var what: String = {"foe_burn": "Burn", "stun": "Stunned", "foe_weak": "Weakened", "foe_expose": "Expose", "foe_vulnerable": "Vulnerable"}[t]
 				if foe != null and not enemy_phase:
-					await anim.call({"type": "effect", "op": op, "eff": {"op": op, "n": int(ev.get("n", 1))}, "targets": [foe]})
+					await anim.call({"type": "effect", "op": op, "eff": {"op": op, "n": int(ev.get("n", 1)), "what": what}, "targets": [foe]})
 				elif foe != null:
 					await anim.call({"type": "dot", "enemy": foe, "burn": false})
 			"burn":
@@ -588,8 +616,9 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 			"block", "heal", "thorns", "dodge_up", "cleanse":
 				_b_show(s)
 				var op2: String = {"block": "shield", "heal": "heal", "thorns": "thorns", "dodge_up": "aegis", "cleanse": "cleanse"}[t]
+				var what2: String = {"block": "Shield", "heal": "Heal", "thorns": "Thorns", "dodge_up": "Dodge", "cleanse": "Cleanse"}[t]
 				if not enemy_phase:
-					await anim.call({"type": "effect", "op": op2, "eff": {"op": op2, "n": int(ev.get("n", 1))}, "targets": []})
+					await anim.call({"type": "effect", "op": op2, "eff": {"op": op2, "n": int(ev.get("n", 1)), "what": what2}, "targets": []})
 			"attack":
 				var hp0 := player.hp
 				var sh0 := player.shield
@@ -609,7 +638,9 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 				if t == "you_burn":
 					await anim.call({"type": "burn_tick"})
 				elif hp1 != player.hp or t == "debuff":
-					await anim.call({"type": "effect", "op": "curse", "eff": {"op": "curse", "n": int(ev.get("n", 0))}, "targets": []})
+					if t == "debuff" and foe != null:  # (an enemy curses you: the curse flies from it into your chant, as your own spells of that kind: 2026-11-30)
+						await anim.call({"type": "foe_hex", "enemy": foe, "what": String(ev.get("what", ""))})
+					await anim.call({"type": "effect", "op": "curse", "eff": {"op": "curse", "n": int(ev.get("n", 0)), "what": String(ev.get("what", ""))}, "targets": []})
 			"boost":  # (something raised something else: a line from the one to the other)
 				var src := {"kind": String(ev.from), "k": int(ev.get("k", 0)), "id": _sid[int(ev.src)] if ev.has("src") and int(ev.src) < _sid.size() else ""}
 				var cis: Array = ev.get("cis", [ev.ci] if ev.has("ci") else [])
@@ -669,6 +700,8 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 
 ## Over: the run takes back what changed (HP, coins, marbles), and the screen ends the fight.
 func _b_after() -> void:
+	while not m.pending_place.is_empty():  # (something infused outside a cast of yours: it joins the end of the chant)
+		m.place_pending(m.chant.size())
 	_b_sync()
 	if m.over and not over:
 		CombatLog.line("##### FIGHT OVER: %s. HP %d/%d, turn %d #####" % ["WON" if m.won else "LOST", m.run.hp, m.run.max_hp, m.turn])

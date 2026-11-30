@@ -52,11 +52,10 @@ func run(t: SceneTree) -> void:
 		elif OS.get_environment("SHOT_CAST") != "":  # (the whole cast: the card's wind-up, then its effect)
 			var c0: SpellCard = fs._cards[0] if not fs._cards.is_empty() else null
 			var sp0: Dictionary = c0.spell if c0 != null else sp
-			fs._anim({"type": "spell", "spell": sp0, "big": OS.get_environment("SHOT_BIG") != ""})
-			var tg := targets
+			var shows := MarbleBridge.cast_shows(String(id), sp0, fx, targets, OS.get_environment("SHOT_BIG") != "", [], info)  # (the game's own events)
 			(func() -> void:
-				await t.create_timer(0.4).timeout
-				fs._anim({"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": tg, "spell": sp0, "from_artifact": "", "drawn": [], "card": String(id), "info": info, "big": OS.get_environment("SHOT_BIG") != ""})).call()
+				await fs._anim(shows[0])
+				fs._anim(shows[1])).call()
 		else:
 			fs._anim({"type": "spell_effect", "op": String(fx.op), "eff": eff, "targets": targets, "spell": sp, "from_artifact": "", "drawn": [], "card": String(id), "info": info})
 		for fr in (int(OS.get_environment("SHOT_FRAMES")) if OS.get_environment("SHOT_FRAMES") != "" else 84):  # (every other frame for ~1.4 s: tools pick the frames where most is happening)

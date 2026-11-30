@@ -1071,6 +1071,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 			_h_input._on_cast()
 		KEY_E:
 			_h_input._on_end_turn()
+		KEY_ESCAPE:  # (nothing selected, nothing being placed: Esc opens the menu, as on the map: the user 2026-11-30)
+			if map_mode or _hud_hidden():
+				return  # (the stage is only the backdrop of a shop, a campfire, an event...: Main's menu opens)
+			_h_input._open_pause_menu()
 		_:
 			return
 	get_viewport().set_input_as_handled()

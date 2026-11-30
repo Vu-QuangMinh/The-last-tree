@@ -277,7 +277,10 @@ func test_insight_of_the_pianist() -> void:
 		if String(f.mrun.bag[i].c) == "F":
 			pick = i
 	f.infuse_pick(pick)
-	assert_eq(String(f.chant[f.chant.size() - 1].c), "F", "your pick joins the end of the chant")
+	assert_eq(f.pending_place.size(), 1, "your pick waits for you to place it (2026-11-30)")
+	assert_true(not f.can_cast(1), "you place it before you cast on")
+	f.place_pending(0)
+	assert_eq(String(f.chant[0].c), "F", "it goes where you put it: here the front of the chant")
 	assert_true(f.can_cast(1), "and it wakes Spark")
 
 

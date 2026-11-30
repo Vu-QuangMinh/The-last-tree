@@ -938,7 +938,7 @@ func _anim_event(ev: Dictionary) -> void:
 				return
 			Audio.play("spell_glow")
 			# the card lifts and glows (its text is right there on the card); 2026-11-27: it also pops up with a ring of light and sparks rising off it
-			var card := _card_for(ev.spell.id)
+			var card: SpellCard = ev.get("card_node") if ev.get("card_node") is SpellCard and is_instance_valid(ev.get("card_node")) else _card_for(ev.spell.id)  # (Test mode's card lab: the card clicked there)
 			if card:
 				var tw := card.create_tween()
 				tw.tween_property(card, "modulate", Color(1.5, 1.4, 1.1), 0.12)
@@ -986,6 +986,7 @@ func _anim_event(ev: Dictionary) -> void:
 			elif snd != "":
 				Audio.play(snd)
 			_effect_landed(ev)
+			_effect_word(ev)
 			scr._h_hud._sync_views()
 			scr._h_hud._refresh_all()
 			await _wait(maxf(0.3, 0.11 * ev.targets.size()) if ev.op == "barrage" else 0.3)  # (a volley lasts as long as its shots)
@@ -1017,6 +1018,10 @@ func _anim_event(ev: Dictionary) -> void:
 			await _break_anti(ev)
 		"anti_cast":  # (an enemy's big move goes off from its card, looking like what it does)
 			await _anti_cast(ev)
+		"foe_hex":  # (an enemy curses you: Weaken, Expose, Lock... the curse flies from it into your chant)
+			var hv: EnemyView = scr._views.get(ev.enemy)
+			if hv != null and is_instance_valid(hv) and is_instance_valid(hv.creature):
+				await _foe_hex(hv, String(HEX_KIND.get(String(ev.get("what", "")), "curse")))
 		"refresh":
 			scr._h_hud._sync_views()
 			scr._h_hud._refresh_all()
@@ -3765,6 +3770,8 @@ func _enemy_move_fx(ev: Dictionary) -> void:
 	await _wait(0.5)
 
 
+const HEX_KIND := {"Weakened": "weak", "Exposed": "expose", "Expose": "expose", "Vulnerable": "vulnerable", "Stunned": "stun",
+	"Ignite": "burn", "Burn": "burn", "Confused": "curse", "Locked": "lock", "Silenced": "silence"}
 const HEX_OP := {"burn": "burn", "ignite_spell": "burn", "freeze": "freeze", "stun": "freeze", "weak": "weak",
 	"vulnerable": "expose", "expose": "expose", "brittle": "expose"}
 
@@ -3816,6 +3823,12 @@ func _foe_self(v: EnemyView, kind: String) -> void:
 			op = "cleanse"
 		"foe_dodge", "ethereal", "mirror":
 			op = "ethereal"
+	var self_word := {"block": "Shield", "armor": "Armor", "guard": "Guard", "heal": "Heal", "mend": "Heal", "regen": "Regen",
+		"regrow": "Regrow", "revive": "Revive", "resurrect": "Revive", "thorns": "Thorns", "thorns_team": "Thorns", "grow_thorns": "Thorns",
+		"cleanse_self": "Cleanse", "cleanse": "Cleanse", "foe_dodge": "Dodge", "ethereal": "Ethereal", "mirror": "Mirror",
+		"power": "Power", "empower": "Power", "charge": "Charge", "charging": "Charging", "summon": "Summon", "summon_clock": "Summon"}
+	if self_word.has(kind):  # (its word rises off it, in its keyword's colour: 2026-11-30)
+		pop_word(String(self_word[kind]), body + Vector2(0, -r * 0.9), 0.25)
 	if op != "":
 		var oc := Color(0.5, 0.8, 1.0) if op == "shield" else Color(0.5, 1.0, 0.6)
 		var land := SpellFx.play(scr._fx, op, {"n": 1}, body, [area], oc, body, _shake, _hitstop)
@@ -4174,53 +4187,82 @@ func _you_juice(op: String, n: int) -> bool:
 	return true
 
 
+## The word of an effect rises from where it landed (the user 2026-11-30): its keyword's colour, a bold black
+## outline, as the Shield number; on each enemy it reached, or over your HP for what lands on you. Damage has its own
+## numbers, so it says nothing here.
+func _effect_word(ev: Dictionary) -> void:
+	var eff: Dictionary = ev.get("eff", {})
+	var w := String(eff.get("what", ""))
+	if w == "":
+		w = String({"burn": "Burn", "freeze": "Stunned", "stun": "Stunned", "weak": "Weakened", "expose": "Expose", "vulnerable": "Vulnerable",
+			"shield": "Shield", "heal": "Heal", "thorns": "Thorns", "aegis": "Dodge", "cleanse": "Cleanse", "curse": "Cursed", "ethereal": "Ethereal"}.get(String(ev.get("op", "")), ""))
+	if w == "":
+		return
+	var targets: Array = ev.get("targets", [])
+	if targets.is_empty():
+		var at := (scr._hp_bar.get_global_rect().get_center() if scr._hp_bar != null else _player_point()) + Vector2(0, -135)
+		pop_word(w, at, 0.08)
+		return
+	for e in targets:
+		var v: EnemyView = scr._views.get(e)
+		if v != null and is_instance_valid(v) and is_instance_valid(v.creature):
+			pop_word(w, v.creature.global_position + Vector2(v.creature.size.x * 0.5, v.creature.size.y * 0.12), 0.08)
+
+
+## A word rises briefly and fades (an effect's name, "Repeated"...): `at` on the screen, in its keyword's colour unless
+## `col` is given, with a bold black outline.
+func pop_word(word: String, at: Vector2, delay := 0.0, col := Color(0, 0, 0, 0), px := 40) -> void:
+	if col.a <= 0.0:
+		col = Keywords.word_color(word)
+	var l := UiTheme.heading(word, px, col)
+	l.add_theme_constant_override("outline_size", int(px * 0.35))
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(320, 64)
+	l.position = at - scr._fx.global_position - l.size / 2.0
+	l.pivot_offset = l.size / 2.0
+	l.z_index = 91
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.modulate.a = 0.0
+	scr._fx.add_child(l)
+	l.scale = Vector2.ONE * 0.5
+	var tw := l.create_tween()
+	tw.tween_interval(delay)
+	tw.tween_property(l, "modulate:a", 1.0, 0.06)
+	tw.parallel().tween_property(l, "scale", Vector2.ONE * 1.15, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.12)
+	tw.parallel().tween_property(l, "position:y", l.position.y - 60.0, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.45)
+	tw.tween_callback(l.queue_free)
+
+
+## A card that the chant woke more than once (Repeatable): "Repeated" rises off it in gold.
+func repeated_pop(card: Control) -> void:
+	if not is_instance_valid(card) or not card.is_inside_tree():
+		return
+	var r := card.get_global_rect()
+	pop_word("Repeated", r.get_center() + Vector2(0, -r.size.y * 0.45), 0.05, Color(1.0, 0.82, 0.3), 27)  # (small enough for the next card's)
+	Audio.play("spell_glow", -12.0, 1.3)
+
+
 ## A card is cast: it pops up past its size and settles (its holder is scaled, about its middle: the card keeps its own
-## scale and pivot), a ring of light and a glow open behind it, sparks rise off it.
+## scale and pivot), a ring of light and a glow open behind it, sparks rise off it. (2026-11-30: back to this one, the
+## user preferred it to the wind-up; a big card still dims the stage.)
 func _cast_pop(card: SpellCard, big := false) -> void:
 	if not is_instance_valid(card):
 		return
-	# 2026-11-30 (the user: "triple A"): a wind-up, then a release. The card lifts and brightens while a magic circle
-	# turns under it and motes of its colour rush in; at the release it snaps up past its size with a white-hot flash,
-	# a lens streak, a ring and sparks thrown upwards, then settles back down while a few embers drift off it.
-	var col := _card_col(card)
-	var hot := col.lerp(Color.WHITE, 0.55)
 	var holder := card.get_parent() as Control
 	if holder != null and not (holder is Container):
-		if not holder.has_meta("rest_y"):
-			holder.set_meta("rest_y", holder.position.y)
-		var rest_y: float = holder.get_meta("rest_y")
 		holder.pivot_offset = holder.size / 2.0
 		var tw := holder.create_tween()
-		tw.tween_property(holder, "position:y", rest_y - 26.0, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(holder, "scale", Vector2.ONE * 1.06, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.tween_property(holder, "scale", Vector2.ONE * 1.17, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(holder, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(holder, "position:y", rest_y, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_callback(func() -> void:
-			if is_instance_valid(holder):
-				holder.remove_meta("rest_y"))
+		tw.tween_property(holder, "scale", Vector2.ONE * 1.14, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(holder, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var r := card.get_global_rect()
-	var at := r.get_center() - scr._fx.global_position + Vector2(0, -26)
+	var at := r.get_center() - scr._fx.global_position
 	var fx := Vfx.make(scr._fx, 70)
-	var wind := 0.2
-	# the wind-up
-	fx.sigil(at + Vector2(0, r.size.y * 0.5), r.size.x * 0.95, Color(col, 0.9), 0.75, 6, 0.0, 0.32, 1.6)
-	fx.glow(at, r.size.x * 2.0, Color(col, 0.45), wind + 0.1)
-	for i in 18:
-		var ang := randf() * TAU
-		var d := randf_range(110.0, 190.0)
-		var p := fx.part(at + Vector2.from_angle(ang) * d, -Vector2.from_angle(ang) * d / wind, hot, wind, randf_range(3.0, 6.0), Vfx.SPARK, randf() * 0.05)
-		p.stretch = 0.12
-		p.size1 = 1.5
-	fx.ring(at, r.size.x * 1.1, 14.0, Color(col, 0.8), wind, 3.0)
-	# the release
-	fx.glow(at, 90.0, Color.WHITE, 0.18, wind)
-	fx.glow(at, r.size.x * 2.4, Color(hot, 0.6), 0.5, wind)
-	fx.flare(at, r.size.x * 3.2, hot, 0.4, wind)
-	fx.ring(at, 20.0, r.size.x * 1.5, hot, 0.38, 7.0, wind)
-	fx.ring(at, 10.0, r.size.x * 1.0, Color.WHITE, 0.22, 3.0, wind)
-	fx.burst(at, 22, hot, Vector2(160, 420), Vector2(0.35, 0.8), Vector2(3, 6), Vfx.SPARK, wind, PI * 0.9, -PI / 2.0)
-	fx.burst(at, 10, Color(col, 0.9), Vector2(30, 90), Vector2(0.9, 1.5), Vector2(3, 5), Vfx.GLOW, wind + 0.05, PI * 0.7, -PI / 2.0)
+	fx.glow(at, 190.0, Color(1.0, 0.85, 0.45), 0.35)
+	fx.ring(at, 20.0, 150.0, Color(1.0, 0.9, 0.6), 0.32, 6.0)
+	fx.burst(at, 16, Color(1.0, 0.9, 0.6), Vector2(120, 300), Vector2(0.35, 0.7), Vector2(3, 6), Vfx.SPARK, 0.0, PI * 0.8, -PI / 2.0)
 	if big:  # (only a big card dims the house lights: the user 2026-11-30)
 		_spot([Vector3(r.get_center().x, r.get_center().y - 20.0, maxf(r.size.x, r.size.y) * 0.95)], 1.4)
 

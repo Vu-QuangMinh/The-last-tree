@@ -8,7 +8,8 @@ extends Control
 ## Two layers, one shader each: the veil (normal blend) and the light (additive: beams, pools, dust).
 ## Use: focus([Vector3(x, y, radius), ...], hold, tint) (tint: WARM on your turn, DANGER on the enemies') with x, y in this node's own coordinates (the screen's).
 
-const MAX_SPOTS := 6
+const MAX_SPOTS := 8
+const LINGER := 0.5  # (a spotlight left behind stays on this long, then fades: the user 2026-11-30)
 const DIM := 0.66  # (how dark the stage gets: 0..1)
 const WARM := Color(1.0, 0.9, 0.72)  # (the spotlights' colour on your turn)
 const DANGER := Color(1.0, 0.5, 0.42)  # (and on the enemies': a hot red)
@@ -16,7 +17,7 @@ const DANGER := Color(1.0, 0.5, 0.42)  # (and on the enemies': a hot red)
 const _COMMON := """
 uniform vec2 size = vec2(1920.0, 1080.0);
 uniform float dim = 0.0;
-uniform vec4 spots[6];
+uniform vec4 spots[8];
 uniform int count = 0;
 uniform float t = 0.0;
 
@@ -29,7 +30,7 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 vec2 lit(vec2 p) {
 	float pool = 0.0;
 	float beam = 0.0;
-	for (int i = 0; i < 6; i++) {
+	for (int i = 0; i < 8; i++) {
 		if (i >= count) { break; }
 		vec4 s = spots[i];
 		if (s.w <= 0.001) { continue; }
@@ -42,11 +43,11 @@ vec2 lit(vec2 p) {
 		vec2 top = vec2(s.x + (s.x - size.x * 0.5) * 0.22, -60.0);
 		vec2 ab = fl - top;
 		float h = clamp(dot(p - top, ab) / dot(ab, ab), 0.0, 1.0);
-		float w = mix(s.z * 0.16, s.z * 0.95, h);
+		float w = mix(s.z * 0.3, s.z * 1.2, h);
 		float dl = length(p - (top + ab * h));
 		float cone = 1.0 - smoothstep(w * 0.55, w, dl);
 		cone *= 1.0 - smoothstep(fl.y, fl.y + s.z * 0.25, p.y);  // (it stops at the floor)
-		vec2 e = (p - fl) / vec2(s.z * 1.1, s.z * 0.3);
+		vec2 e = (p - fl) / vec2(s.z * 1.35, s.z * 0.34);
 		float floorpool = 1.0 - smoothstep(0.55, 1.0, length(e));
 		pool = max(pool, s.w * max(cone * 0.92, floorpool));
 		float streak = 0.8 + 0.2 * sin(dl / w * 10.0 + h * 4.0 + t * 0.6);
@@ -108,7 +109,7 @@ var _light: ColorRect
 var _dim := 0.0
 var _goal := 0.0
 var _until := 0.0  # (time, in seconds, the lights come back up)
-var _spots: Array = []  # [Vector4 now, Vector3 goal] each
+var _spots: Array = []  # [Vector4 now, Vector3 goal, float time it goes out (-1: it stays)] each
 var _time := 0.0
 var _tint := WARM
 var _tint_goal := WARM
@@ -139,20 +140,38 @@ func _layer(code: String) -> ColorRect:
 
 
 ## The house lights go down (or stay down) for `sec` seconds, with a spotlight on each point: Vector3(x, y, radius)
-## in this node's coordinates. New points slide over from the old ones.
+## in this node's coordinates. A point already lit keeps its light; every other one lights up where it is, and the
+## spotlights no longer wanted linger LINGER seconds, then fade (the next enemy to act gets its own cone).
 func focus(points: Array, sec := 1.2, tint := WARM) -> void:
 	_tint_goal = tint
 	_goal = 1.0
 	_until = maxf(_until, _time + sec)
-	var old := _spots.duplicate()
-	_spots.clear()
+	var kept := {}
 	for i in mini(points.size(), MAX_SPOTS):
 		var g: Vector3 = points[i]
-		var now := Vector4(g.x, g.y, g.z * 0.6, 0.0)
-		if i < old.size():
-			var o: Vector4 = old[i][0]
-			now = Vector4(o.x, o.y, o.z, o.w)
-		_spots.append([now, g])
+		var found := -1
+		for j in _spots.size():
+			var o: Vector4 = _spots[j][0]
+			if not kept.has(j) and Vector2(o.x, o.y).distance_to(Vector2(g.x, g.y)) < 60.0:
+				found = j
+				break
+		if found >= 0:
+			_spots[found][1] = g
+			_spots[found][2] = -1.0
+			kept[found] = true
+		else:
+			_spots.append([Vector4(g.x, g.y, g.z * 0.8, 0.0), g, -1.0])
+			kept[_spots.size() - 1] = true
+	for j in _spots.size():
+		if not kept.has(j) and float(_spots[j][2]) < 0.0:
+			_spots[j][2] = _time + LINGER
+	while _spots.size() > MAX_SPOTS:  # (too many: the oldest leaving ones go first)
+		var drop := 0
+		for j in _spots.size():
+			if float(_spots[j][2]) >= 0.0:
+				drop = j
+				break
+		_spots.remove_at(drop)
 
 
 ## Keeps the lights down a little longer, on the spots there are.
@@ -168,13 +187,19 @@ func _process(d: float) -> void:
 	# down fast, up slow
 	_dim = move_toward(_dim, _goal, d * (5.0 if _goal > _dim else 1.6))
 	var arr := PackedVector4Array()
-	for s in _spots:
-		var now: Vector4 = s[0]
-		var g: Vector3 = s[1]
+	var live := []
+	for sp in _spots:
+		var now: Vector4 = sp[0]
+		var g: Vector3 = sp[1]
+		var out: float = sp[2]
 		var k := 1.0 - exp(-d * 9.0)
-		now = Vector4(lerpf(now.x, g.x, k), lerpf(now.y, g.y, k), lerpf(now.z, g.z, k), move_toward(now.w, 1.0, d * 5.0))
-		s[0] = now
-		arr.append(now)
+		var on := out < 0.0 or _time < out
+		now = Vector4(lerpf(now.x, g.x, k), lerpf(now.y, g.y, k), lerpf(now.z, g.z, k), move_toward(now.w, 1.0 if on else 0.0, d * (5.0 if on else 3.0)))
+		sp[0] = now
+		if on or now.w > 0.0:
+			live.append(sp)
+			arr.append(now)
+	_spots = live
 	while arr.size() < MAX_SPOTS:
 		arr.append(Vector4.ZERO)
 	_tint = _tint.lerp(_tint_goal, 1.0 - exp(-d * 6.0))

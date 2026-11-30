@@ -33,6 +33,8 @@ float fbm(vec2 p) {
 ## The board: warm planks with grain, seams and a few knots, old smudges of rubbed-out charcoal, nails, and a darker
 ## bevelled frame round it.
 const WOOD := "shader_type canvas_item;\n" + _NOISE + """
+varying vec4 tint;
+void vertex() { tint = COLOR; }  // (its modulate: fades and the drop's warm-up must work on it)
 uniform vec2 size = vec2(1200.0, 2400.0);
 uniform float frame = 30.0;
 void fragment() {
@@ -79,13 +81,15 @@ void fragment() {
 		col = fc;
 	}
 	col *= 1.0 - 0.35 * (1.0 - smoothstep(frame, frame + 40.0, bx));  // (the frame's shadow on the planks)
-	COLOR = vec4(col, 1.0);
+	COLOR = vec4(col, 1.0) * tint;
 }
 """
 
 ## A picture as a charcoal sketch: its outlines (where its colour or its edge changes), hatching in its dark parts,
 ## the grain of charcoal on wood. step_uv: how far its outline looks (1.6 px of its size on screen).
 const SKETCH := "shader_type canvas_item;\n" + _NOISE + """
+varying vec4 tint;
+void vertex() { tint = COLOR; }  // (its modulate: fades and the drop's warm-up must work on it)
 uniform vec4 ink : source_color = vec4(0.09, 0.07, 0.06, 1.0);
 uniform float step_uv = 0.02;
 uniform float disp = 100.0;
@@ -110,13 +114,15 @@ void fragment() {
 	v = max(v, c.a * 0.06);
 	v *= 0.6 + 0.55 * noise(UV * disp * 0.55 + seed * 3.0);
 	v *= reveal;
-	COLOR = vec4(ink.rgb, clamp(v, 0.0, 1.0) * ink.a * c.a * 1.25);
+	COLOR = vec4(ink.rgb, clamp(v, 0.0, 1.0) * ink.a * c.a * 1.25 * tint.a);
 }
 """
 
 ## The lamp over the board (two layers, as the stage lights): the dark (normal blend) with a soft warm pool cut out of
 ## it, and the light itself (additive) with dust drifting in it.
 const _LAMP_COMMON := """
+varying vec4 tint;
+void vertex() { tint = COLOR; }  // (its modulate: fades and the drop's warm-up must work on it)
 uniform vec2 size = vec2(1920.0, 1080.0);
 uniform vec2 lamp = vec2(960.0, 500.0);
 uniform float radius = 620.0;
@@ -132,7 +138,7 @@ const LAMP_DARK := "shader_type canvas_item;\n" + _LAMP_COMMON + """
 void fragment() {
 	vec2 p = UV * size;
 	float a = 0.72 * (1.0 - pool(p));
-	COLOR = vec4(0.02, 0.015, 0.03, a);
+	COLOR = vec4(0.02, 0.015, 0.03, a * tint.a);
 }
 """
 const LAMP_LIGHT := "shader_type canvas_item;\nrender_mode blend_add;\n" + _LAMP_COMMON + """
@@ -158,7 +164,7 @@ void fragment() {
 	vec3 warm = vec3(1.0, 0.78, 0.48);
 	vec3 c = warm * l * l * 0.13 * flick;
 	c += vec3(1.0, 0.92, 0.75) * motes(p) * l * 0.5;
-	COLOR = vec4(c, 1.0);
+	COLOR = vec4(c * tint.a, 1.0);
 }
 """
 
@@ -276,7 +282,7 @@ static func stroke(ci: CanvasItem, pts: PackedVector2Array, width: float, col: C
 				strand.append(run[i] + dir * (off + g.randf_range(-0.6, 0.6)))
 			ci.draw_polyline(strand, Color(col, col.a * 0.32), maxf(1.0, width * 0.45), true)
 		for i in run.size():
-			if g.randf() < 0.5:
+			if g.randf() < 0.2:
 				ci.draw_circle(run[i] + Vector2(g.randf_range(-width * 1.6, width * 1.6), g.randf_range(-width * 1.6, width * 1.6)), g.randf_range(0.5, 1.3), Color(col, col.a * 0.3))
 
 

@@ -190,6 +190,21 @@ static func _tint_word(w: String) -> String:
 
 
 ## A keyword's own tooltip: its name as the title, then what it means.
+## The colour of an effect's word on the dark stage (its keyword's; a few words of their own).
+static func word_color(word: String) -> Color:
+	var w := word.to_lower()
+	var own := {"stunned": "freeze", "dodge": "evasion", "regen": "heal", "regrow": "heal", "revive": "heal", "block": "shield",
+		"armor": "armour", "guard": "shield", "exposed": "expose", "ignite": "burn", "cursed": "curse"}
+	w = String(own.get(w, w))
+	if K.has(w):
+		return K[w][0]
+	if w in ["confused", "locked", "silenced", "mirror", "summon"]:
+		return Color(0.82, 0.55, 1.0)
+	if w in ["charge", "charging"]:
+		return Color(1.0, 0.75, 0.35)
+	return Color(1.0, 0.95, 0.85)
+
+
 static func keyword_tip(key: String) -> String:
 	if not K.has(key) or K[key][2] == "":
 		return ""

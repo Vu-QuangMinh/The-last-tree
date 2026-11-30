@@ -1525,7 +1525,10 @@ Turn %d" % [scr.run.act, scr.run.floor_no(), scr.fight.turn]))  # (two lines on 
 			card.state = "locked"
 			card.lock_pattern = p.locks[s.id]
 		card.fires = pv.get("spells", {}).get(s.id, 0) if scr.phase == "build" else 0
+		var had: int = card.charges
 		card.charges = scr.fight.charges.get(s.id, 0) if scr.phase == "spells" else 0
+		if card.charges >= 2 and had < 2:  # (woken more than once: it can be cast again: "Repeated", the user 2026-11-30)
+			scr._h_anim.repeated_pop(card)
 		if s.get("anti", false):
 			# an anti-spell comes alive with the chant, unless the chant contains its pattern (that breaks it)
 			var broken: bool = card.fires > 0 if scr.phase == "build" else scr.fight.anti_broken.has(s.id)
