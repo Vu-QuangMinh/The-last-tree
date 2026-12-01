@@ -201,7 +201,8 @@ func add_prop(file: String, pos: Vector2, height: float, slide: float, speed: fl
 		sh.position = Vector2(18.0, 9.0) / sp.scale.x
 		sp.add_child(sh)
 	_scene.add_child(sp)
-	_sprites.append({"node": sp, "x": pos.x, "slide": slide, "speed": speed, "phase": phase, "sway": sway, "grp": "prop", "off": _spawn_off})
+	_sprites.append({"node": sp, "x": pos.x, "slide": slide, "speed": speed, "phase": phase, "sway": sway, "grp": "prop", "off": _spawn_off,
+		"y": pos.y, "yoff": 0.0, "h": height, "sc": sp.scale.x, "pop": 1.0, "rope": -1.0, "sky": false})
 	return sp
 
 
@@ -298,7 +299,7 @@ func _exchange_props() -> Tween:
 	if _stage_tw != null:
 		_stage_tw.kill()
 	_clearing = true
-	_stage_tw = _stagger(props, SWAP_LEAVE_TIME, true, false)
+	_stage_tw = _go_out(props, SWAP_LEAVE_TIME)
 	_stage_tw.chain().tween_callback(func() -> void:
 		_remove_props()
 		_clearing = false
@@ -371,6 +372,7 @@ func _spread(k: int, n: int, rng: RandomNumberGenerator) -> float:
 
 func _add_anchored(file: String, frac: float, dy: float, height: float, slide: float, speed: float, phase: float, sway: float, lit: float, shadow: float, on_floor := false) -> void:
 	var sp := add_prop(file, Vector2.ZERO, height, slide, speed, phase, sway, lit, shadow, on_floor)
+	_sprites[-1]["sky"] = dy < -50.0  # (the sun and the clouds: they come down from the flies, whatever their size)
 	# the room this piece needs at its sides: its half width, how far it slides, its shadow (to the right), how far it leans
 	var half := sp.texture.get_width() * sp.scale.x / 2.0
 	var extra := slide + ((height * FLOOR_SHADOW_DEPTH * 0.6 if on_floor else 18.0) if shadow > 0.0 else 0.0) + height * sway
@@ -396,6 +398,7 @@ func _place_props() -> void:
 		for e in _sprites:
 			if e.node == sp:
 				e.x = x
+				e.y = sp.position.y
 				sp.position.x = x * _xs + float(e["off"])  # (a prop made to be brought in is made off the screen: no frame shows it in place)
 
 
@@ -432,7 +435,7 @@ func add_hanging_sign(center_x: float, height: float) -> Sprite2D:
 	sh.position = Vector2(18.0, 9.0) / sp.scale.x
 	sp.add_child(sh)
 	add_child(sp)
-	_sprites.append({"node": sp, "x": center_x, "slide": 0.0, "speed": 1.1, "phase": 0.7, "sway": 0.006, "grp": "fix", "off": 0.0})
+	_sprites.append({"node": sp, "x": center_x, "slide": 0.0, "speed": 1.1, "phase": 0.7, "sway": 0.006, "grp": "fix", "off": 0.0})  # (no "y": it is placed by its own code)
 	return sp
 
 
@@ -667,9 +670,7 @@ func _input(ev: InputEvent) -> void:
 
 
 ## ---- Changing the set: the stage is cleared, then laid again ----
-## Once the player is at the encounter board, the props are cleared away one by one (each leaves to the left at its own moment and speed, in a
-## random order, the whole clearing taking CLEAR_TIME); when the fight begins the new set is brought in the same way from the right.
-const CLEAR_TIME := 5.0
+## When a fight is chosen the props are cleared away one by one (LEAVE_TIME), then the new set is brought in (BRING_TIME): see _come_in / _go_out.
 const BRING_TIME := 5.0
 signal cleared
 var _spawn_off := 0.0  # where a prop is made (sideways, off the screen when it is going to be brought in)
@@ -677,6 +678,12 @@ var _clearing := false
 var _is_clear := false
 var _stage_tw: Tween
 var _sign: Node2D
+
+
+## A stage with no props yet (the run's stage between fights): a fight's props come in onto it, with nothing to clear first.
+func start_empty() -> void:
+	_remove_props()
+	_is_clear = true
 
 
 func is_clearing() -> bool:
@@ -704,40 +711,126 @@ func is_clear() -> bool:
 	return _is_clear
 
 
-## How far a prop has to move sideways to be wholly off the screen (`left`: to the left of it, else to the right of it).
-func _off_distance(e: Dictionary, left: bool) -> float:
-	var n: Sprite2D = e["node"]
-	var half := n.texture.get_width() * n.scale.x / 2.0 + 40.0
-	var x := float(e["x"]) * _xs
-	var room := half + float(e["slide"]) + n.texture.get_height() * n.scale.y * float(e["sway"]) + 60.0
-	return -(x + room) if left else (size.x - x) + room
+## How props come and go (the user 2026-11-30: not blown in from the side any more). A tall one (and anything in the sky) is let down
+## from the flies on strings, at the same moment as the enemies on theirs (DROP_AT: FightHud._arrive lets the enemies down then), bobs
+## on them as they do, and then the strings are pulled back up and leave it standing. A short one pops up from its feet like the
+## cut-out of a pop-up book. Going away is the same backwards: the strings come down and lift it out, or it folds back down.
+const DROP_AT := 1.2
+const DROP_FALL := 1.1  # (FightScreen.ENEMY_LET_DOWN / ENEMY_SPEED: the same fall as the enemies)
+const DROP_BOB := 1.1
+const ROPE_UP := 0.5
+const POP_MAX_H := 190.0  # (shorter than this: it pops up; taller: it is let down)
+const LEAVE_TIME := 1.8
+var _ropes: _RopeLines
 
 
-## Tween every prop in `entries` from `from_off` to `to_off` (per prop: functions of the entry) in a random order, each with its own start and
-## its own time, all done within `total` seconds.
-func _stagger(entries: Array, total: float, left: bool, bringing: bool) -> Tween:
+func _drops(e: Dictionary) -> bool:
+	return bool(e.get("sky", false)) or float(e.get("h", 0.0)) >= POP_MAX_H
+
+
+## How far above its place a prop hangs while it is out of sight (above the top of the screen).
+func _up_off(e: Dictionary) -> float:
+	return -(float(e["y"]) + SCENE_DY + float(e["h"]) + 120.0)
+
+
+static func _fall(t: float, from: float) -> float:
+	if t < DROP_FALL:
+		var u := t / DROP_FALL
+		return from * (1.0 - u * u)  # (gravity: slow at first, fast at the end)
+	var b := t - DROP_FALL
+	return 16.0 * exp(-4.5 * b) * sin(TAU * 1.8 * b)  # (the strings stretch: a dip below its place, a bob back)
+
+
+func _rope_node() -> void:
+	if _ropes == null or not is_instance_valid(_ropes):
+		_ropes = _RopeLines.new()
+		_ropes.stage = self
+		_scene.add_child(_ropes)
+		_scene.move_child(_ropes, mini(_quads.size() - 1, _scene.get_child_count() - 1))  # (over the back wall and the floor, under the props)
+
+
+## The props in `entries` come in (`total`: the time it may all take; a short one is a change of scene with no enemies coming).
+func _come_in(entries: Array, total: float) -> Tween:
+	_rope_node()
 	var tw := create_tween().set_parallel(true)
+	tw.tween_interval(0.01)
+	var drop_at := DROP_AT if total >= BRING_TIME else 0.2
+	var pops: Array = entries.filter(func(e: Dictionary) -> bool: return e.has("y") and not _drops(e))
+	pops.shuffle()
+	var window := minf(1.4, total * 0.3)
+	for i in pops.size():
+		var e: Dictionary = pops[i]
+		e["off"] = 0.0
+		e["pop"] = 0.0
+		var dl := window * float(i) / maxf(1.0, pops.size() - 1.0) + randf_range(0.0, 0.08)
+		tw.tween_method(func(v: float) -> void: e["pop"] = v, 0.0, 1.0, 0.45).set_delay(dl).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for e: Dictionary in entries:
+		if not e.has("y") or not _drops(e):
+			continue
+		e["off"] = 0.0
+		var from := _up_off(e)
+		e["yoff"] = from
+		e["rope"] = 1.0
+		var dl := drop_at + randf_range(0.0, 0.1)
+		tw.tween_method(func(t: float) -> void: e["yoff"] = _fall(t, from), 0.0, DROP_FALL + DROP_BOB, DROP_FALL + DROP_BOB).set_delay(dl)
+		tw.tween_method(func(v: float) -> void: e["rope"] = v, 1.0, 0.0, ROPE_UP).set_delay(dl + DROP_FALL + DROP_BOB).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void: e["rope"] = -1.0).set_delay(dl + DROP_FALL + DROP_BOB + ROPE_UP)
+	return tw
+
+
+## The props in `entries` go away within `total` seconds.
+func _go_out(entries: Array, total: float) -> Tween:
+	_rope_node()
+	var tw := create_tween().set_parallel(true)
+	tw.tween_interval(0.01)
 	var order := entries.duplicate()
 	order.shuffle()
 	var n := order.size()
+	var lift := 0.6
 	for i in n:
 		var e: Dictionary = order[i]
-		var delay := total * 0.5 * float(i) / maxf(1.0, n - 1.0) + randf_range(0.0, total * 0.04)
-		var dur := minf(randf_range(0.32, 0.5) * total, total - delay)
-		var d := _off_distance(e, left)
-		var a := 0.0 if not bringing else d
-		var b := d if not bringing else 0.0
-		if bringing:
-			e["off"] = a
-		tw.tween_method(func(v: float) -> void: e["off"] = v, a, b, dur).set_delay(delay).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		if not e.has("y"):
+			continue
+		var dl := (total - 0.95) * float(i) / maxf(1.0, n - 1.0)
+		if _drops(e):
+			var to := _up_off(e)
+			tw.tween_method(func(v: float) -> void: e["rope"] = v, 0.0, 1.0, 0.35).set_delay(dl).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_method(func(v: float) -> void: e["yoff"] = v, 0.0, to, lift).set_delay(dl + 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		else:
+			tw.tween_method(func(v: float) -> void: e["pop"] = v, 1.0, 0.0, 0.3).set_delay(dl).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	return tw
+
+
+## The strings props are let down on (and lifted out by): from above the top of the screen to the top of the prop; while they are
+## pulled back up, their ends rise from the prop back up into the flies.
+class _RopeLines extends Node2D:
+	var stage: PuppetStage
+
+	func _draw() -> void:
+		var top := -PuppetStage.SCENE_DY + RopeRig.TOP_Y
+		for e: Dictionary in stage._sprites:
+			var k := float(e.get("rope", -1.0))
+			if k <= 0.0:
+				continue
+			var sp: Sprite2D = e["node"]
+			if not is_instance_valid(sp) or not sp.visible:
+				continue
+			var h := float(e["h"])
+			var w := sp.texture.get_width() * float(e["sc"])
+			var xs := [0.0] if w < h * 0.8 else [-w * 0.3, w * 0.3]  # (a wide piece hangs on two)
+			for dx: float in xs:
+				var at := sp.position + Vector2(dx, -h * 0.97).rotated(sp.rotation)
+				var from := Vector2(at.x, top)
+				var end := from.lerp(at, k)
+				draw_line(from, end, RopeRig.STRING_COLOR, RopeRig.STRING_W + 0.6, true)
+				draw_circle(end, 3.0, RopeRig.STRING_COLOR)
 
 
 func _props() -> Array:
 	return _sprites.filter(func(e: Dictionary) -> bool: return e["grp"] != "fix")
 
 
-## Clear the stage: the props leave one by one over CLEAR_TIME. (Calling it again while it goes on, or once it is clear, does nothing.)
+## Clear the stage: the props leave one by one over LEAVE_TIME. (Calling it again while it goes on, or once it is clear, does nothing.)
 func clear_props() -> void:
 	if _clearing or _is_clear:
 		return
@@ -749,7 +842,7 @@ func clear_props() -> void:
 		return
 	if _stage_tw != null:
 		_stage_tw.kill()
-	_stage_tw = _stagger(props, CLEAR_TIME, true, false)
+	_stage_tw = _go_out(props, LEAVE_TIME)
 	_stage_tw.chain().tween_callback(_finish_clear)
 
 
@@ -785,7 +878,7 @@ func bring_props(rng_seed := 0, total := BRING_TIME) -> Tween:
 	_spawn_off = 0.0
 	if _stage_tw != null:
 		_stage_tw.kill()
-	_stage_tw = _stagger(_props(), total, false, true)
+	_stage_tw = _come_in(_props(), total)
 	return _stage_tw
 
 
@@ -856,6 +949,12 @@ func _process(d: float) -> void:
 		var w := sin(_t * float(s["speed"]) + float(s["phase"]))
 		sp.position.x = float(s["x"]) * _xs + w * float(s["slide"]) + float(s["off"])
 		sp.rotation = w * float(s["sway"])
+		if s.has("y"):
+			sp.position.y = float(s["y"]) + float(s["yoff"])
+			sp.scale.y = float(s["sc"]) * float(s["pop"])
+			sp.visible = float(s["pop"]) > 0.001
+	if _ropes != null:
+		_ropes.queue_redraw()
 
 
 ## One flat picture drawn onto a perspective quad (grid-subdivided so the texture bends correctly).

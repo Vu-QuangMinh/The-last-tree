@@ -74,11 +74,27 @@ static var _glow_tex: Texture2D
 static var _texs := {}
 
 
+## Performance (2026-11-30): every effect texture is read in the background when the game starts (Main calls this),
+## so the first effect that uses one doesn't freeze the frame reading it from disk.
+static func preload_all() -> void:
+	var dir := DirAccess.open("res://assets/Global/Fx/Kenney")
+	if dir == null:
+		return
+	for f in dir.get_files():
+		var nm := f.trim_suffix(".import").trim_suffix(".remap")
+		if nm.ends_with(".png"):
+			ResourceLoader.load_threaded_request("res://assets/Global/Fx/Kenney/" + nm, "Texture2D")
+
+
 ## A texture from assets/Global/Fx (Kenney's Particle Pack, CC0: white on clear, so any colour tints it), or null.
 static func fx_tex(tex_name: String) -> Texture2D:
 	if not _texs.has(tex_name):
 		var path := "res://assets/Global/Fx/Kenney/%s.png" % tex_name
-		_texs[tex_name] = load(path) if ResourceLoader.exists(path) else null
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_LOADED or st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_texs[tex_name] = ResourceLoader.load_threaded_get(path) as Texture2D  # (read in the background already: preload_all)
+		else:
+			_texs[tex_name] = load(path) if ResourceLoader.exists(path) else null
 	return _texs[tex_name]
 
 

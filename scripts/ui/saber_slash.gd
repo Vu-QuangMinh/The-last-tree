@@ -12,6 +12,7 @@ const SEGMENTS := 26
 const GRAVITY := 780.0
 
 static var _glow: GradientTexture2D  # a soft round glow, made once
+static var _vsh: Shader  # the red vignette's shader, made once
 
 var at := Vector2.ZERO
 var heavy := 1.0  # 0.8 .. 1.5: how big the cuts are
@@ -85,9 +86,10 @@ func _ready() -> void:
 		_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_vmat = ShaderMaterial.new()
-		var sh := Shader.new()
-		sh.code = VIGNETTE
-		_vmat.shader = sh
+		if _vsh == null:  # (one shader for every hit: a new one each time was compiled each time)
+			_vsh = Shader.new()
+			_vsh.code = VIGNETTE
+		_vmat.shader = _vsh
 		_vignette.material = _vmat
 		add_child(_vignette)
 

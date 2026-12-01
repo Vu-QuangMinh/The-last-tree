@@ -5,7 +5,7 @@ func run(t: SceneTree) -> void:
 	var root: Window = t.root
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() > 0 else "user://theme_shot.png"
-	var theme: String = args[1] if args.size() > 1 else "newui2"
+	var theme: String = args[1] if args.size() > 1 else "new_ui"
 	var enemy: String = args[2] if args.size() > 2 else "mob_torch"
 	var save = root.get_node("SaveManager")
 	save.use_test_file("user://theme_shot_save.json")

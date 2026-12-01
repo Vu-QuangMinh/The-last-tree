@@ -10,7 +10,7 @@ func run(t: SceneTree) -> void:
 	var step := float(OS.get_environment("HUD_FRAMES")) if OS.get_environment("HUD_FRAMES") != "" else 0.3
 	var save = root.get_node("SaveManager")
 	save.use_test_file("user://hud2_shot_save.json")
-	save.data.settings["theme"] = OS.get_environment("HUD_THEME") if OS.get_environment("HUD_THEME") != "" else "hud2"
+	save.data.settings["theme"] = OS.get_environment("HUD_THEME") if OS.get_environment("HUD_THEME") != "" else "new_ui"
 	var gd = root.get_node("GameData")
 	var r := RunState.new()
 	r.setup(gd.db, [], [], 0)

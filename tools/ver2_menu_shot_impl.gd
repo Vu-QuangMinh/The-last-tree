@@ -7,7 +7,7 @@ func run(t: SceneTree) -> void:
 	var out: String = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "user://"
 	var save = root.get_node("SaveManager")
 	save.use_test_file("user://ver2_menu_shot_save.json")
-	save.data.settings["theme"] = "newui2"
+	save.data.settings["theme"] = "new_ui"
 	var bg := ColorRect.new()
 	bg.color = Color(0.1, 0.1, 0.12)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

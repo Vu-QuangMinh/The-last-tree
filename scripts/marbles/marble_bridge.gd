@@ -365,8 +365,23 @@ func _place_pending(sp: Dictionary) -> void:
 		var mb: Dictionary = m.pending_place[0]
 		var el := "?" if String(mb.get("sym", "")) == "star" else String(mb.get("c", "A"))
 		var at: int = await placer.call(sp, el) if placer.is_valid() else m.chant.size()
+		var before := {}
+		for ci in _sid.size():
+			before[ci] = int(m.charges.get(ci, 0))
 		m.place_pending(at)
 		_b_sync()
+		# the chant is sung again (the old game's Extension, the user 2026-11-30): the marbles that woke more cards light up
+		# in turn, those cards wake, "Extension!" on each
+		var hits := []
+		for ci in _sid.size():
+			var gained := int(m.charges.get(ci, 0)) - int(before[ci])
+			if gained <= 0:
+				continue
+			var pat := String(loadout[ci].pattern)
+			var starts: Array = Chant.occurrences(pat, chant_string()) if pat != "" else []
+			hits.append({"id": _sid[ci], "starts": starts.slice(maxi(0, starts.size() - gained)), "len": pat.length()})
+		if not hits.is_empty():
+			await anim.call({"type": "extension", "hits": hits})
 		await _b_play(_b_take(), false)
 		await anim.call({"type": "refresh"})  # (the chant with it in its place, and the cards it woke, at once)
 

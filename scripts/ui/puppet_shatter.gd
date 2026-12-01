@@ -173,6 +173,59 @@ static func spawn(host: Node, creature: Creature) -> void:
 	Audio.play("wooden_ball_colide", 0.0, 0.7)
 
 
+## A killing blow (the user 2026-12-01: "a swinging pendulum shot by a bullet"): the puppet breaks on the very frame the blow lands. The
+## pieces blast out the way the blow was travelling (`dir`, on the screen), in a cone, the ones nearest the impact fastest, spinning;
+## the piece its string is tied to (`ties`: the rivets, on the screen) stays on the string and swings out hard on it, a pendulum
+## from the top of the stage, and settles; then everything fades like any broken puppet.
+static func spawn_shot(host: Node, creature: Creature, dir: Vector2, impact: Vector2, ties: Array) -> bool:
+	var tex := creature.puppet_tex()
+	if tex == null or not creature.is_inside_tree():
+		return false
+	var fx := PuppetShatter.new()
+	fx.z_index = 2
+	host.add_child(fx)
+	fx.setup(tex, creature.puppet_art_rect(), creature.global_position.y + creature.size.y)
+	var xf := creature.swing_xf()
+	var ang := xf.get_rotation()
+	dir = dir.normalized() if dir.length() > 0.01 else Vector2.RIGHT
+	var hang_at: Vector2 = ties[0] if not ties.is_empty() else xf * creature.puppet_art_rect().position + Vector2(creature.puppet_art_rect().size.x / 2.0, 0.0)
+	var hang: Dictionary = {}
+	var best := INF
+	for pc in fx._pieces:
+		var n: Node2D = pc.node
+		n.position = xf * n.position
+		n.rotation = ang
+		var dd := n.position.distance_to(hang_at)
+		if dd < best:
+			best = dd
+			hang = pc
+	for pc in fx._pieces:
+		var n: Node2D = pc.node
+		if pc == hang:
+			continue
+		var near := clampf(1.0 - n.position.distance_to(impact) / 320.0, 0.0, 1.0)  # (the bits by the impact go fastest)
+		var aim := dir.rotated(randf_range(-0.6, 0.6))
+		var speed := randf_range(650.0, 1100.0) * (0.75 + 0.6 * near)
+		pc.v = aim * speed + Vector2(0.0, -randf_range(150.0, 420.0))
+		pc.w = signf(dir.x if absf(dir.x) > 0.1 else 1.0) * randf_range(6.0, 16.0) + randf_range(-3.0, 3.0)
+	if not hang.is_empty():
+		var n: Node2D = hang.node
+		var top := Vector2(hang_at.x, RopeRig.TOP_Y)
+		var rope := Line2D.new()
+		rope.width = RopeRig.STRING_W + 0.4
+		rope.default_color = RopeRig.STRING_COLOR
+		rope.antialiased = true
+		rope.points = PackedVector2Array([top, hang_at])
+		fx.add_child(rope)
+		fx.move_child(rope, 0)
+		var arm := hang_at - top
+		hang["hang"] = {"top": top, "len": arm.length(), "a": 0.0, "w": dir.x * 2.2 + signf(dir.x) * 0.6, "rope": rope,
+			"off": n.position - hang_at, "rot": n.rotation}
+		hang.bounces = -2  # (it hangs: no fall, no floor)
+	Audio.play("wooden_ball_colide", 0.0, 0.6)
+	return true
+
+
 ## Break a picture that is drawn on the screen in `art` (a Handyman arm: it is drawn into a picture of its own for this).
 static func spawn_picture(host: Node, tex: Texture2D, art: Rect2, feet_y: float, sound := "wooden_ball_colide") -> void:
 	var fx := PuppetShatter.new()
@@ -302,6 +355,25 @@ func _process(d: float) -> void:
 	for pc in _pieces:
 		var n: Node2D = pc.node
 		if not is_instance_valid(n):
+			continue
+		if pc.has("hang"):  # (the piece still on its string: a pendulum from the top of the stage)
+			var hg: Dictionary = pc.hang
+			var a: float = hg.a
+			var w: float = hg.w
+			w += (-9.0 * sin(a) - 0.9 * w) * d
+			a += w * d
+			hg.a = a
+			hg.w = w
+			var tie: Vector2 = hg.top + Vector2(sin(a), cos(a)) * float(hg.len)
+			n.position = tie + (hg.off as Vector2).rotated(-a)
+			n.rotation = float(hg.rot) - a
+			(hg.rope as Line2D).points = PackedVector2Array([hg.top, tie])
+			pc.age += d
+			if pc.age > 2.2:
+				var fade := maxf(0.0, 1.0 - (pc.age - 2.2) / 0.7)
+				n.modulate.a = fade
+				(hg.rope as Line2D).modulate.a = fade
+			alive = alive or n.modulate.a > 0.0
 			continue
 		if pc.bounces >= 0:  # in the air or bouncing
 			pc.v.y += GRAVITY * d

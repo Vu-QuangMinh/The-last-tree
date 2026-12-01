@@ -43,12 +43,12 @@ func test_version_2_also_resets_unlocks() -> void:
 func test_current_version_round_trips() -> void:
 	var s: Node = load(SCRIPT_PATH).new()
 	s.use_test_file(PATH)
-	s.set_setting("theme", "hud2")
+	s.set_setting("theme", "carnival")
 	s.data.stats.runs = 9
 	s.save_game()
 	var t := _load()
 	assert_eq(int(t.data.stats.runs), 9, "stats survive")
-	assert_eq(str(t.setting("theme", "")), "hud2", "settings survive")
+	assert_eq(str(t.setting("theme", "")), "carnival", "settings survive")
 	s.free()
 	t.free()
 	_cleanup()

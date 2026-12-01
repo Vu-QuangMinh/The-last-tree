@@ -169,11 +169,16 @@ void fragment() {
 """
 
 
+static var _shaders := {}  # code -> Shader: one per kind, shared (a new Shader per room was compiled ~70 times: a 400 ms freeze)
+
+
 static func shader_mat(code: String) -> ShaderMaterial:
-	var sh := Shader.new()
-	sh.code = code
+	if not _shaders.has(code):
+		var sh := Shader.new()
+		sh.code = code
+		_shaders[code] = sh
 	var m := ShaderMaterial.new()
-	m.shader = sh
+	m.shader = _shaders[code]
 	return m
 
 

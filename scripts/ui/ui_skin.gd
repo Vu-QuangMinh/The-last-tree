@@ -10,8 +10,8 @@ extends RefCounted
 ## root, in ROOTS' order) that holds <name>.png or <name>.jpg wins, so a picture can be moved between those folders freely.
 
 const ASSETS := "res://assets/"
-const OPTIONS := ["puppet", "new_ui", "newui2", "hud2", "minhhud"]  # (what the player picks in Settings; "new" is for tools)
-const LABELS := ["Puppet", "New UI", "NewUI Ver2", "Puppet HUD ver 2", "MinhHUD"]
+const OPTIONS := ["new_ui", "carnival"]  # (what the player picks in Settings; "new" is for tools. 2026-11-30: the Puppet HUD, NewUI Ver2, Puppet HUD ver 2 and MinhHUD were deleted)
+const LABELS := ["New UI", "Carnival"]
 ## Puppet Stage theme: pieces that would clash with the stage (the painted stump under an enemy) are hidden.
 const PUPPET_HIDDEN := ["enemy_stand"]
 
@@ -21,18 +21,20 @@ static var _paths := {}  # name -> res:// path ("" = there is none)
 const FOLDERS := ["UI/Panels", "UI/Hp", "UI/SlotMachine", "UI/Machine", "UI/Hint", "UI/Buttons", "UI/Essence", "Icon/Intent", "Icon/Effect", "UI/Icons",
 	"Card", "UI/Numbers", "Card/Treasure", "Map", "UI/Fx", "Stage/Act1/Backdrop", "Stage/Act2/Backdrop", "Stage/Act3/Backdrop",
 	"Map/Rooms/Backgrounds", "Stage/Act1/Fx", "Stage/Act2/Fx", "Stage/Act3/Fx", "UI/Banners", "UI/Characters", "Icon/Artifact", "Icon/Bottle",
-	"Map/Rooms/Campfire", "Map/Rooms/Apothecary", "UI/Misc", "Events", "Fonts/Letters", "Stage/Shared", "UI/MinhHUD", "UI/Hud2", "UI/NewUi", "UI"]
+	"Map/Rooms/Campfire", "Map/Rooms/Apothecary", "UI/Misc", "Events", "Fonts/Letters", "Stage/Shared", "UI/NewUi", "UI"]
 
 ## artifact id -> picture name, where they differ
 const ARTIFACT_ART := {"scholar_quill": "scholars_quill"}
 
 
-## "puppet" or "new_ui" (the Setting; New UI is the Puppet look with the HUD of page 2 of Chant UI for puppet.pdf), or "new" while a tool has switched to it.
+## The fight HUD the player picked in Settings: "new_ui" (the New UI HUD, NewUiLayout) or "carnival" (the carnival console, CarnivalHud,
+## on the same code path); anything else an old save or a tool names (the deleted "puppet", "newui2", "hud2", "minhhud") is "new_ui".
+## "new" while a tool has switched to the New art.
 static func theme_id() -> String:
 	if _tool_new:
 		return "new"
-	var id := str(SaveManager.setting("theme", "puppet"))
-	return id if id == "new_ui" or id == "newui2" or id == "hud2" or id == "minhhud" else "puppet"
+	var id := str(SaveManager.setting("theme", "new_ui"))
+	return id if id in OPTIONS else "new_ui"
 
 
 ## Developer keys (F4 / F5 / F6 / F7 editors) work only when the game runs from the project, never in an exported build.
@@ -68,32 +70,20 @@ static func is_puppet() -> bool:
 	return theme_id() != "new"
 
 
-## New UI and Puppet HUD ver 2: the Puppet look with the HUD laid out as in NewUiLayout (one code path; NewUiLayout.use() picks which of the two layouts its values are).
+## The New UI HUD code path (NewUiLayout): both HUDs that are left use it.
 static func is_new_ui() -> bool:
-	var id := theme_id()
-	return id == "new_ui" or id == "newui2" or id == "hud2" or id == "minhhud"
+	return theme_id() != "new"
 
 
-## Theme NewUI Ver2 (2026-11-10): the New UI HUD (same layout, same code) with the parts redrawn in the artifact cabinet's style: assets/Puppet/UI/NewUiV2/ holds them under the
-## New UI sprites' own names and path_of() looks there first (tools/make_newui_cabinet_art.py + tools/import_newui2_art.py).
-static func is_newui2() -> bool:
-	return theme_id() == "newui2"
-
-
-## Theme MinhHUD (assets/Puppet/UI/MinhHUD/MinhHUD.pdf): the same HUD code path as Puppet HUD ver 2 (NewUiLayout.hud2 is true for it too) with the values of Hud2Layout.apply_minh().
-static func is_minhhud() -> bool:
-	return theme_id() == "minhhud"
-
-
-## Puppet HUD ver 2 (assets/Puppet/UI/Puppet HUD Nov.pdf): the HUD of NewUiLayout with the values of Hud2 (see new_ui_layout.gd).
-static func is_hud2() -> bool:
-	return theme_id() == "hud2"
+## The carnival console (CarnivalHud): the New UI HUD with its own positions and everything drawn in code.
+static func is_carnival() -> bool:
+	return theme_id() == "carnival"
 
 
 static func set_theme(id: String) -> void:
 	_tool_new = id == "new"
 	if not _tool_new:
-		SaveManager.set_setting("theme", id if id == "new_ui" or id == "newui2" or id == "hud2" or id == "minhhud" else "puppet")
+		SaveManager.set_setting("theme", id if id in OPTIONS else "new_ui")
 	_tex.clear()  # the same name now means another picture
 	_paths.clear()
 	UiTheme.reset()  # the shared Theme is rebuilt for the next screen
@@ -109,9 +99,8 @@ static func apply_clear_color() -> void:
 static func path_of(name: String) -> String:
 	if not _paths.has(name):
 		var found := ""
-		var folders: Array = ["UI/NewUiV2"] + FOLDERS if is_newui2() else FOLDERS  # (NewUI Ver2: its own pictures win over the New UI's of the same name)
 		for root in roots():
-			for folder in folders:
+			for folder in FOLDERS:
 				for ext in [".png", ".jpg"]:  # (the room backgrounds are jpg: big, flat-coloured pictures)
 					var p: String = root + folder + "/" + name + ext
 					if ResourceLoader.exists(p):
@@ -129,6 +118,10 @@ static func path_of(name: String) -> String:
 static func tex(name: String) -> Texture2D:
 	if not is_new() or (is_puppet() and name in PUPPET_HIDDEN):
 		return null
+	if is_carnival():  # (the carnival console draws its own pictures in code, under the same names)
+		var own := CarnivalArt.tex(name)
+		if own != null:
+			return own
 	if not _tex.has(name):
 		var p := path_of(name)
 		_tex[name] = load(p) if p != "" else null
@@ -137,17 +130,6 @@ static func tex(name: String) -> Texture2D:
 
 ## A StyleBoxTexture: margins = [left, top, right, bottom] for 9-slice (all 0 = the whole image stretched to fit).
 ## content = [left, top, right, bottom] padding for whatever sits inside.
-## NewUI Ver2: a nine-patch (ScaledBox) of its big pictures (UI/NewUiV2/) of the given names (the pictures of different proportions it chooses from), or null when this theme has none of them.
-static func scaled_box(names: Array, texel_frac: float, content: Array) -> ScaledBox:
-	if not is_newui2():
-		return null
-	var texs: Array = []
-	for n: String in names:
-		if path_of(n).contains("/NewUiV2/") and tex(n) != null:
-			texs.append(tex(n))
-	return ScaledBox.make(texs, texel_frac, content) if not texs.is_empty() else null
-
-
 static func box(name: String, margins := [0, 0, 0, 0], content := [0, 0, 0, 0]) -> StyleBoxTexture:
 	var t := tex(name)
 	if t == null:

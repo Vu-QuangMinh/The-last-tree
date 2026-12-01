@@ -27,7 +27,6 @@ static var DEBUFF_AT := Vector2(324.9, 866.6)  # the debuff circles: eight in a 
 static var DEBUFF_STEP := 44.64
 static var DEBUFF_PX := 41.0
 static var DEBUFF_COLS := 8
-static var DEBUFF_AREA_ROWS := 0  # >0 (NewUI Ver2): the rings fill an area of this many rows from its TOP-left corner; 0: the bottom row stands at DEBUFF_AT and more rows grow up
 static var DEBUFF_ROW := 45.0  # the distance between two rows of debuff circles
 ## The Bag tray: the Essence rest in it from its left end to the tube's mouth.
 static var MOUTH_X := 802.0  # the middle of the tube's mouth, from the Bag strip's left (strip px): the Essence roll out of the tube there
@@ -37,36 +36,23 @@ static var REST_END := 790.0  # the resting Essence end before this x (strip px)
 static var MACHINE_SCALE := 1.44
 static var MACHINE_POS := Vector2(-374.4, 222.0)
 static var LEVER_SHIFT := Vector2(0.0, 1.5)  # in the old machine's px
-const TUBE_AT := Vector2(810.0, -4.0)  # slot_tube_straight.png (2 px per pt) from the strip's corner
-const TUBE_CLAMP_AT := Vector2(899.0, -4.0)  # slot_tube_clamp.png
+static var TUBE_AT := Vector2(810.0, -4.0)  # slot_tube_straight.png (2 px per pt) from the strip's corner
+static var TUBE_CLAMP_AT := Vector2(899.0, -4.0)  # slot_tube_clamp.png
 static var TUBE_ROW_Y := 45.0  # the row the Essence roll along
 
-## Puppet HUD ver 2 (theme "hud2", assets/Puppet/UI/Puppet HUD Nov.pdf): the same HUD code path with other values (Hud2Layout.apply sets them; use(false) puts the New UI ones back).
-static var hud2 := false
-static var minh := false  # theme MinhHUD (hud2 is true too); set by use()
-static var v2 := false  # theme NewUI Ver2 (the New UI HUD laid out by NewUi2Layout, hud2 is false); set by use()
+## The carnival console (theme "carnival", CarnivalHud): the same HUD code path with other values (CarnivalHud.apply sets them; use(false) puts the New UI ones back).
+static var carnival := false
 static var CHANT_AT := Vector2(0.0, -92.0)  # the Chant strip's top-left, from the Bag strip's (PuppetLayout.CHANT_AT)
 static var BTN_CHANT := Rect2(620.8, 17.8, 92.5, 52.5)  # (from the Chant strip's top-left)
 static var BTN_CLEAR := Rect2(722.8, 29.0, 52.8, 30.0)
 static var BTN_PASS := Rect2(784.8, 29.0, 52.8, 30.0)
 static var RING_PX := 52.0  # the Chant rings' size and step (PuppetLayout's)
 static var RING_STEP := 60.1
-static var DROP_AT := Vector2.ZERO  # Puppet HUD ver 2: where an Essence comes into the vertical tube (strip px)
-static var debuff_count := 0  # how many debuff circles are shown right now (Puppet HUD ver 2 squeezes them into its six squares' width)
 
-## Chooses which HUD the values are: Puppet HUD ver 2 (true) or New UI (false). The fight screen calls it when it is built.
-static func use(on: bool, as_minh := false, as_v2 := false) -> void:
+## Chooses which HUD the values are: the carnival console (true) or New UI (false). The fight screen calls it when it is built.
+static func use(on: bool) -> void:
+	carnival = on
 	DEBUFF_ROW = 45.0
-	DEBUFF_AREA_ROWS = 0
-	minh = on and as_minh
-	v2 = as_v2 and not on
-	hud2 = on  # (true for theme MinhHUD too: it is the same code path with the values of Hud2Layout.apply_minh())
-	if on:
-		if as_minh:
-			Hud2Layout.apply_minh()
-		else:
-			Hud2Layout.apply()
-		return
 	BAG_AT = Vector2(701.0, 970.0)
 	MENU_BTN = Rect2(17.0, 917.0, 106.0, 26.0)
 	ACT_TEXT = Rect2(141.0, 918.0, 180.0, 28.0)
@@ -88,6 +74,8 @@ static func use(on: bool, as_minh := false, as_v2 := false) -> void:
 	MACHINE_POS = Vector2(-374.4, 222.0)
 	LEVER_SHIFT = Vector2(0.0, 1.5)
 	TUBE_ROW_Y = 45.0
+	TUBE_AT = Vector2(810.0, -4.0)
+	TUBE_CLAMP_AT = Vector2(899.0, -4.0)
 	SPELL_BOTTOM = 863.1
 	SPELL_CENTER_X = 926.25
 	CHANT_AT = Vector2(0.0, -92.0)
@@ -98,8 +86,8 @@ static func use(on: bool, as_minh := false, as_v2 := false) -> void:
 	RING_STEP = 60.1
 	HP_FILL = Rect2(9.75, 2.96, 310.0, 32.0)
 	HP_CAP = Rect2(3.75, 1.96, 12.0, 33.0)
-	if v2:
-		NewUi2Layout.apply()
+	if on:
+		CarnivalHud.apply()
 
 
 const BLOCKS := [  # [picture, where (, "menu")] in the order they are painted (each one over the one before): the two tabs first (the Menu button and the Act line), then the blocks
@@ -137,33 +125,17 @@ static func bottle_slot(i: int) -> Vector2:
 
 ## The debuff circle k of `rows` rows: its top-left. The first row is the top one and the bottom row always stands at DEBUFF_AT (more rows grow upwards).
 static func debuff_slot(k: int, rows: int) -> Vector2:
-	if hud2:  # (one row over the page's six squares; more than six squeeze together inside the same width)
-		var step := minf(DEBUFF_STEP, (DEBUFF_STEP * (DEBUFF_COLS - 1)) / maxf(1.0, debuff_count - 1.0))
-		return DEBUFF_AT + Vector2(k * step, 0.0)
-	var lift := (DEBUFF_AREA_ROWS - 1) if DEBUFF_AREA_ROWS > 0 else (rows - 1)  # (the first ring is always the top-left one of the area)
+	var lift := rows - 1  # (the first ring is the top-left one)
 	return DEBUFF_AT + Vector2((k % DEBUFF_COLS) * DEBUFF_STEP, (k / DEBUFF_COLS - lift) * DEBUFF_ROW)
 
 
 ## The blocks, the slots, the Bag tray, the HP groove and the debuff circles of the HUD (in screen px: put it at the screen's origin).
 class Back extends Control:
 	var debuffs := 0  # how many debuff icons there are (a ring for each)
-	var info := "":  # NewUI Ver2: the Act / Floor / Turn lines on the paper (a PaperText child of its own)
-		set(v):
-			info = v
-			if _paper != null:
-				_paper.text = v
-	var _paper: NewUi2Layout.PaperText
-	var bottle_slots := 3  # NewUI Ver2: the bottle rack in use (3 or 5 bottles)
 	var menu_state := 0  # the Menu tab: 0 as it is, 1 under the mouse (lighter), 2 pressed (darker)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _ready() -> void:
-		if NewUiLayout.v2:
-			_paper = NewUi2Layout.PaperText.new()
-			_paper.text = info
-			add_child(_paper)
 
 	func _pic(tex_name: String, r: Rect2, mod := Color.WHITE) -> void:
 		var tex := UiSkin.tex(tex_name)
@@ -173,11 +145,8 @@ class Back extends Control:
 			draw_rect(r, NewUiLayout.DARK)
 
 	func _draw() -> void:
-		if NewUiLayout.v2:
-			NewUi2Layout.draw(self)
-			return
-		if NewUiLayout.hud2:
-			Hud2Layout.draw(self)
+		if NewUiLayout.carnival:
+			CarnivalHud.draw_back(self, debuffs, menu_state)
 			return
 		for b in NewUiLayout.BLOCKS:
 			var mod := Color.WHITE
@@ -253,6 +222,7 @@ class Bar extends HpBar:
 		_solid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_solid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_solid.modulate.a = NewUiLayout.SOLID_ALPHA  # (Normal blend)
+		_solid.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # (the carnival stripes repeat)
 		_solid.draw.connect(func() -> void: _draw_liquid(_solid))
 		add_child(_solid)
 		_gloss = Control.new()
@@ -261,7 +231,7 @@ class Bar extends HpBar:
 		_screen(_gloss, NewUiLayout.GLOSS_STRENGTH)
 		_gloss.draw.connect(func() -> void:
 			var tex := UiSkin.tex("nu_hp_gloss")
-			if tex != null and not NewUiLayout.v2:
+			if tex != null:
 				_gloss.draw_texture_rect(tex, NewUiLayout.HP_FILL, false))
 		add_child(_gloss)
 		_cap = Control.new()
@@ -269,16 +239,13 @@ class Bar extends HpBar:
 		_cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_cap.draw.connect(func() -> void:
 			var tex := UiSkin.tex("nu_hp_cap")
-			if tex != null and not NewUiLayout.v2:
+			if tex != null:
 				_cap.draw_texture_rect(tex, NewUiLayout.HP_CAP, false))
 		add_child(_cap)
 		_upper = Control.new()
 		_upper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_upper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_upper.draw.connect(func() -> void:
-			if NewUiLayout.v2:  # (NewUI Ver2: the glass tube of the page is the top layer: the liquid shows through the glass, the brass caps cover its ends)
-				NewUi2Layout.draw_tube(_upper, NewUiLayout.HP_BAR.position)
-				return
 			var tex := UiSkin.tex("nu_hp_upper")
 			if tex != null:
 				_upper.draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false))
@@ -345,8 +312,6 @@ class Bar extends HpBar:
 	## The pill the liquid lies in: flat at the left end, round at the right (HP_FILL, from its own top left).
 	func _pill() -> PackedVector2Array:
 		var f: Rect2 = NewUiLayout.HP_FILL
-		if NewUiLayout.v2:  # (NewUI Ver2: a straight glass tube, flat at both ends)
-			return PackedVector2Array([Vector2(0, 0), Vector2(f.size.x, 0), Vector2(f.size.x, f.size.y), Vector2(0, f.size.y)])
 		var r := f.size.y / 2.0
 		var out := PackedVector2Array([Vector2(0, 0), Vector2(f.size.x - r, 0)])
 		for k in range(1, 12):
@@ -372,6 +337,11 @@ class Bar extends HpBar:
 				cols.append(Color(col.r * shade, col.g * shade, col.b * shade, col.a))
 			if moved.size() >= 3 and not Geometry2D.triangulate_polygon(moved).is_empty():  # (a polygon that crosses itself, e.g. a very short Shield in a wave, is skipped)
 				node.draw_polygon(moved, cols)
+				if NewUiLayout.carnival and node == _solid and shaded:  # (the carnival console: white candy stripes over the liquid)
+					var uvs := PackedVector2Array()
+					for q in moved:
+						uvs.append(q / 32.0)
+					node.draw_polygon(moved, PackedColorArray([Color(1, 1, 1, 0.5)]), uvs, CarnivalArt.stripes())
 
 	## One body of liquid from x0 to x1 (px of the pill): a wavy surface on top, a wavy free end on the side(s) that are not the pill's flat end, flat at the bottom.
 	## `wave_l` / `wave_r`: whether its left / right end is a free end (it ripples), `ph_l` / `ph_r` the phase of that ripple, `vl` / `vr` how fast those ends move.
@@ -460,8 +430,6 @@ class Bar extends HpBar:
 				node.draw_line(c, c + Vector2.from_angle(a) * h * 1.2, Color(1, 1, 1, _crack), 1.5)
 
 	func _draw() -> void:
-		if NewUiLayout.v2:  # (NewUI Ver2: the glass tube is drawn over the liquid, by `_upper`)
-			return
 		var lower := UiSkin.tex("nu_hp_lower")
 		if lower != null:
 			draw_texture_rect(lower, Rect2(Vector2.ZERO, size), false)

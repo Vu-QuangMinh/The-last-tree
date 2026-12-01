@@ -7,7 +7,7 @@ func run(t: SceneTree) -> void:
 	var dir: String = args[0] if args.size() > 0 else "C:/temp"
 	var save = root.get_node("SaveManager")
 	save.use_test_file("user://invoker_cards_shot.json")
-	save.data.settings["theme"] = "newui2"
+	save.data.settings["theme"] = "new_ui"
 	var gd = root.get_node("GameData")
 	var run := RunState.new()
 	run.setup(gd.db, save.unlocked_spells(), save.unlocked_artifacts(), 42)

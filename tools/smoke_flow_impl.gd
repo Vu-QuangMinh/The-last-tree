@@ -47,7 +47,7 @@ func _theme_run(t: SceneTree, theme: String) -> void:
 		fs.fight.won = true
 		fs._finish()
 		await t.create_timer(5.5).timeout
-		_check(m._overlay is ChoiceScreen, "%s: rewards are offered after the win" % theme)
+		_check(m._overlay is ChoiceScreen, "%s: rewards are offered after the win (shown: %s, current: %s)" % [theme, m._overlay, m.current])
 		if m._overlay is ChoiceScreen:
 			m._overlay.chosen.emit(-1)
 		await t.create_timer(2.5).timeout
