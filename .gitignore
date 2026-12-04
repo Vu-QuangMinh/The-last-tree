@@ -43,3 +43,12 @@ assets/**/redo_refs/
 # .m4a cannot be imported by Godot; keep such files outside the repo
 *.m4a
 *.m4a.txt
+
+# ---- 2026-12 overhaul: keep heavy artist source files on disk only, never tracked in git
+assets/Workplace/
+assets/**/*.pdf
+assets/**/*.psd
+assets/**/*.ai
+assets/Puppet/_Source/
+assets/Puppet/Enemies/_Source/
+assets/Puppet/Voice/_Source/

@@ -48,7 +48,8 @@ static func make(p_song: String) -> PianistSong:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE  # (the game's pause menu stops the music, and the clock with it)
 	_player = AudioStreamPlayer.new()
-	_player.stream = load("res://assets/Global/Music/Pianist/%s.wav" % song)
+	var ogg_path := "res://assets/Global/Music/Pianist/%s.ogg" % song
+	_player.stream = load(ogg_path if ResourceLoader.exists(ogg_path) else "res://assets/Global/Music/Pianist/%s.wav" % song)
 	var au := get_node_or_null("/root/Audio")  # (the Audio autoload; absent in a test script)
 	if au != null:
 		_player.bus = au.BUS_MUSIC  # (a sound effect ducks the piece too, like any music)

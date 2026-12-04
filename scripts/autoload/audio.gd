@@ -214,6 +214,9 @@ func _sfx_path(dir: String, p_name: String) -> String:
 	var flat := dir + p_name + ".wav"
 	if ResourceLoader.exists(flat):
 		return flat
+	var flat_ogg := dir + p_name + ".ogg"
+	if ResourceLoader.exists(flat_ogg):
+		return flat_ogg
 	if not _sfx_index.has(dir):
 		var found := {}
 		_scan_sfx(dir, found)
@@ -228,8 +231,11 @@ func _scan_sfx(dir: String, found: Dictionary) -> void:
 		var path := dir + sub + "/"
 		for f in DirAccess.get_files_at(path):
 			var file := f.trim_suffix(".import").trim_suffix(".remap")  # (an exported game lists the imported files like that)
-			if file.ends_with(".wav") and not found.has(file.trim_suffix(".wav")):
-				found[file.trim_suffix(".wav")] = path + file
+			for ext in [".wav", ".ogg"]:
+				if file.ends_with(ext):
+					var stem := file.trim_suffix(ext)
+					if not found.has(stem):
+						found[stem] = path + file
 		_scan_sfx(path, found)
 
 

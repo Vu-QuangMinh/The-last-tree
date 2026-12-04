@@ -149,7 +149,10 @@ static func _bubble_parts() -> Dictionary:
 			return {}
 		parts[k] = t
 	if _body_h < 0.0:
-		_body_h = parts["cap_l"].get_image().get_used_rect().size.y
+		var cap_im: Image = parts["cap_l"].get_image()
+		if cap_im.is_compressed():
+			cap_im.decompress()
+		_body_h = cap_im.get_used_rect().size.y
 	return parts
 
 

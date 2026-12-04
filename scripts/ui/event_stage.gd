@@ -1902,7 +1902,10 @@ static func _stage_tex(img: String) -> Texture2D:
 	var full: Texture2D = load(path)
 	var at := AtlasTexture.new()
 	at.atlas = full
-	at.region = Rect2(full.get_image().get_used_rect())
+	var im := full.get_image()
+	if im.is_compressed():
+		im.decompress()
+	at.region = Rect2(im.get_used_rect())
 	return at
 
 

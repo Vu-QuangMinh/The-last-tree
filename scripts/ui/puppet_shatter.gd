@@ -61,8 +61,15 @@ static func painted_box(creature: Creature) -> Rect2:
 	var art := creature.puppet_art_rect()
 	if tex == null:
 		return art
-	var used := tex.get_image().get_used_rect()
-	var k := art.size.x / float(tex.get_width())
+	var key := tex.resource_path
+	if key != "" and Creature._bounds_cache.has(key):
+		var f: Rect2 = Creature._bounds_cache[key]
+		return Rect2(art.position + f.position * art.size, f.size * art.size)
+	var im := tex.get_image()
+	if im.is_compressed():
+		im.decompress()
+	var used := im.get_used_rect()
+	var k := art.size.x / float(im.get_width())
 	return Rect2(art.position + Vector2(used.position) * k, Vector2(used.size) * k)
 
 
