@@ -154,11 +154,7 @@ var _cam_e := 0.0  # 0 = overview, 1 = zoomed
 var _cam_tw: Tween
 var _stage_rest := {}
 var _mult := {"card": 1.0, "bottle": 1.0, "wax": 1.0, "soup": 1.0, "artifact": 1.0}  # the sizes set with F6 on the zoomed cart (1 = the default)
-var _c_editing := false
-var _c_sel := ""
-var _c_undo: Array = []
-var _c_label: Label
-var _c_pending := false
+var _cart_editor := ShopCartEditor.new(self)
 var test_mouse := Vector2.INF  # (tests only: where the mouse is, when the real one cannot be moved)
 var _leave_btn: Button
 var _pill: Control
@@ -1019,7 +1015,7 @@ func _ready_stage() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE  # (the stage's own buttons stay clickable around the goods)
 	_true_cart = _art(TRUE_CART) != null
 	if _true_cart:
-		_load_cart_layout()
+		_cart_editor.load_layout()
 	if _true_cart:
 		SpellCard.hover_off = true  # (the cards on the cart never magnify)
 	var fs := get_parent() as FightScreen
@@ -1646,7 +1642,7 @@ func _process(delta: float) -> void:
 		_cart_tick(mp)
 		_items_tick(mp, now)
 		_cards_tick(mp, now)
-		_cart_edit_tick()
+		_cart_editor.tick()
 		_cart_info_update(delta)
 	else:
 		_goods_tick(mp)
@@ -1775,10 +1771,10 @@ static func _under(c: Control, p: Vector2) -> bool:
 ## A click on a good keeps it big for HOLD_SECS: a hanging one stays grown, a standing card keeps its magnified copy.
 func _input(ev: InputEvent) -> void:
 	if edit_allowed and _true_cart and ev.is_action_pressed("dev_layout_edit"):
-		_cart_edit_toggle()
+		_cart_editor.toggle()
 		get_viewport().set_input_as_handled()
 		return
-	if _c_editing and _cart_edit_input(ev):
+	if _cart_editor.editing and _cart_editor.handle_input(ev):
 		get_viewport().set_input_as_handled()
 		return
 	if _true_cart and _zoomed and ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
@@ -2191,129 +2187,6 @@ func _cards_tick(mp: Vector2, now: int) -> void:
 
 
 # ---- F6 on the zoomed cart (Test mode): resize the goods by kind
-func _load_cart_layout() -> void:
-	if not FileAccess.file_exists(CART_LAYOUT_PATH):
-		return
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(CART_LAYOUT_PATH))
-	if d is Dictionary and d.get("mult") is Dictionary:
-		for k: String in _mult:
-			if d["mult"].has(k):
-				_mult[k] = clampf(float(d["mult"][k]), 0.3, 3.0)
-
-
-func _save_cart_layout() -> void:
-	var f := FileAccess.open(CART_LAYOUT_PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify({"mult": _mult}, "\t"))
-		f.close()
-
-
-func _cat(kind: String) -> String:
-	return {"spell": "card", "bottle": "bottle", "upgrade": "wax", "heal": "soup", "artifact": "artifact"}.get(kind, "")
-
-
-func _cart_edit_toggle() -> void:
-	if not _c_editing and not _zoomed:
-		return
-	_c_editing = not _c_editing
-	if _c_editing:
-		_c_sel = ""
-		_c_undo.clear()
-		if _c_label == null:
-			_c_label = UiTheme.label("", 22, Color(1.0, 0.93, 0.6))
-			_c_label.add_theme_constant_override("outline_size", 6)
-			_c_label.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.02))
-			_c_label.position = Vector2(330.0, 12.0)
-			_c_label.z_as_relative = false
-			_c_label.z_index = 300
-			_c_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			add_child(_c_label)
-		_c_label.visible = true
-	else:
-		_save_cart_layout()
-		if _c_label != null:
-			_c_label.visible = false
-		Events.toast.emit("Cart sizes saved", UiTheme.ACCENT)
-	_c_text()
-
-
-func _c_text() -> void:
-	if _c_label == null:
-		return
-	var sel := "click an item to choose its kind" if _c_sel == "" else "%s x%.2f  (wheel / + - : size, Shift: fine, Ctrl+Z: undo)" % [_c_sel, float(_mult[_c_sel])]
-	_c_label.text = "F6 EDIT  -  " + sel + "  -  F6 again: save"
-
-
-## Returns true when the event was used by the editor.
-func _cart_edit_input(ev: InputEvent) -> bool:
-	if ev is InputEventMouseButton and ev.pressed:
-		var mp: Vector2 = ev.position
-		if ev.button_index == MOUSE_BUTTON_LEFT:
-			for b in _boxes:
-				if not is_instance_valid(b) or not b.visible:
-					continue
-				var tag: Control = b.get_meta("btn", null)
-				var hit: bool = tag != null and is_instance_valid(tag) and _under(tag, mp)
-				for k in _item_parts(b):
-					if _under(k, mp):
-						hit = true
-				if hit:
-					_c_sel = _cat(String(b.get_meta("kind", "")))
-					_c_text()
-					return true
-			return false  # (the Back button etc. still work)
-		if ev.button_index == MOUSE_BUTTON_WHEEL_UP or ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			if _c_sel != "":
-				_c_resize((0.01 if ev.shift_pressed else 0.05) * (1.0 if ev.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0))
-			return true
-		return false
-	if ev is InputEventKey and ev.pressed:
-		var step := 0.01 if ev.shift_pressed else 0.05
-		if ev.keycode == KEY_EQUAL or ev.keycode == KEY_KP_ADD:
-			if _c_sel != "":
-				_c_resize(step)
-			return true
-		if ev.keycode == KEY_MINUS or ev.keycode == KEY_KP_SUBTRACT:
-			if _c_sel != "":
-				_c_resize(-step)
-			return true
-		if ev.keycode == KEY_Z and ev.ctrl_pressed:
-			if not _c_undo.is_empty():
-				_mult = _c_undo.pop_back()
-				_c_apply()
-				_c_text()
-			return true
-	return false
-
-
-func _c_resize(d: float) -> void:
-	_c_undo.append(_mult.duplicate())
-	_mult[_c_sel] = clampf(float(_mult[_c_sel]) + d, 0.3, 3.0)
-	_c_apply()
-	_c_text()
-
-
-## The new sizes: cards scale at once, the other goods are made again (their pictures are sized when they are built) and laid out evenly again.
-func _c_apply() -> void:
-	for b in _boxes:
-		if is_instance_valid(b) and String(b.get_meta("kind", "")) == "spell":
-			b.scale = Vector2.ONE * float(_mult["card"])
-	if not _c_pending:
-		_c_pending = true
-		(func():
-			_c_pending = false
-			_refresh()).call_deferred()
-
-
-func _cart_edit_tick() -> void:
-	for b in _boxes:
-		if not is_instance_valid(b):
-			continue
-		var lit: bool = _c_editing and _c_sel != "" and _cat(String(b.get_meta("kind", ""))) == _c_sel
-		for k in _item_parts(b):
-			k.modulate = Color(1.35, 1.3, 1.0) if lit else Color.WHITE
-
-
 ## Is a pick / choice screen open over the shop (a ticket's, a bag's)? Then a click is for it, not for the goods.
 func _covered() -> bool:
 	for cls in ["PickOverlay", "ChoiceScreen"]:
@@ -2469,7 +2342,7 @@ func _cart_layout(old: Array) -> void:
 func _cart_info_update(delta: float) -> void:
 	if _info_layer == null or _cart_items == null:
 		return
-	var want := _zoomed and not _hover_info.is_empty() and not _c_editing
+	var want := _zoomed and not _hover_info.is_empty() and not _cart_editor.editing
 	if want and String(_hover_info["key"]) != _info_key:
 		_info_key = String(_hover_info["key"])
 		for c in _info_layer.get_children():

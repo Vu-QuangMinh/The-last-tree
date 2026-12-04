@@ -83,7 +83,7 @@ var first_run := false  # the player's very first run (and the Anxious Armadillo
 var fight_rooms: Array = []  # "act:row:col" of every normal fight room entered (to count Act 2's fights)
 var fused := {}  # id -> spell dict, for spells forged at campfires ("fused_1", ...)
 var inverted: Array = []  # spell ids inverted for the run: a spell plays as an anti-spell, and back
-var _fuse_count := 0
+var fuse_count := 0
 var over := false
 var won := false
 ## Tickets (2026-11-27): carnival tickets took the bottles' place. See Tickets.
@@ -759,305 +759,67 @@ func rest() -> float:
 	return player.heal(player.max_hp * REST_HEAL)
 
 
-# ------------------------------------------------------------------ fusing (campfires)
-
-## A spell can be fused if it isn't a Power, an anti-spell (they can't be fused: they don't show up at the
-## campfire) or fused already.
-func can_fuse(id: String) -> bool:
-	var s := spell(id)
-	return not s.is_empty() and not s.get("power", false) and not s.get("fused", false) and not s.get("anti", false) and not s.get("no_fuse", false)
-
-
-## Two spells can be fused together if both are anti-spells or neither is.
-func can_fuse_pair(id_a: String, id_b: String) -> bool:
-	return can_fuse(id_a) and can_fuse(id_b) and id_a != id_b and spell(id_a).get("anti", false) == spell(id_b).get("anti", false)
-
-
-func fusable() -> Array:
-	return spellbook.filter(func(id): return can_fuse(id))
-
-
-static var _fusion_names := {}
-
-
-## The fused spell's name: made up in advance for every pair of spells (data/fusion_names.json), and the same
-## whichever order they are fused in.
-static func fusion_name(id_a: String, id_b: String, name_a := "", name_b := "") -> String:
-	if _fusion_names.is_empty():
-		var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/fusion_names.json"))
-		_fusion_names = data if data is Dictionary else {"_": ""}
-	var ids := [id_a, id_b]
-	ids.sort()
-	return _fusion_names.get("|".join(ids), "%s %s" % [name_a, name_b])
-
-
-## Forge the fused spell from two spells (not yet committed): the first spell's pattern comes first and the
-## second's follows it. (drop: an Essence taken out of it, by its index among the Essence still needed; -1 = none.
-## Fusing at a campfire takes none out: a drop of purple wax seals one Essence of the new spell instead, see the
-## FuseScreen.) Wax seals stay where they were: the sealed Essence are still shown
-## (and still not needed). It does everything both did.
-func fuse_preview(id_a: String, id_b: String, drop := -1) -> Dictionary:
-	var a := spell(id_a)
-	var b := spell(id_b)
-	var order := ["common", "rare", "legendary"]
-	var rarity: String = order[maxi(order.find(a.rarity), order.find(b.rarity))]
-	var effects: Array = a.effects.duplicate(true) + b.effects.duplicate(true)
-	if not (a.get("anti", false) and b.get("anti", false)):
-		var key := [id_a, id_b]
-		key.sort()
-		effects = FuseRules.merge(effects, "|".join(key))  # (an override for this pair, if one was hand-made)
-	var s := {
-		"id": "fused_%d" % (_fuse_count + 1), "name": default_fusion_name(id_a, id_b) if a.get("marble", false) else fusion_name(id_a, id_b, a.name, b.name),
-		"pattern": "", "effects": effects, "rarity": rarity,
-		"flavor": "Forged at a campfire from %s and %s." % [a.name, b.name],
-		"fused": true, "fused_from": [a.name, b.name], "fused_ids": [id_a, id_b],
-	}
-	var cd := maxi(int(a.get("cooldown", 0)), int(b.get("cooldown", 0)))
-	if cd > 0:
-		s.cooldown = cd  # (both have one: the stricter, Cooldown 1 + Cooldown 2 = Cooldown 2; Durability keeps the lower)
-	if a.get("anti", false) and b.get("anti", false):
-		# the mirror of a spell fusion: a spell needs one pattern AND then the other; a fused anti-spell keeps both
-		# patterns, one row each, and EITHER one in your chant breaks it. It does both effects. (Nothing to shoot.)
-		s.anti = true
-		s.patterns = [String(a.pattern), String(b.pattern)]
-		s.pattern = a.pattern + b.pattern
-	else:
-		var full_a: String = a.get("full_pattern", a.pattern)
-		var full: String = full_a + String(b.get("full_pattern", b.pattern))
-		var sl: Array = a.get("seals", []).duplicate()
-		for i in b.get("seals", []):
-			sl.append(i + full_a.length())
-		if drop >= 0:
-			# the drop-th Essence that isn't sealed: take it out, and the seals after it move one to the left
-			var live := -1
-			for i in full.length():
-				if i in sl:
-					continue
-				live += 1
-				if live == drop:
-					full = full.substr(0, i) + full.substr(i + 1)
-					sl = sl.map(func(k): return k - 1 if k > i else k)
-					break
-		var p := ""
-		for i in full.length():
-			if not (i in sl):
-				p += full[i]
-		s.pattern = p
-		if not sl.is_empty():
-			s.full_pattern = full
-			s.seals = sl
-	# Durability: a fused spell keeps the lowest Durability of the two (a spell without Durability doesn't count)
-	var durs: Array[int] = []
-	for x in [a, b]:
-		var d := int(x.get("durability", 1 if x.get("fleeting", false) else 0))
-		if d > 0:
-			durs.append(d)
-	if not durs.is_empty():
-		s.durability = durs.min()
-	s.size = s.pattern.length()
-	s.rarity_name = SpellDB.RARITY_NAMES[rarity]
-	s.power = false
-	s.starter = false
-	s.upgraded = false
-	s.kind = SpellDB.kind_of(effects)
-	s.targeted = SpellDB._needs_target(effects)
-	if a.get("marble", false) or b.get("marble", false):  # (the new cards: it does what both say, in that order)
-		s.marble = true
-		s.desc = "%s %s" % [String(a.get("desc", "")), String(b.get("desc", ""))]
-		s.kind = String(a.get("kind", "utility")) if a.get("kind", "") != "utility" else String(b.get("kind", "utility"))
-		s.targeted = bool(a.get("targeted", false)) or bool(b.get("targeted", false))
-	return s
-
-
-static var _fusion_default_names: Array = []
-static var _fusion_default_loaded := false
-
-
-## The name a fused card is given until the player writes their own: one of the user's vague names
-## (fusion_default_names in data/HP_spell_new.json), the same for the same pair.
-static func default_fusion_name(id_a: String, id_b: String) -> String:
-	if not _fusion_default_loaded:
-		_fusion_default_loaded = true
-		var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/HP_spell_new.json"))
-		_fusion_default_names = data.get("fusion_default_names", []) if data is Dictionary else []
-	if _fusion_default_names.is_empty():
-		return "Elemental Fury"
-	var ids := [id_a, id_b]
-	ids.sort()
-	return String(_fusion_default_names[absi(hash("|".join(ids))) % _fusion_default_names.size()])
-
-
-## The three Trinity Fragments became Trinity in a fight: it takes their place for the rest of the run (in the active
-## row where the first of them was, if any was there).
-func form_trinity() -> void:
-	var at := -1
-	for id in Fight.TRINITY_PARTS:
-		var i := loadout.find(id)
-		if i >= 0 and (at < 0 or i < at):
-			at = i
-		spellbook.erase(id)
-		loadout.erase(id)
-		upgraded.erase(id)
-		seals.erase(id)
-		burdens.erase(id)
-	if not ("trinity" in spellbook):
-		spellbook.append("trinity")
-	if at >= 0 and not ("trinity" in loadout):
-		loadout.insert(mini(at, loadout.size()), "trinity")
-
-
-## Use up the two spells and add the fused one (into the active row if either of them was there).
-func fuse_commit(new_spell: Dictionary, id_a: String, id_b: String) -> void:
-	_fuse_count += 1
-	var was_active := id_a in loadout or id_b in loadout
-	for id in [id_a, id_b]:
-		spellbook.erase(id)
-		loadout.erase(id)
-		upgraded.erase(id)
-		seals.erase(id)
-		burdens.erase(id)  # (a burdened spell's extra Essence is part of the fused pattern now)
-	# kept like any spell: its whole pattern, with the seals on top (see spell())
-	var stored := new_spell.duplicate(true)
-	if stored.has("full_pattern"):
-		stored.pattern = stored.full_pattern
-		stored.size = stored.pattern.length()
-		seals[stored.id] = stored.seals.duplicate()
-		stored.erase("full_pattern")
-		stored.erase("seals")
-	fused[new_spell.id] = stored
-	spellbook.append(new_spell.id)
-	if was_active and loadout.size() < active_slots():
-		loadout.append(new_spell.id)
-
-
-## Upgrading (the merchant's study session and some events): a wax seal covers one Essence of a spell's
-## pattern (index into its full pattern), which then isn't needed any more. A spell sealed down to nothing
-## wakes on every chant.
-func seal_spell(id: String, idx: int) -> void:
-	if not (id in spellbook):
-		return
-	var full: String = spell(id).get("full_pattern", spell(id).pattern)
-	var sl: Array = seals.get(id, [])
-	if idx < 0 or idx >= full.length() or idx in sl or String(spell(id).pattern).length() <= MIN_WAX_COST:
-		return
-	sl.append(idx)
-	sl.sort()
-	seals[id] = sl
-
-
-## A spell that costs this many marbles or fewer can never take wax (the user, 2026-11-28): no wax of any kind
-## (Wax Ticket, the Wax Witch, the merchant, fusing, events) brings a spell below 1 marble... nor touches a 1-marble one.
+# ------------------------------------------------------------------ fusing (campfires) -> RunFusions
 const MIN_WAX_COST := 1
 
 
-## Spells that can still take a wax seal: they cost more than MIN_WAX_COST marbles.
+func can_fuse(id: String) -> bool:
+	return RunFusions.can_fuse(self, id)
+
+
+func can_fuse_pair(id_a: String, id_b: String) -> bool:
+	return RunFusions.can_fuse_pair(self, id_a, id_b)
+
+
+func fusable() -> Array:
+	return RunFusions.fusable(self)
+
+
+static func fusion_name(id_a: String, id_b: String, name_a := "", name_b := "") -> String:
+	return RunFusions.fusion_name(id_a, id_b, name_a, name_b)
+
+
+func fuse_preview(id_a: String, id_b: String, drop := -1) -> Dictionary:
+	return RunFusions.fuse_preview(self, id_a, id_b, drop)
+
+
+static func default_fusion_name(id_a: String, id_b: String) -> String:
+	return RunFusions.default_fusion_name(id_a, id_b)
+
+
+func form_trinity() -> void:
+	RunFusions.form_trinity(self)
+
+
+func fuse_commit(new_spell: Dictionary, id_a: String, id_b: String) -> void:
+	RunFusions.fuse_commit(self, new_spell, id_a, id_b)
+
+
+func seal_spell(id: String, idx: int) -> void:
+	RunFusions.seal_spell(self, id, idx)
+
+
 func upgradable() -> Array:
-	return spellbook.filter(func(id): return String(spell(id).pattern).length() > MIN_WAX_COST and not spell(id).has("patterns"))
+	return RunFusions.upgradable(self)
 
 
-## Indices (into the full pattern) of a spell that can still be sealed (none once it costs MIN_WAX_COST or less).
 func sealable(id: String) -> Array:
-	var s := spell(id)
-	if String(s.pattern).length() <= MIN_WAX_COST:
-		return []
-	var full: String = s.get("full_pattern", s.pattern)
-	var out := []
-	for i in full.length():
-		if not (i in s.get("seals", [])):
-			out.append(i)
-	return out
+	return RunFusions.sealable(self, id)
 
 
-# ------------------------------------------------------------------ ? rooms and events
-
-## Reveal a "?" room: sometimes a fight, treasure or a merchant, usually an event you haven't seen this run.
-func resolve_unknown() -> String:
-	var n := current_node()
-	if n.get("forced", false) and String(n.get("event", "")) != "":
-		n["as"] = "event"  # (the camp before the boss: always its event)
-		seen_events.append(String(n.event))
-		return "event"
-	var r := rng.randf()
-	var kind := "event"
-	for k in UNKNOWN_ODDS:
-		if r < UNKNOWN_ODDS[k]:
-			kind = k
-			break
-		r -= UNKNOWN_ODDS[k]
-	if kind == "event" and not due_events.is_empty():
-		# a promise kept (the Flying Turtle, the Rolling Bear): when its count runs out, this event is it, in any act
-		var now := ""
-		for id in due_events.keys():
-			due_events[id] = int(due_events[id]) - 1
-			if int(due_events[id]) <= 0 and now == "":
-				now = id
-		if now != "":
-			due_events.erase(now)
-			for id in due_events:
-				due_events[id] = maxi(1, int(due_events[id]))  # (two due at once: the other waits for the next one)
-			n["as"] = "event"
-			n["event"] = now
-			return "event"
-	var can_meet := MapEvents.ALL.filter(func(e): return act in e.get("acts", [1, 2, 3]) and not e.get("hidden", false) and not (String(e.get("unless_artifact", "")) in artifacts))
-	if kind == "event" and matador_met == 0 and act >= 2:
-		# the Crowned Matador comes at least once a run: not met by Act 2, he is the next event
-		matador_met += 1
-		n["as"] = "event"
-		n["event"] = "crowned_matador"
-		return "event"
-	if kind == "event" and can_meet.is_empty():
-		kind = "fight"  # (no events in this act yet: the room is a fight)
-	n["as"] = kind
-	if kind == "event":
-		var pool := can_meet.filter(func(e): return not (e.id in seen_events) or e.get("repeatable", false))  # (the Crowned Matador comes again)
-		if pool.is_empty():
-			pool = can_meet
-		var total := 0.0
-		for e in pool:
-			total += float(e.get("weight", 1.0))
-		var r2 := rng.randf() * total
-		var ev: Dictionary = pool[-1]
-		for e in pool:
-			r2 -= float(e.get("weight", 1.0))
-			if r2 < 0.0:
-				ev = e
-				break
-		seen_events.append(ev.id)
-		if ev.id == "crowned_matador":
-			matador_met += 1
-		n["event"] = ev.id
-	return kind
-
-
-## Can you take this event option (enough Amber / HP)?
-func can_choose(opt: Dictionary) -> bool:
-	if opt.has("outcomes") or opt.has("next") or opt.has("minigame") or opt.has("by_water") or opt.has("by_kind") or opt.has("recycle") or opt.has("fuse"):
-		# (the rewritten events: only a Leaves price, or having a bottle to throw, can grey an option out)
-		if opt.has("recycle"):
-			return not recyclable(String(opt.recycle)).is_empty()
-		if opt.has("fuse"):
-			return fusable().size() >= 2  # (two spells that can be fused)
-		if waxable_spots() < int(opt.get("wax", 0)):
-			return false  # (the Wax Witch: no Essence left to seal)
-		if giftable_artifacts().size() < int(opt.get("pick_artifact", 0)):
-			return false  # (the Mystery Shed wants two toys)
-		return amber >= int(opt.get("amber", 0)) and (not opt.get("pick_bottle", false) or not player.bottles.is_empty()) \
-			and (not opt.get("pick_spell", false) or spellbook.size() > 1 or opt.get("keep_spell", false))  # (you always keep at least one spell)
-	if opt.get("do", "") == "note_swap" and (storable_spells().is_empty() or db.get_spell(note_spell_id()).is_empty()):
-		return false
-	if spellbook.size() <= opt.get("lose_spells", 0):
-		return false  # (you always keep at least one spell)
-	return amber >= opt.get("amber", 0) and player.hp > opt.get("hp", 0) and player.max_hp > opt.get("max_hp", 0) + 5
-
-
-## A Note to Yourself: the spell waiting in the note (from the save; Aole's Blessing the first time).
+# ------------------------------------------------------------------ ? rooms and events -> RunEvents
 var note_store: Object = null  # (where the note is kept: the SaveManager; a test sets its own)
-
-
 static var default_store: Object = null  # (main.gd sets it to the SaveManager at start)
 
 
-## Has the game ever been beaten (a run won)? (Kept in the save: SaveManager's stats.)
+func resolve_unknown() -> String:
+	return RunEvents.resolve_unknown(self)
+
+
+func can_choose(opt: Dictionary) -> bool:
+	return RunEvents.can_choose(self, opt)
+
+
 func _game_won() -> bool:
 	var sm := _notes()
 	if sm == null or not ("data" in sm):
@@ -1075,14 +837,10 @@ func note_spell_id() -> String:
 	return _resolve_spell_id(raw)
 
 
-## Spells you can leave in the note: your own, not fused ones (a fused spell only lives in this run). It's stored plain:
-## its seals, curses and inversion stay behind.
 func storable_spells() -> Array:
 	return spellbook.filter(func(id): return not fused.has(id))
 
 
-## Take the note's spell into your spellbook and leave `leave` in the note (it goes from your spellbook). Returns the
-## id taken.
 func note_swap(leave: String) -> String:
 	var take := note_spell_id()
 	learn_spell(take)
@@ -1098,7 +856,6 @@ func note_swap(leave: String) -> String:
 	return take
 
 
-## An artifact found in an event that unlocks it ("unlock_by"): unlocked for good, so it can turn up anywhere later.
 func _unlock_found(id: String) -> void:
 	if Artifacts.get_def(id).get("unlock_by", "") == "":
 		return
@@ -1107,432 +864,60 @@ func _unlock_found(id: String) -> void:
 		sm.call("unlock_artifact", id)
 
 
-## The Recycler: what you could give him of a kind ("spell" / "artifact" / "bottle"): only things he has 3 of the same
-## kind and rarity to offer back for. (Not fused spells, curses or the Seed of Life.)
 func recyclable(kind: String) -> Array:
-	var have: Array
-	match kind:
-		"spell":
-			have = spellbook.filter(func(id): return not fused.has(id))
-		"artifact":
-			have = artifacts.filter(func(id): return not Artifacts.is_curse(id) and not (id in ["seed_of_life", "broken_seed_of_life"]))
-		_:
-			have = player.bottles.duplicate()
-	var out := []
-	for id in have:
-		if not (id in out) and recycle_offer(kind, id, true).size() >= 3:
-			out.append(id)
-	return out
+	return RunEvents.recyclable(self, kind)
 
 
-## A bottle's "rarity", by its price: 0 cheap (under 30 Leaves), 1 middling (under 45), 2 dear.
 static func bottle_band(id: String) -> int:
-	var price := int(Bottles.get_def(id).get("price", 0))
-	return 0 if price < 30 else (1 if price < 45 else 2)
+	return RunEvents.bottle_band(id)
 
 
-## Three things of the same kind and rarity as `id` (that you don't have), for the Recycler to offer. `all`: every
-## candidate (to know if there are enough), not just 3 picked at random.
 func recycle_offer(kind: String, id: String, all := false) -> Array:
-	var pool: Array
-	match kind:
-		"spell":
-			var rarity: String = spell(id).get("rarity", "common")
-			pool = unlocked_spells.filter(func(x): return not (x in spellbook) and not db.get_spell(x).get("starter", false) \
-				and not db.get_spell(x).get("hidden", false) and db.get_spell(x).get("rarity", "") == rarity)
-		"artifact":
-			var a := Artifacts.get_def(id)
-			pool = Artifacts.ALL.filter(func(x): return x.pool == a.pool and x.tier == a.tier and x.id != id and (x.id in unlocked_artifacts or x.starter) \
-				and (not (x.id in artifacts) or x.get("stack", false))).map(func(x): return x.id)
-		_:
-			var band := bottle_band(id)
-			pool = Bottles.ALL.filter(func(b): return not b.get("no_offer", false) and b.id != id and bottle_band(b.id) == band).map(func(b): return b.id)
-	if all:
-		return pool
-	var out := []
-	pool = pool.duplicate()
-	while out.size() < 3 and not pool.is_empty():
-		out.append(pool.pop_at(rng.randi() % pool.size()))
-	return out
+	return RunEvents.recycle_offer(self, kind, id, all)
 
 
-## The Recycler: `give` goes onto his cart, `take` is yours.
 func recycle(kind: String, give: String, take: String) -> void:
-	match kind:
-		"spell":
-			spellbook.erase(give)
-			loadout.erase(give)
-			seals.erase(give)
-			burdens.erase(give)
-			inverted.erase(give)
-			learn_spell(take)
-		"artifact":
-			remove_artifact(give)
-			gain_artifact(take)
-		_:
-			var at := player.bottles.find(give)
-			if at >= 0:
-				player.bottles[at] = take  # (into the same slot)
+	RunEvents.recycle(self, kind, give, take)
 
 
-## Spells that can still take a wax seal, and how many seals there is room for in all.
 func waxable_spells() -> Array:
-	return upgradable().filter(func(id): return not sealable(id).is_empty())
+	return RunEvents.waxable_spells(self)
 
 
 func waxable_spots() -> int:
-	var n := 0
-	for id in waxable_spells():
-		n += maxi(0, String(spell(id).pattern).length() - MIN_WAX_COST)  # (it can be sealed down to 1 marble, no further)
-	return n
+	return RunEvents.waxable_spots(self)
 
 
-## Artifacts you can give away as a toy (the Mystery Shed): not curses, not the Seed of Life.
 func giftable_artifacts() -> Array:
-	return artifacts.filter(func(id): return not Artifacts.is_curse(id) and not (id in ["seed_of_life", "broken_seed_of_life"]))
+	return RunEvents.giftable_artifacts(self)
 
 
-## A rewritten event's option: pay its Leaves (and give away the bottle at `bottle_at`, if it asks for one), roll
-## one of its outcomes and do it. Returns {text (what the player reads), fight: {kind, ids?} (a fight starts),
-## artifact: id (gained, to show), overflow: [bottle ids that didn't fit in your slots]}.
 func event_outcome(opt: Dictionary, bottle_at := -1, spell_id := "") -> Dictionary:
-	var waived := _discount_event(opt)
-	amber -= int(opt.get("amber", 0)) / (2 if waived != "" else 1)
-	if opt.get("pick_bottle", false) and bottle_at >= 0 and bottle_at < player.bottles.size():
-		player.bottles.remove_at(bottle_at)
-	var outs: Array = opt.get("outcomes", [])
-	var out: Dictionary = outs[-1] if not outs.is_empty() else {}
-	if opt.has("by_kind"):
-		# the Overgrown Vine: the outcome follows the category of the spell you cast (you keep it)
-		out = opt.by_kind.get(String(spell(spell_id).get("kind", "utility")), opt.by_kind.utility)
-	elif opt.has("by_water"):
-		# Climate Change: the outcome follows how many Water the spell you give has (its whole pattern, seals too)
-		var sp := spell(spell_id)
-		var waters := String(sp.get("full_pattern", sp.get("pattern", ""))).count("W")
-		out = opt.by_water[mini(waters, opt.by_water.size() - 1)]
-	else:
-		var r := rng.randf()
-		for o in outs:
-			r -= float(o.get("chance", 1.0))
-			if r < 0.0:
-				out = o
-				break
-	var res := {"text": String(out.text), "overflow": [], "ok": String(out.get("ok", "")), "curse_card": out.get("curse_card", false)}  # ("ok": the words of the button after it)
-	if waived != "":
-		res.text = waived + "\n\n" + String(res.text)
-		res.curse_card = false
-	if out.has("then"):
-		res.then = out.then  # (a page of choices comes next, under these words)
-	for d in out.get("do", []):
-		if waived != "" and String(d.op) in PRICE_OPS:
-			continue  # (the Ticket of Discount: a price paid in something other than coins is waived)
-		match String(d.op):
-			"lose_spell":
-				# Far from Any Road: the spell you picked burns, for good
-				res.text = String(res.text).replace("{spell}", spell(spell_id).get("name", "Your spell"))
-				spellbook.erase(spell_id)
-				loadout.erase(spell_id)
-				seals.erase(spell_id)
-				burdens.erase(spell_id)
-				inverted.erase(spell_id)
-			"ticket":
-				res.ticket = String(d.id)  # (the screen offers it: take it, or leave it)
-			"bottles", "bottle_ids":
-				var ids: Array = Bottles.random(rng, int(d.n)) if d.op == "bottles" else d.ids
-				for b in ids:
-					if not gain_bottle(b):
-						res.overflow.append(b)
-			"burn_next":
-				burn_next += int(d.n)
-			"grudge":
-				due_events[String(d.event)] = int(d.n)
-			"soak":
-				# the Broken Bridge: a random active spell gets wet, and needs 1 more Water (at the end of its pattern)
-				var c := curse("burden", "W")  # (the river: the Curse of Burden, and the Essence it adds is Water)
-				if c.get("blocked", false):
-					res.text = String(res.text).replace("{spell}", spell(String(c.spell)).get("name", "a spell")) + "\n\nBut your Halo shines, and the water rolls off: no curse."
-				elif not c.is_empty():
-					var wet: String = c.spell
-					res.soaked = wet  # (the stage shows the Water flying into its card)
-					res.text = String(res.text).replace("{spell}", spell(wet).name)
-					res.spell = wet
-				else:
-					res.text = String(res.text).replace("{spell}", "a spell")
-			"max_hp_pct":
-				var more := int(floor(player.max_hp * float(d.pct)))
-				player.max_hp += more
-				player.heal(more)
-				res.text = String(res.text).replace("{n}", str(more))
-			"lasting_next":
-				lasting_next += int(d.n)
-			"skip_stone":
-				# Skipping Stones: 95 % of throws skip 1 to 21 times, all as likely; the other 5 % go past that: 22, and each
-				# skip after it 87 % likely (50 or more: about 1 in 1000). 20 or more and the lake's spirit gives you a common artifact.
-				var n := rng.randi_range(1, 21)
-				if rng.randf() < 0.05:
-					n = 22
-					while rng.randf() < 0.8696 and n < 101:  # (101 skips at most)
-						n += 1
-				if n >= 20:
-					res.ok = "Thank you, lake spirit!"
-					res.text = "Your stone skips %d times, all the way to the far shore! Your stone skipping was so great that it impressed the spirit of the lake. A hand of clear water rises from the surface, and offers you a gift." % n
-					var pool := Artifacts.ALL.filter(func(x): return x.pool == "normal" and x.tier == "common" and (x.id in unlocked_artifacts or x.starter) and not (x.id in artifacts))
-					if not pool.is_empty():
-						var pick: Dictionary = pool[rng.randi() % pool.size()]
-						gain_artifact(pick.id)
-						res.artifact = pick.id
-				else:
-					var how := "Plip. It sinks at once." if n == 1 else ("Not bad at all." if n >= 12 else ("A decent throw." if n >= 6 else "A little sad, really."))
-					res.text = "Your stone skips %d time%s across the water before it sinks. %s" % [n, "" if n == 1 else "s", how]
-					res.again = true  # (the same choices again: another stone, or walk away)
-				# the best throw ever (kept in the save, over every run): beaten, it is said ("A new personal record!")
-				var sm := _notes()
-				if sm != null and sm.has_method("skip_record"):
-					var best := int(sm.call("skip_record"))
-					if n > best:
-						sm.call("set_skip_record", n)
-						if best > 0:
-							res.text += " A new personal record!"
-			"room":
-				res.room = String(d.kind)  # (the screen takes you there: a campfire, the merchant, or a boss)
-			"rest_half":
-				var healed := player.heal(floorf(player.max_hp * REST_HEAL * 0.5))  # (half what a campfire's rest heals, rounded down)
-				res.text = String(res.text).replace("{n}", str(int(healed)))
-			"blood":
-				# the Wax Witch: each drop is 20% of your max HP, rounded down (the second drop from what is left)
-				var lost := 0
-				for k in int(d.n):
-					var drop := int(floor(player.max_hp * 0.2))
-					player.max_hp = maxf(1.0, player.max_hp - drop)
-					lost += drop
-				player.hp = minf(player.hp, player.max_hp)
-				res.text = String(res.text).replace("{n}", str(lost))
-			"mystery_book":
-				for toy in spell_id.split(",", false):
-					remove_artifact(toy)  # (the toys you gave them: their ids come in as "a,b")
-				gain_artifact("mystery_book")
-				res.artifact = "mystery_book"
-				_unlock_found("mystery_book")
-				if "summoning_bill" in spellbook and artifacts.count("mystery_book") == 3:
-					res.text = String(res.text) + "\n\nAs the third Mystery Book touches the other two, their pages begin to glow, and a spell writes itself into your mind: Summoning Bill."
-					res.spell = "summoning_bill"
-			"damage":
-				var hurt := int(d.n) if d.has("n") else rng.randi_range(int(d.min), int(d.max))
-				player.take_effect(float(hurt))  # (it can kill: the screen ends the run then)
-				res.text = String(res.text).replace("{n}", str(hurt))
-			"heal":
-				var hn := _per_element(d, spell_id)
-				player.heal(float(hn))
-				res.text = String(res.text).replace("{n}", str(hn))
-			"max_hp":
-				player.max_hp += float(d.n)
-				player.heal(float(d.n))
-			"amber":
-				var an := _per_element(d, spell_id)
-				amber += an
-				res.text = String(res.text).replace("{n}", str(an))
-			"artifact":
-				var cursed := String(d.get("pool", "normal")) == "curse"  # (no cursed artifacts any more, 2026-11-27: a carnival one, and a curse on a spell)
-				var a := Artifacts.offer(unlocked_artifacts, artifacts, rng, 1, "normal" if cursed else String(d.get("pool", "normal")))
-				if not a.is_empty():
-					gain_artifact(a[0].id)
-					res.artifact = a[0].id
-				if cursed:
-					var cz := curse()
-					if not cz.is_empty() and not cz.get("blocked", false):
-						curse_note = "%s on %s." % [CURSE_NAMES[cz.kind], spell(String(cz.spell)).get("name", cz.spell) if cz.kind != "separation" else String(cz.fused.name)]
-			"gift":
-				fight_gift.append_array(d.els)  # (Essence you start your next fight with: "random" is any element)
-			"learn_spell":
-				var sid := _resolve_spell_id(String(d.id))
-				if sid in spellbook and d.get("else", "") == "heal_full":
-					player.heal(player.max_hp)
-					res.text = String(out.get("text_if_owned", res.text))
-				else:
-					learn_spell(sid)
-					res.spell = sid
-			"artifact_tier":
-				# a random normal artifact of that tier (another tier if none is left)
-				var pool := Artifacts.ALL.filter(func(x): return x.pool == "normal" and (x.id in unlocked_artifacts or x.starter) and not (x.id in artifacts))
-				var of_tier := pool.filter(func(x): return x.tier == String(d.tier))
-				if of_tier.is_empty():
-					of_tier = pool
-				if not of_tier.is_empty():
-					var pick: Dictionary = of_tier[rng.randi() % of_tier.size()]
-					gain_artifact(pick.id)
-					res.artifact = pick.id
-			"artifact_id":
-				if not (String(d.id) in artifacts):
-					gain_artifact(String(d.id))
-					res.artifact = String(d.id)
-					_unlock_found(String(d.id))
-			"fight":
-				res.fight = {"kind": String(d.get("kind", "fight")), "ids": d.get("ids", [])}
-				fight_gift.append_array(d.get("gift", []))
-	return res
+	return RunEvents.event_outcome(self, opt, bottle_at, spell_id)
 
 
-## How much an event's heal or Leaves give: `n`, or `per_element` for every Essence of the spell you picked (its whole pattern,
-## seals too: the Overgrown Vine pays for the length of the spell you cast).
-func _per_element(d: Dictionary, spell_id: String) -> int:
-	if not d.has("per_element"):
-		return int(d.n)
-	var sp := spell(spell_id) if spell_id != "" else {}
-	return int(d.per_element) * String(sp.get("full_pattern", sp.get("pattern", ""))).length()
-
-
-## They See Me Rolling: you stopped the bear (50 Leaves, 5 damage), or stepped aside (his revenge, 3 events later).
 func bear_choice(what: String) -> void:
-	if what == "stop":
-		amber += 50
-		player.take_effect(5.0)
-	elif what == "away":
-		due_events["bear_revenge"] = 3
+	RunEvents.bear_choice(self, what)
 
 
-## Fisher's Fish, after the minute: 10 Leaves a big fish (8+ Essence), 6 a medium one (5-7), 4 a small one (3-5). Returns {total, text}.
 func fish_reward(big: int, medium: int, small: int) -> Dictionary:
-	var total := 10 * big + 6 * medium + 4 * small
-	amber += total
-	var text := "The old man counts the catch on his bony fingers. \"%d big fish, %d medium and %d small.\" " % [big, medium, small]
-	if total > 0:
-		text += "\"That's %d Leaves' worth of fish. Here, take them, you've earned them.\" He presses the Leaves into your hand, then starts on a small one, raw." % total
-	else:
-		text += "\"Nothing at all? Oh well.\" He goes back to staring at the water. \"Another two hundred years it is.\""
-	return {"total": total, "text": text}
+	return RunEvents.fish_reward(self, big, medium, small)
 
 
-## The Farmer's Farm, after the shooting: 1 Leaf a goblin, 5 a hobgoblin, -2 a fairy (your Leaves never go below
-## 0). Returns {total, text}: the farmer's tally.
 func farm_reward(goblins: int, hobgoblins: int, fairies: int) -> Dictionary:
-	var total := goblins + 5 * hobgoblins - 2 * fairies
-	amber = maxi(0, amber + total)
-	var count := "The farmer counts on his fingers. \"Let's see: %d goblin%s, %d hobgoblin%s and... %d fair%s.\" " % [
-		goblins, "" if goblins == 1 else "s", hobgoblins, "" if hobgoblins == 1 else "s", fairies, "y" if fairies == 1 else "ies"]
-	var say := ""
-	if total > 0:
-		say = "\"That comes to %d Leaves. You've earned every one of them.\" He presses them into your hand." % total
-	elif total == 0:
-		say = "\"That comes to nothing at all. Well, thank you for trying, I suppose.\""
-	else:
-		say = "\"That's %d Leaves you owe me, I'm afraid. The fairies' families will need them more than you.\" He holds out his hat." % -total
-	if fairies == 0 and goblins + hobgoblins > 0:
-		say += " \"And not a single fairy hurt. Bless you.\""
-	return {"total": total, "text": count + say}
+	return RunEvents.farm_reward(self, goblins, hobgoblins, fairies)
 
 
-## Do what an event option says. Returns {text, fight: bool}.
 func choose_event_option(opt: Dictionary) -> Dictionary:
-	var waived := _discount_event(opt)
-	if waived != "":
-		opt = opt.duplicate()
-		opt.amber = int(opt.get("amber", 0)) / 2
-		for k in ["hp", "max_hp", "lose_spells", "burden"]:
-			opt.erase(k)
-	amber -= opt.get("amber", 0)
-	player.hp -= opt.get("hp", 0)
-	if opt.has("max_hp"):
-		player.max_hp -= opt.max_hp
-		player.hp = minf(player.hp, player.max_hp)
-	var price := ""
-	if opt.get("lose_spells", 0) > 0:
-		price = "Gone: %s. " % ", ".join(lose_random_spells(opt.lose_spells))
-	if opt.get("burden", 0) > 0:
-		price = "Tangled (1 more Essence each): %s. " % ", ".join(burden_random_spells(opt.burden))
-	var res := _do_event_option(opt)
-	res.text = price + String(res.text)
-	if waived != "":
-		res.text = waived + "\n\n" + String(res.text)
-	return res
+	return RunEvents.choose_event_option(self, opt)
 
 
-## Take n random spells from your spellbook (you always keep at least one). Returns their names.
 func lose_random_spells(n: int) -> Array:
-	var names := []
-	for k in n:
-		if spellbook.size() <= 1:
-			break
-		var gone: String = spellbook[rng.randi() % spellbook.size()]
-		names.append(spell(gone).name)
-		spellbook.erase(gone)
-		loadout.erase(gone)
-		seals.erase(gone)
-		burdens.erase(gone)
-	return names
+	return RunEvents.lose_random_spells(self, n)
 
 
-## n random spells each need 1 more Essence (a random one, added to the end of the pattern). Returns their names.
 func burden_random_spells(n: int) -> Array:
-	var names := []
-	for k in n:
-		var c := curse("burden")  # (each one the Curse of Burden, with its sigil)
-		if c.is_empty():
-			break
-		names.append(spell(String(c.spell)).name)
-	return names
-
-
-func _do_event_option(opt: Dictionary) -> Dictionary:
-	var n: int = opt.get("n", 0)
-	match opt.do:
-		"heal":
-			return {"text": "You heal %d." % player.heal(n)}
-		"amber":
-			amber += n
-			return {"text": "+%d Leaves." % n}
-		"max_hp":
-			player.max_hp += n
-			player.hp += n
-			return {"text": "+%d max HP." % n}
-		"upgrade":
-			var names := []
-			for i in n:
-				var ids := upgradable()
-				if ids.is_empty():
-					break
-				var id: String = ids[rng.randi() % ids.size()]
-				var free := sealable(id)
-				seal_spell(id, free[rng.randi() % free.size()])
-				names.append(spell(id).name)
-			return {"text": "A purple seal: %s needs one Essence less." % (", ".join(names) if not names.is_empty() else "nothing left to upgrade")}
-		"bottle":
-			var got := []
-			for b in Bottles.random(rng, maxi(1, n)):
-				if gain_bottle(b):
-					got.append(Bottles.get_def(b).name)
-			if got.is_empty():
-				amber += opt.get("amber", 0)
-				return {"text": "Your bottle slots are full. You keep your Leaves."}
-			return {"text": "You take: %s." % ", ".join(got)}
-		"spell":
-			var pool := unlocked_spells.filter(func(sid): return not (sid in spellbook) and db.get_spell(sid).get("rarity", "") == opt.rarity and not db.get_spell(sid).get("starter", false))
-			if pool.is_empty():
-				amber += opt.get("amber", 0)
-				return {"text": "There was nothing left to learn. You keep your Leaves."}
-			var id: String = pool[rng.randi() % pool.size()]
-			learn_spell(id)
-			return {"text": "You learn %s." % db.get_spell(id).name, "spell": id}  # ("spell": the screen shows its card)
-		"artifact":
-			var a := Artifacts.offer(unlocked_artifacts, artifacts, rng, 1, opt.get("pool", "normal"))
-			if a.is_empty():
-				return {"text": "It was empty."}
-			gain_artifact(a[0].id)
-			return {"text": "You gain %s: %s" % [a[0].name, a[0].desc]}
-		"curse_amber":
-			amber += n
-			var c := Artifacts.offer(unlocked_artifacts, artifacts, rng, 1, "curse")
-			if c.is_empty():
-				return {"text": "+%d Leaves." % n}
-			gain_artifact(c[0].id)
-			return {"text": "+%d Leaves, and %s clings to you: %s" % [n, c[0].name, c[0].desc]}
-		"gamble":
-			if rng.randf() < 0.5:
-				player.heal(player.max_hp)
-				return {"text": "The mushrooms approve. You feel wonderful (healed to full)."}
-			return {"text": "The mushrooms do not approve. Something jumps out!", "fight": true}
-		"fight":
-			return {"text": "It attacks!", "fight": true}
-	return {"text": "You move on."}
+	return RunEvents.burden_random_spells(self, n)
 
 
 # ------------------------------------------------------------------ the merchant
@@ -1676,127 +1061,11 @@ func drop_spell(id: String, to_active: bool, onto := "") -> bool:
 ## torn back into its two spells, which both carry the sigil and can't be fused again). Returns {kind, spell, ...} (also
 ## queued in pending_curses for the screen), or {} when nothing could be cursed.
 func curse(kind := "", el := "") -> Dictionary:
-	var kinds: Array = CURSES.filter(func(kn): return _can_curse(kn)) if kind == "" else ([kind] if _can_curse(kind) else [])
-	if kinds.is_empty():
-		return {}
-	var k: String = kinds[rng.randi() % kinds.size()]
-	if "halo" in artifacts:  # (the Halo: the curse's scene still plays, then the halo stops it; nothing changes)
-		var hpool := _active_pool().filter(func(x): return k != "burden" or String(spell(x).get("pattern", "")) != "")
-		if hpool.is_empty():
-			return {}
-		var hk := k if not (k in ["separation", "binding", "void"]) else "fragility"
-		var blocked := {"kind": hk, "spell": String(hpool[rng.randi() % hpool.size()]), "blocked": true}
-		pending_curses.append(blocked)
-		return blocked
-	var res := {"kind": k}
-	match k:
-		"separation":
-			var pool := spellbook.filter(func(x): return fused.has(x) and not _fused_parts(x).is_empty())
-			var fid: String = pool[rng.randi() % pool.size()]
-			res.fused = spell(fid)
-			var parts := _unfuse(fid)
-			for p in parts:
-				_mark_curse(p, "separation")
-			res.spell = parts[0]
-			res.parts = parts
-		"binding":
-			var pool := spellbook.filter(func(x): return not (x in loadout) and not ("void" in curses.get(x, [])))
-			var id: String = pool[rng.randi() % pool.size()]
-			if loadout.size() >= active_slots():
-				var out := loadout.filter(func(x): return not ("binding" in curses.get(x, [])))
-				if not out.is_empty():
-					loadout.erase(out[rng.randi() % out.size()])
-			if loadout.size() < active_slots():
-				loadout.append(id)
-			_mark_curse(id, "binding")
-			res.spell = id
-		"void":
-			var pool := loadout.filter(func(x): return not ("binding" in curses.get(x, [])))
-			var id: String = pool[rng.randi() % pool.size()]
-			loadout.erase(id)
-			_mark_curse(id, "void")
-			res.spell = id
-		_:
-			var pool := _active_pool()
-			if k == "burden":
-				pool = pool.filter(func(x): return String(spell(x).get("pattern", "")) != "")
-			var id: String = pool[rng.randi() % pool.size()]
-			if k == "burden":
-				burdens[id] = String(burdens.get(id, "")) + (el if el != "" else Elements.random(rng))
-			_mark_curse(id, k)
-			res.spell = id
-	pending_curses.append(res)
-	return res
+	return RunCurses.curse(self, kind, el)
 
 
-## A curse of kind `k` on spell `id` (the Cursed Book: one each on 3 of your active spells). The Halo stops it.
 func _curse_spell(id: String, k: String) -> Dictionary:
-	var res := {"kind": k, "spell": id}
-	if "halo" in artifacts:
-		res.blocked = true
-	else:
-		if k == "burden":
-			burdens[id] = String(burdens.get(id, "")) + Elements.random(rng)
-		_mark_curse(id, k)
-	pending_curses.append(res)
-	return res
-
-
-func _active_pool() -> Array:
-	return loadout.duplicate() if not loadout.is_empty() else spellbook.duplicate()
-
-
-func _can_curse(k: String) -> bool:
-	match k:
-		"separation":
-			return spellbook.any(func(x): return fused.has(x) and not _fused_parts(x).is_empty())
-		"binding":
-			return spellbook.any(func(x): return not (x in loadout) and not ("void" in curses.get(x, [])))
-		"void":
-			return loadout.size() > 1 and loadout.any(func(x): return not ("binding" in curses.get(x, [])))
-		"burden":
-			return _active_pool().any(func(x): return String(spell(x).get("pattern", "")) != "")
-	return not _active_pool().is_empty()
-
-
-func _mark_curse(id: String, k: String) -> void:
-	var cs: Array = curses.get(id, [])
-	cs.append(k)
-	curses[id] = cs
-
-
-## The two spells a fused one was made from (by id; an older fusion only knew their names).
-func _fused_parts(fid: String) -> Array:
-	var f: Dictionary = fused.get(fid, {})
-	if f.has("fused_ids"):
-		return f.fused_ids.filter(func(x): return not db.get_spell(String(x)).is_empty())
-	var out := []
-	for nm in f.get("fused_from", []):
-		for sp in db.all_spells:
-			if sp.name == nm:
-				out.append(sp.id)
-				break
-	return out if out.size() == 2 else []
-
-
-## Undo a fusion: the fused spell is gone, its two spells are back (in the active row if it was there and there is room).
-func _unfuse(fid: String) -> Array:
-	var parts := _fused_parts(fid)
-	var was_active := fid in loadout
-	var at := loadout.find(fid)
-	spellbook.erase(fid)
-	loadout.erase(fid)
-	fused.erase(fid)
-	seals.erase(fid)
-	for p in parts:
-		if not (p in spellbook):
-			spellbook.append(p)
-	if was_active:
-		for p in parts:
-			if loadout.size() < active_slots() and not (p in loadout):
-				loadout.insert(clampi(at, 0, loadout.size()), p)
-				at += 1
-	return parts
+	return RunCurses.curse_spell(self, id, k)
 
 
 ## Loadout editing (before each encounter).
@@ -1868,22 +1137,7 @@ func spend_discount() -> void:
 
 ## Remove one curse (the Ticket of Blessing): the first of `kind` on spell `id` (any kind when "").
 func remove_curse(id: String, kind := "") -> bool:
-	var cs: Array = curses.get(id, [])
-	if cs.is_empty():
-		return false
-	var k: String = kind if kind != "" and kind in cs else String(cs[0])
-	cs.erase(k)
-	if cs.is_empty():
-		curses.erase(id)
-	else:
-		curses[id] = cs
-	if k == "burden":
-		var b := String(burdens.get(id, ""))
-		if b.length() <= 1:
-			burdens.erase(id)
-		else:
-			burdens[id] = b.substr(0, b.length() - 1)
-	return true
+	return RunCurses.remove_curse(self, id, kind)
 
 
 ## Your spells that carry a curse.

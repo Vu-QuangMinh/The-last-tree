@@ -127,18 +127,9 @@ var hidden_opts: Array = []  # options that get no button (the Recycler: nothing
 var _arrival_pending := false
 var _cart_snd: AudioStreamPlayer
 var run_ref: RunState  # (An Abandoned Camp: the spells to half-cook come from here)
-var _fz_ids: Array = []  # the spells on offer while the two to fuse are picked
-var _fz_btns: HBoxContainer
-var _fz_fuse: Button
-var _fz_zoom := 0.62
-var edit_allowed := false  # the test room: F6 turns the layout editor on (see _edit_toggle)
-var _edit := false
-var _sel := -1  # the prop being edited
-var _undo: Array = []  # snapshots [{pos, size}] of every prop, before each change
-var _drag := ""  # "", "move" or "scale"
-var _drag_from := Vector2.ZERO
-var _drag_start := {}  # {pos, size} of the selected prop when the drag began
-var _edit_box: Control
+var edit_allowed := false  # the test room: F6 turns the layout editor on (see EventLayoutEditor)
+var _camp_fuse := EventCampFuse.new(self)
+var _layout_editor := EventLayoutEditor.new(self)
 var continue_label := "Continue"  # ("Fight!" when the result is followed by a fight)
 var result_artifact := ""  # the artifact the result gives: its card is shown with the words
 var _result_text := ""
@@ -414,7 +405,7 @@ func _ready() -> void:
 		if not again:
 			sea_wait = PuppetStage.SWAP_LEAVE_TIME  # (the old props are still walking off: the event's own come in after them)
 	var delay_n := 0
-	var saved: Dictionary = _saved_layout().get(String(ev.get("id", "")), {}) if forest == 0 else {}
+	var saved: Dictionary = EventLayoutEditor.saved_layout().get(String(ev.get("id", "")), {}) if forest == 0 else {}
 	var ei := -1
 	for p: Dictionary in entries:
 		ei += 1
@@ -586,7 +577,7 @@ func _exit_tree() -> void:
 	if WoodCursor.override_owner == self:
 		WoodCursor.override_name = ""
 		WoodCursor.override_owner = null
-	_exit_tree_edit()
+	_layout_editor.exit_tree()
 	_exit_tree_cart()
 	if _owns_night and _stage != null and is_instance_valid(_stage):
 		_stage.set_night(false)  # (the sun comes back; a page that follows has already taken the night over)
@@ -2379,7 +2370,7 @@ func _process(d: float) -> void:
 	if _hover_k >= 0 and _hover_k < _props.size() and is_instance_valid(_tag) and _props[_hover_k].fly:
 		_place_tag(_props[_hover_k])  # (the flying turtle moves: his words follow him)
 	_follow_sun()
-	if _edit:
+	if _layout_editor.active:
 		return
 	for r: Dictionary in _props:
 		var n: TextureRect = r.node
@@ -2401,8 +2392,8 @@ func _process(d: float) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if _edit:
-		_edit_mouse(e)
+	if _layout_editor.active:
+		_layout_editor.handle_mouse(e)
 		return
 	if _busy or not _begun:
 		return
@@ -2421,190 +2412,8 @@ func _gui_input(e: InputEvent) -> void:
 			_choose(int(_props[i].opt))
 
 
-# ---- An Abandoned Camp: pick two spells on the stage, they are fused in the cauldron
-## Called when "Half-cook some spells" is chosen: two red frames hang above the campfire and your spells (the whole spellbook that can be fused) stand in a row; click a spell or drag it
-## into a frame (the first one's pattern goes first, anti-spells only with anti-spells), the new spell shows in the preview frame on the left, Fuse melts them in the cauldron and the
-## result stands in the middle with Continue. `text` is the camp's words about it.
 func start_fuse(text: String) -> void:
-	_busy = true
-	_hide_tag()
-	for n in _choice_ui:
-		if is_instance_valid(n) and n != _btn_row:  # (the box's button row stays: the result's button goes in it)
-			n.queue_free()
-	_choice_ui.clear()
-	_fz_text = text
-	_fz_ids = run_ref.fusable()
-	_fz_slots = ["", ""]
-	_fz_row.clear()
-	_fz_zoom = clampf(1880.0 / (maxf(1.0, float(_fz_ids.size())) * (SpellCard.W + 8.0)), 0.3, 1.0)  # (native size; only a very long spellbook shrinks)
-	# everything but the cards, the two boards and the box goes dim
-	_fz_dim = ColorRect.new()
-	_fz_dim.color = Color(0, 0, 0, 0.0)
-	_fz_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fz_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_fz_dim)
-	if is_instance_valid(_box):
-		move_child(_fz_dim, _box.get_index())
-	_fz_dim.create_tween().tween_property(_fz_dim, "color:a", 0.55, 0.3)
-	if _hint_body != null:
-		_hint_body.text = Keywords.colorize("Click or drag two spells into the two boards. The pattern of the first one goes first. The new spell shows beside them.", UiTheme.has_dialogue_board())
-		_hint_body.visible = true
-		_fit_box.call_deferred()
-	var sw := SpellCard.W * FZ_SLOT_ZOOM + FZ_RIM * 2.0  # (a card at its own size on its board)
-	var sh := SpellCard.H * FZ_SLOT_ZOOM + FZ_RIM * 2.0
-	var cx := 960.0  # (the two boards: top middle of the screen)
-	var top := 130.0
-	_fz_prev_at = Vector2(cx + sw + 70.0, top + FZ_RIM)  # (the new spell stands to the right of the two, once both are in)
-	_fz_slot_box.clear()
-	for k in 2:
-		var p := PanelContainer.new()
-		p.custom_minimum_size = Vector2(sw, sh)
-		p.size = Vector2(sw, sh)
-		p.add_theme_stylebox_override("panel", board_box(int(FZ_RIM), int(FZ_RIM)))
-		p.position = Vector2(cx - sw - 10.0 + float(k) * (sw + 20.0), top)
-		p.z_index = 6
-		p.set_drag_forwarding(Callable(), func(_at, d): return d is Dictionary and d.has("fuse"), func(_at, d): _fuse_drop(k, d))
-		add_child(p)
-		_fz_slot_box.append(p)
-	_fz_btns = HBoxContainer.new()
-	_fz_btns.add_theme_constant_override("separation", 24)
-	_fz_btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	_fz_btns.anchor_left = 0.0
-	_fz_btns.anchor_right = 0.0
-	_fz_btns.offset_left = 20.0
-	_fz_btns.offset_right = 1900.0
-	_fz_btns.offset_top = FZ_ROW_Y + SpellCard.H * _fz_zoom + 20.0
-	var back := UiTheme.button("Back", func(): _fuse_back(), 22)
-	back.custom_minimum_size = Vector2(0, 52)
-	_fz_btns.add_child(back)
-	_fz_fuse = UiTheme.button("Fuse", func(): _fuse_go(), 22)
-	_fz_fuse.custom_minimum_size = Vector2(0, 52)
-	_fz_fuse.disabled = true
-	_fz_btns.add_child(_fz_fuse)
-	add_child(_fz_btns)
-	_fuse_refresh()
-
-
-const FZ_SLOT_ZOOM := 1.0
-const FZ_PREVIEW_ZOOM := 1.0
-const FZ_ROW_Y := 400.0  # the top of the row of spells, under the two boards
-var _fz_dim: ColorRect
-const FZ_RIM := 10.5  # (air around the small card: the board is 20 % smaller than with 30; its painted rim reaches over the card edge a little)
-var _fz_text := ""
-var _fz_busy := false
-var _fz_slots: Array = ["", ""]  # ids in the two red frames: the first one's pattern goes first
-var _fz_row: Array = []  # the cards standing in the row
-var _fz_slot_box: Array = []
-var _fz_prev: SpellCard
-var _fz_prev_at := Vector2.ZERO
-
-
-## Can this spell go in a frame next to what is already in the other one? (Anti-spells only with anti-spells.)
-func _fuse_fits(id: String, ignore_slot := -1) -> bool:
-	for k in 2:
-		if k != ignore_slot and _fz_slots[k] != "" and _fz_slots[k] != id and not run_ref.can_fuse_pair(String(_fz_slots[k]), id):
-			return false
-	return true
-
-
-## A click on a spell of the row: it goes in the first free frame.
-func _fuse_click(id: String) -> void:
-	if _fz_busy:
-		return
-	var k := 0 if _fz_slots[0] == "" else (1 if _fz_slots[1] == "" else -1)
-	if k < 0 or not _fuse_fits(id):
-		Audio.play("ui_click", -10.0, 0.7)
-		return
-	_fz_slots[k] = id
-	Audio.play("ui_click", -4.0)
-	_fuse_refresh()
-
-
-## A click on a spell in a frame: it goes back to the row.
-func _fuse_unslot(k: int) -> void:
-	if _fz_busy:
-		return
-	_fz_slots[k] = ""
-	Audio.play("ui_click", -4.0)
-	_fuse_refresh()
-
-
-func _fuse_drop(k: int, d: Variant) -> void:
-	if _fz_busy:
-		return
-	var id: String = d.fuse
-	var from: int = d.from
-	if from == k or not _fuse_fits(id, from if from >= 0 else k):
-		return
-	var old: String = _fz_slots[k]
-	if from >= 0:
-		_fz_slots[from] = old  # (dropped on the other frame: they swap)
-	_fz_slots[k] = id
-	Audio.play("ui_click", -4.0)
-	_fuse_refresh()
-
-
-func _fuse_begin_drag(card: SpellCard, id: String, from: int) -> Variant:
-	var pv := Control.new()
-	var c := SpellCard.make(run_ref.spell(id))
-	c.zoom = 0.7
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.position = -Vector2(SpellCard.W, SpellCard.H) * 0.35
-	pv.add_child(c)
-	card.set_drag_preview(pv)
-	return {"fuse": id, "from": from}
-
-
-## The row, the two frames and the preview, as the picks stand now.
-func _fuse_refresh() -> void:
-	for c in _fz_row:
-		if is_instance_valid(c):
-			(c as Control).queue_free()
-	_fz_row.clear()
-	var shown: Array = _fz_ids.filter(func(id: String) -> bool: return not (id in _fz_slots) and _fuse_fits(id))
-	var cw := SpellCard.W * _fz_zoom
-	var gap := 8.0
-	var x0 := 960.0 - (float(shown.size()) * (cw + gap) - gap) / 2.0
-	for i in shown.size():
-		var id: String = shown[i]
-		var card := SpellCard.make(run_ref.spell(id))
-		card.zoom = _fz_zoom
-		card.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		card.position = Vector2(x0 + float(i) * (cw + gap), FZ_ROW_Y)
-		card.clicked.connect(func(_c): _fuse_click(id))
-		card.set_drag_forwarding(func(_at): return _fuse_begin_drag(card, id, -1), Callable(), Callable())
-		add_child(card)
-		_fz_row.append(card)
-	for k in 2:
-		var box: PanelContainer = _fz_slot_box[k]
-		for c in box.get_children():
-			c.queue_free()
-		var sid: String = _fz_slots[k]
-		if sid == "":
-			var hint := UiTheme.label("1st" if k == 0 else "2nd", 22, Color(1, 0.8, 0.75, 0.7))
-			hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			box.add_child(hint)
-		else:
-			var sc := SpellCard.make(run_ref.spell(sid))
-			sc.zoom = FZ_SLOT_ZOOM
-			var slot := k
-			sc.clicked.connect(func(_c): _fuse_unslot(slot))
-			sc.set_drag_forwarding(func(_at): return _fuse_begin_drag(sc, sid, slot), Callable(), Callable())
-			box.add_child(sc)
-	var both: bool = _fz_slots[0] != "" and _fz_slots[1] != ""
-	_fz_fuse.disabled = not both
-	if is_instance_valid(_fz_prev):
-		_fz_prev.queue_free()
-	_fz_prev = null
-	if both:  # (no frame: just the card)
-		_fz_prev = SpellCard.make(run_ref.fuse_preview(String(_fz_slots[0]), String(_fz_slots[1])))
-		_fz_prev.zoom = FZ_PREVIEW_ZOOM
-		_fz_prev.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		_fz_prev.position = _fz_prev_at
-		_fz_prev.z_index = 6
-		add_child(_fz_prev)
+	_camp_fuse.start(text)
 
 
 func _drop_torch_cursor() -> void:
@@ -2613,240 +2422,9 @@ func _drop_torch_cursor() -> void:
 		WoodCursor.override_owner = null
 
 
-func _fuse_clear() -> void:
-	for c in _fz_row:
-		if is_instance_valid(c):
-			(c as Control).queue_free()
-	_fz_row.clear()
-	for c in _fz_slot_box:
-		if is_instance_valid(c):
-			(c as Control).queue_free()
-	_fz_slot_box.clear()
-	for c in [_fz_prev, _fz_btns, _fz_dim]:
-		if is_instance_valid(c):
-			(c as Control).queue_free()
-
-
-func _fuse_back() -> void:
-	if _fz_busy:
-		return
-	_fuse_clear()
-	fuse_cancelled.emit()
-
-
-func _fuse_go() -> void:
-	var ia: String = _fz_slots[0]
-	var ib: String = _fz_slots[1]
-	if _fz_busy or ia == "" or ib == "":
-		return
-	_fz_busy = true
-	var a := run_ref.spell(ia)
-	var b := run_ref.spell(ib)
-	var from_a: Vector2 = (_fz_slot_box[0] as Control).global_position
-	var from_b: Vector2 = (_fz_slot_box[1] as Control).global_position
-	var preview := run_ref.fuse_preview(ia, ib)
-	run_ref.fuse_commit(preview, ia, ib)
-	_fuse_clear()
-	var pit := _prop_role("pit")
-	var at := Vector2(960, 400)
-	if not pit.is_empty():
-		var pn: Control = pit.node
-		at = pn.position + Vector2(pn.size.x * 0.5, pn.size.y * 0.38)  # (the cauldron hangs in the upper middle of the picture)
-	var fs := FuseScreen.new()
-	fs.embedded = true
-	fs.run = run_ref
-	add_child(fs)
-	await fs._play_fusion(a, b, from_a, from_b, preview, at)
-	fs.queue_free()
-	_fz_busy = false
-	show_result(_fz_text, "", false, preview)
-
-
-# ---- layout editor (test room only, F6): props stand still, click one to box it, drag / arrows to move, corners or + - to scale, Ctrl+Z to undo
-const HANDLE := 16.0
-
-
 func _input(e: InputEvent) -> void:
-	if not edit_allowed or not (e is InputEventKey) or not e.pressed:
-		return
-	if e.is_action_pressed("dev_layout_edit"):
-		_edit_toggle()
+	if _layout_editor.handle_key(e):
 		get_viewport().set_input_as_handled()
-		return
-	if not _edit:
-		return
-	if e.keycode == KEY_Z and e.ctrl_pressed:
-		_edit_undo()
-	elif _sel >= 0 and e.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
-		var step := 10.0 if e.shift_pressed else 1.0
-		var d := Vector2(float(e.keycode == KEY_RIGHT) - float(e.keycode == KEY_LEFT), float(e.keycode == KEY_DOWN) - float(e.keycode == KEY_UP)) * step
-		_edit_push()
-		_edit_place(_sel, (_props[_sel].node as Control).position + d, (_props[_sel].node as Control).size)
-	elif _sel >= 0 and e.keycode in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT]:
-		_edit_push()
-		_edit_scale(_sel, 1.05 if e.keycode in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD] else 1.0 / 1.05)
-	else:
-		return
-	get_viewport().set_input_as_handled()
-
-
-func _edit_toggle() -> void:
-	_edit = not _edit
-	_hide_tag()
-	if _edit:
-		for r: Dictionary in _props:  # (still: no rocking, no floating, nobody lit)
-			var n: TextureRect = r.node
-			n.rotation = 0.0
-			n.scale = Vector2.ONE
-			n.modulate = Color(r.lit, r.lit, r.lit)
-			if r.bob:
-				n.position.y = float(r.home.y)
-		_edit_box = Control.new()
-		_edit_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_edit_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_edit_box.z_index = 4000
-		_edit_box.draw.connect(_edit_draw)
-		add_child(_edit_box)
-		mouse_default_cursor_shape = Control.CURSOR_ARROW
-		print("EDITOR on: click a prop; drag / arrows (Shift = 10 px) move; corners or + - scale; Ctrl+Z undo; F6 off prints the layout values")
-	else:
-		var lines: PackedStringArray = []
-		for r: Dictionary in _props:
-			var n: TextureRect = r.node
-			r["home"] = n.position
-			var h := n.size.y
-			lines.append('{"img": "%s", "x": %.3f, "h": %.1f, "dy": %.1f}' % [n.texture.resource_path.get_file().get_basename(), (n.position.x + n.size.x / 2.0) / 1920.0, h, n.position.y - (_feet - h)])
-		print("EDITOR off, props of %s:\n%s" % [ev.get("id", ""), "\n".join(lines)])
-		DisplayServer.clipboard_set("\n".join(lines))
-		_edit_save()
-		_sel = -1
-		_drag = ""
-		if is_instance_valid(_edit_box):
-			_edit_box.queue_free()
-		_edit_box = null
-
-
-const SAVED_PATH := "res://data/event_layout_overrides.json"  # {event id: {prop index in its layout: {x, h, dy}}}: the user's own placing, never delete
-
-
-static func _saved_layout() -> Dictionary:
-	if not FileAccess.file_exists(SAVED_PATH):
-		return {}
-	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVED_PATH))
-	return d if d is Dictionary else {}
-
-
-## The props as they stand now become the event's default (written to SAVED_PATH).
-func _edit_save() -> void:
-	var id := String(ev.get("id", ""))
-	if int(LAYOUTS.get(id, {}).get("forest", 0)) > 0:
-		return
-	var all := _saved_layout()
-	var mine: Dictionary = all.get(id, {})
-	for r: Dictionary in _props:
-		if r.fly or int(r.ei) < 0:
-			continue
-		var n: TextureRect = r.node
-		mine[str(int(r.ei))] = {"x": snappedf((n.position.x + n.size.x / 2.0) / 1920.0, 0.0001), "h": snappedf(n.size.y, 0.1), "dy": snappedf(n.position.y - (_feet - n.size.y), 0.1)}
-	all[id] = mine
-	var f := FileAccess.open(SAVED_PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(all, "\t"))
-		f.close()
-		print("EDITOR: saved the layout of %s to %s" % [id, SAVED_PATH])
-
-
-func _exit_tree_edit() -> void:
-	if _edit:
-		_edit_save()  # (the stage went away with the editor still on)
-
-
-func _edit_snapshot() -> Array:
-	return _props.map(func(r: Dictionary) -> Dictionary: return {"pos": (r.node as Control).position, "size": (r.node as Control).size})
-
-
-func _edit_push() -> void:
-	_undo.append(_edit_snapshot())
-	if _undo.size() > 200:
-		_undo.pop_front()
-
-
-func _edit_undo() -> void:
-	if _undo.is_empty():
-		return
-	var snap: Array = _undo.pop_back()
-	for k in mini(snap.size(), _props.size()):
-		_edit_place(k, snap[k].pos, snap[k].size)
-
-
-## Put prop `k` at `pos` with `size`; its home follows, so it stays there when the rocking and floating start again.
-func _edit_place(k: int, pos: Vector2, sz: Vector2) -> void:
-	var r: Dictionary = _props[k]
-	var n: TextureRect = r.node
-	n.size = sz
-	n.pivot_offset = Vector2(sz.x / 2.0, sz.y)
-	n.position = pos
-	r["home"] = pos
-	if _edit_box != null:
-		_edit_box.queue_redraw()
-
-
-func _edit_scale(k: int, f: float) -> void:
-	var n: TextureRect = _props[k].node
-	var c := n.position + n.size / 2.0
-	var ns := n.size * clampf(f, 0.05, 20.0)
-	_edit_place(k, c - ns / 2.0, ns)
-
-
-func _edit_draw() -> void:
-	if _sel < 0 or _sel >= _props.size():
-		return
-	var n: Control = _props[_sel].node
-	var rc := Rect2(n.position, n.size)
-	_edit_box.draw_rect(rc, Color(1, 0.9, 0.3), false, 2.0)
-	for c: Vector2 in _edit_corners(rc):
-		_edit_box.draw_rect(Rect2(c - Vector2(HANDLE, HANDLE) / 2.0, Vector2(HANDLE, HANDLE)), Color(1, 0.9, 0.3))
-		_edit_box.draw_rect(Rect2(c - Vector2(HANDLE, HANDLE) / 2.0, Vector2(HANDLE, HANDLE)), Color(0.1, 0.1, 0.1), false, 2.0)
-
-
-func _edit_corners(rc: Rect2) -> Array:
-	return [rc.position, Vector2(rc.end.x, rc.position.y), rc.end, Vector2(rc.position.x, rc.end.y)]
-
-
-func _edit_mouse(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-		if e.pressed:
-			if _sel >= 0:
-				var n: Control = _props[_sel].node
-				for c: Vector2 in _edit_corners(Rect2(n.position, n.size)):
-					if (e.position - c).length() <= HANDLE:
-						_edit_push()
-						_drag = "scale"
-						_drag_from = e.position
-						_drag_start = {"pos": n.position, "size": n.size}
-						return
-			var k := _prop_at(e.position, true)
-			_sel = k
-			if k >= 0:
-				_edit_push()
-				var n2: Control = _props[k].node
-				_drag = "move"
-				_drag_from = e.position
-				_drag_start = {"pos": n2.position, "size": n2.size}
-			if _edit_box != null:
-				_edit_box.queue_redraw()
-		else:
-			_drag = ""
-	elif e is InputEventMouseMotion and _drag != "" and _sel >= 0:
-		var st: Dictionary = _drag_start
-		if _drag == "move":
-			_edit_place(_sel, st.pos + (e.position - _drag_from), st.size)
-		else:
-			var c: Vector2 = st.pos + st.size / 2.0  # (scaled about its middle, ratio kept)
-			var d0 := maxf(1.0, (_drag_from - c).length())
-			var f := clampf((e.position - c).length() / d0, 0.05, 20.0)
-			var ns: Vector2 = st.size * f
-			_edit_place(_sel, c - ns / 2.0, ns)
 
 
 ## A prop that takes no click now: once items are offered, every prop (the wax) or, where the layout keeps them, just the one whose option they answer (the shed).

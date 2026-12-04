@@ -9,6 +9,8 @@ var overlay_layer := CanvasLayer.new()
 var _events := EventFlow.new(self)  # (moved out of main.gd, see scripts/event_flow.gd)
 var _test_flow := TestFlow.new(self)  # (moved out of main.gd, see scripts/test_flow.gd)
 var _tickets := TicketFlow.new(self)  # the tickets: using one, the scene that offers one (scripts/ticket_flow.gd)
+var _rewards := RewardFlow.new(self)  # post-fight rewards, marble/card pickers, run end (scripts/reward_flow.gd)
+var _pin := TooltipPin.new(self)  # right-click tooltip pinning (scripts/tooltip_pin.gd)
 var current: Control
 var run: RunState
 var _test_mode := false  # Dev Mode "Room Test": a throwaway run, nothing is saved or recorded
@@ -18,6 +20,7 @@ func _ready() -> void:
 	Vfx.preload_all()  # (the effects' textures are read in the background now, not in the middle of the first spell)
 	BossTalk.store = SaveManager  # (the core never looks the save up itself)
 	RunState.default_store = SaveManager
+	MatadorLore.store = SaveManager
 	# the game starts full screen (F11 toggles it); a test or tool run keeps its own small window
 	var args := OS.get_cmdline_args()
 	if not ("-s" in args or "--script" in args or "--headless" in args or DisplayServer.get_name() == "headless"):
@@ -126,86 +129,14 @@ func open_settings() -> void:
 	overlay_layer.add_child(s)
 
 
-var _pinned: CanvasLayer
-var _pinned_owner: Control  # its hover tooltip is off while pinned
-var _pinned_text := ""
-
-
 ## Right-click pins whatever tooltip is under the mouse; any click closes it again.
 func _input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("dev_rope_mode") and UiSkin.dev_keys():
 		_test_flow._toggle_rope_mode()
 		get_viewport().set_input_as_handled()
 		return
-	if not (ev is InputEventMouseButton) or not ev.pressed:
-		return
-	if is_instance_valid(_pinned):
-		_pinned.queue_free()
-		_pinned = null
-		if is_instance_valid(_pinned_owner):
-			_pinned_owner.remove_meta("tip_pinned")
-			# keyword text sets its own tooltip per hovered keyword, so it starts clean
-			_pinned_owner.tooltip_text = "" if _pinned_owner is KeywordText else _pinned_text
-		_pinned_owner = null
-		if ev.button_index == MOUSE_BUTTON_RIGHT:
-			get_viewport().set_input_as_handled()
-			return
-	if ev.button_index != MOUSE_BUTTON_RIGHT or _right_click_busy():
-		return
-	var c := get_viewport().gui_get_hovered_control()
-	while c != null and c.tooltip_text == "":
-		c = c.get_parent() as Control
-	if c == null:
-		return
-	var content = c.call("_make_custom_tooltip", c.tooltip_text) if c.has_method("_make_custom_tooltip") else null
-	if not (content is Control):
-		content = Keywords.make_tooltip(Keywords.colorize(c.tooltip_text))
-	_pin_tooltip(content)
-	_pinned_owner = c
-	_pinned_text = c.tooltip_text
-	c.tooltip_text = ""
-	c.set_meta("tip_pinned", true)  # keyword text checks this so hovering doesn't reopen its tooltip
-	# close the hover tooltip that may already be showing: nudge the mouse so the viewport re-checks
-	var m := get_viewport().get_mouse_position()
-	get_viewport().warp_mouse(m + Vector2(1, 0))
-	get_viewport().warp_mouse(m)
-	get_viewport().set_input_as_handled()
-
-
-## In a fight, right-click also means "put the spell back" / "skip": don't pin then.
-func _right_click_busy() -> bool:
-	if _rope_active:
-		return true  # (right click takes a rivet away)
-	var fs: FightScreen = null
-	if current is FightScreen:
-		fs = current
-	return fs != null and is_instance_valid(fs) and (fs.aiming or fs.move_view != null or fs.pick_view != null or fs.chant_mode != "")
-
-
-func _pin_tooltip(content: Control) -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 30
-	var p := PanelContainer.new()
-	p.theme = UiTheme.get_theme()  # its layer is outside every screen: use the game's font, not Godot's default
-	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if content.has_meta("bare") else UiTheme.get_theme().get_stylebox("panel", "TooltipPanel"))
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var v := VBoxContainer.new()
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(v)
-	v.add_child(content)
-	var hint := UiTheme.label("📌 Pinned · click anywhere to close", 15, UiTheme.MUTED)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	v.add_child(hint)
-	layer.add_child(p)
-	add_child(layer)
-	_pinned = layer
-	var at := get_viewport().get_mouse_position()
-	p.position = at + Vector2(18, 18)
-	await get_tree().process_frame
-	if not is_instance_valid(p):
-		return
-	var vs := get_viewport().get_visible_rect().size
-	p.position = Vector2(clampf(at.x + 18, 10, vs.x - p.size.x - 10), clampf(at.y + 18, 10, vs.y - p.size.y - 10))
+	if _pin.handle_input(ev):
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -889,227 +820,32 @@ func _campfire_choice(i: int) -> void:
 	_swap(fs)
 
 
-## Rewards: normal fights 3 cards (70% common, 30% rare); elites 3 rares and an artifact;
-## bosses 3 legendaries and a relic that raises your element income.
 func _after_fight(f: Fight) -> void:
-	_room_bg = "screen_reward"
-	var kind := run.current_kind()
-	if not (kind in ["fight", "elite", "boss"]):
-		kind = "fight"
-	for id in ([] if _test_mode else SaveManager.add_to_codex(f.defeated)):
-		Events.toast.emit("New Codex entry: %s" % EnemyDefs.get_def(id).name, Color(1, 0.9, 0.5))
-	if f.won:
-		for aid in f.talk_rewards:  # (what a boss's talk promised: yours, and unlocked for good)
-			run.gain_artifact(aid)
-			if not _test_mode and SaveManager.unlock_artifact(aid):
-				Events.toast.emit("%s unlocked" % Artifacts.get_def(aid).name, Color(1, 0.85, 0.4))
-	for spell_name in ([] if _test_mode else SaveManager.boss_unlocks(f.defeated)):
-		Events.toast.emit("New spell unlocked: %s" % spell_name, Color(1, 0.85, 0.4))
-	var act_before := run.act
-	if not f.won and run.trial_fight:
-		run.finish_fight(f)  # (the Crowned Matador's trial: you wake on the map at 1 HP)
-		Events.toast.emit("The trial is over. You wake at 1 HP.", Color(1, 0.85, 0.5))
-		show_map()
-		return
-	if not f.won and run.can_revive():
-		# the Seed of Life: back to the start of this fight's preparation, as you were going in
-		run.revive()
-		Events.toast.emit("The Seed of Life gives you a second chance", Color(0.75, 1.0, 0.6))
-		_show_loadout(_last_ids)
-		return
-	run.finish_fight(f)
-	if _test_mode:
-		run.act = act_before  # (a boss would move on to the next act)
-	if run.over:
-		_end_run()
-		return
-	var steps: Array = []  # callables, each shows one screen and then calls the next
-	var banner := func(words: String) -> Callable:  # ("You won a card!": big words, a spinning light behind them; the user 2026-11-27)
-		return func(go):
-			await WinBanner.play(overlay_layer, words)
-			go.call()
-	var marbles := kind in ["fight", "elite"] and run.reward_kind() == "marble"  # (a normal fight or a mini boss: a card or a marble, 70 / 30 pseudo-random, the first one a card; the mini boss also always gives an artifact, the user 2026-11-27)
-	var offer := [] if marbles else run.spell_offer(3, kind)
-	var title: String = {"fight": "Victory", "elite": "The mini boss falls", "boss": "The boss falls: legendary cards"}.get(kind, "Victory")
-	if marbles:
-		var ms := run.marble_offer(3, RunState.ELITE_CARVED if kind == "elite" else RunState.CARVED)  # (a mini boss: carved likelier)
-		steps.append(banner.call("You won a Marble!"))
-		steps.append(func(go): _marble_choice(title, "Choose a marble for your bag.", ms, go))
-	if not offer.is_empty():
-		steps.append(banner.call("You won a card!"))
-		steps.append(func(go):
-			var ch := _choice(title, "Take one card. One you already have is upgraded instead.", offer, [], true)
-			ch.chosen.connect(func(i):
-				if i < 0:
-					go.call()
-				else:
-					_learn(String(offer[i].id), go)))
-	var dropped := f.drops.filter(func(aid): return not (aid in run.artifacts))
-	if not dropped.is_empty() or kind in ["elite", "boss"]:
-		steps.append(banner.call("You won an Artifact!"))
-	for aid in dropped:
-		steps.append(func(go):
-			run.gain_artifact(aid)  # (a sure drop, instead of the elite's choice: its card pops up)
-			go.call())
-	if kind == "elite" and dropped.is_empty():
-		var ao := run.artifact_offer(3)
-		if not ao.is_empty():
-			steps.append(func(go):
-				var ch := _choice("The elite dropped a relic", "Take one artifact.", [], ao, true)
-				ch.chosen.connect(func(i):
-					if i >= 0:
-						_pick_artifact(ao[i].id)
-					go.call()))
-	if kind == "boss":
-		var relics := run.boss_relic_offer()
-		if not relics.is_empty():
-			steps.append(func(go):
-				var ch := _choice("Legendary relic", "Only bosses drop these: more Essence every turn, or more spell slots.", [], relics, false)
-				ch.chosen.connect(func(i):
-					_pick_artifact(relics[i].id)
-					go.call()))
-	if run.reward_ticket != "":  # (a ticket dropped: its own scene, after the rewards)
-		var tid := run.reward_ticket
-		run.reward_ticket = ""
-		steps.append(banner.call("And also a Ticket!"))
-		steps.append(func(go):
-			await _tickets.offer(tid)
-			go.call())
-	if act_before == 2 and run.act == 3 and not _test_mode:
-		MatadorLore.flag("act2_end")  # (the end of Act 2 reached: the basement can be asked about)
-	if run.act != act_before:
-		steps.append(func(go):
-			var s := _message("Act %d cleared" % act_before, "You heal half your HP and press deeper into the wood.", ["Onward"], Color(0.9, 0.7, 1))
-			s.pressed.connect(func(_i): go.call()))
-	_run_steps(steps, 0)
+	_rewards.after_fight(f)
 
 
-## Take a card: yours is upgraded if you have it; a new one goes into your row or backpack. With both full (the backpack
-## holds RunState.MAX_BACKPACK), first choose a backpack card to throw away, or leave the new one. Then `then`.
 func _learn(id: String, then: Callable) -> void:
-	if run.has_room(id):
-		run.learn_spell(id)
-		then.call()
-		return
-	_make_room(id, then, true)
+	_rewards.learn(id, then)
 
 
-## Your row and backpack are full: throw a backpack card away for `id` (and take it, when `take`), or leave it.
 func _make_room(id: String, then: Callable, take: bool) -> void:
-	var back := run.backpack()
-	var ch := _choice("Your backpack is full", "Throw a card away to make room for %s, or skip to leave it." % run.db.get_spell(id).get("name", id),
-		back.map(func(b): return run.spell(b)), [], true)
-	ch.chosen.connect(func(k):
-		if k >= 0:
-			run.throw_away(String(back[k]))
-			if take:
-				run.learn_spell(id)
-		then.call())
+	_rewards.make_room(id, then, take)
 
 
-## Choose 1 of these marbles for your bag (or skip), then `go`.
 func _marble_choice(title: String, words: String, ms: Array, go: Callable) -> void:
-	var ov := Control.new()
-	ov.size = Vector2(1920, 1080)
-	ov.mouse_filter = Control.MOUSE_FILTER_STOP
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.75)
-	dim.size = Vector2(1920, 1080)
-	ov.add_child(dim)
-	var box := VBoxContainer.new()
-	box.size = Vector2(1920, 1080)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 24)
-	ov.add_child(box)
-	var t := UiTheme.heading(title, 44, Color(1, 0.9, 0.55))
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(t)
-	var w := UiTheme.label(words, 24, Color(0.95, 0.9, 0.8))
-	w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(w)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 70)
-	box.add_child(row)
-	for m in ms:
-		var col := VBoxContainer.new()
-		col.alignment = BoxContainer.ALIGNMENT_BEGIN  # (the marbles all on one line: their words below, however many lines, the user 2026-11-28)
-		var mv := MarbleView.make(m, 110.0)
-		mv.pressed.connect(func():
-			run.marble_bag.append(m)
-			Juice.pop(get_tree(), Juice.center(mv), MarbleView.COLS.get(String(m.c), Color.WHITE), "", true)  # (taken: a burst of its colour)
-			Audio.play("elem_pickup")
-			ov.queue_free()
-			go.call())
-		var cc := CenterContainer.new()
-		cc.add_child(mv)
-		Wiggle.attach(mv)  # (alive: it sways; under the mouse it wiggles more and glows; 2026-11-27)
-		col.add_child(cc)
-		var words2: String = "Any colour" if String(m.sym) == "star" else String({"F": "Fire", "W": "Water", "A": "Wind"}[m.c])
-		if String(m.sym) != "" and String(m.sym) != "star":
-			words2 += "\n" + String(MarbleView.SYM_WORDS.get(m.sym, ""))
-		var l := UiTheme.label(words2, 19, Color(0.95, 0.9, 0.8))
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(240, 0)
-		col.add_child(l)
-		row.add_child(col)
-	var skip := UiTheme.button("Skip", func():
-		ov.queue_free()
-		go.call(), 22)
-	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(skip)
-	overlay_layer.add_child(ov)
+	_rewards.marble_choice(title, words, ms, go)
 
 
 func _run_steps(steps: Array, i: int) -> void:
-	if i >= steps.size():
-		show_map()
-		return
-	steps[i].call(func(): _run_steps.call_deferred(steps, i + 1))
+	_rewards.run_steps(steps, i)
 
 
 func _choice(title: String, sub: String, spells: Array, arts: Array, can_skip: bool, pulse := false, hang := false) -> ChoiceScreen:
-	var c := ChoiceScreen.new()
-	c.pulse = pulse
-	c.hang = hang  # (the keepsakes: they dangle on the stage, in spotlights)
-	c.title = title
-	c.subtitle = sub
-	c.spells = spells
-	c.artifacts = arts
-	c.can_skip = can_skip
-	c.act = run.act
-	c.chosen.connect(func(i):
-		if i >= 0:
-			Audio.play("artifact_get" if not arts.is_empty() else "discovery_unlock"))
-	_put(c)
-	return c
+	return _rewards.choice(title, sub, spells, arts, can_skip, pulse, hang)
 
 
 func _end_run() -> void:
-	if _test_mode:  # (a lost test fight records nothing: back to the room map)
-		run.over = false
-		run.won = false
-		run.player.hp = run.player.max_hp
-		_test_flow.show_room_test()
-		return
-	_room_bg = "" if run.won else "screen_defeat"  # (no victory picture yet: the act's)
-	if not (is_instance_valid(current) and current.has_meta("result_sfx")):  # (the fight's Defeat sign already played its sound)
-		Audio.play("victory_fanfare" if run.won else "defeat_stinger")
-	Audio.stop_music()
-	SaveManager.record_run(run.act, run.kills, run.won)
-	SaveManager.clear_run()  # the run is over: nothing to continue
-	var title := "The last tree stands!" if run.won else "The last tree has fallen"
-	var body := "Act %d reached · %d enemies defeated · %d spells learned" % [run.act, run.kills, run.spellbook.size() - 4]
-	if run.player.death_note != "":
-		body = run.player.death_note + "\n\n" + body
-	var s := _message(title, body, ["Play again", "Main menu"], Color(0.6, 1, 0.5) if run.won else UiTheme.DANGER)
-	s.pressed.connect(func(i):
-		if i == 0:
-			start_run()
-		else:
-			run = null
-			show_menu())
+	_rewards.end_run()
 
 
 # ------------------------------------------------------------------ forwarders (the Test mode code lives in test_flow.gd; tools/ call these names)

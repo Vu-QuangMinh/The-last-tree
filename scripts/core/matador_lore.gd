@@ -50,11 +50,11 @@ const QUESTIONS := [
 ]
 
 
-static func _save() -> Node:
-	var tree := Engine.get_main_loop() as SceneTree
-	if tree == null or not tree.root.has_node("SaveManager"):
-		return null
-	return tree.root.get_node("SaveManager")
+static var store: Object = null
+
+
+static func _save() -> Object:
+	return store
 
 
 ## Something about the story was found (kept across runs): "aole", "church_listened", "merchant_quest", "princess", "act2_end".

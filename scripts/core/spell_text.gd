@@ -1,4 +1,4 @@
-﻿class_name SpellText
+class_name SpellText
 extends RefCounted
 ## Rules text for spells: short, plain sentences, one per effect. The same words go on the card face and
 ## in the tooltip (where each keyword is also explained). Everything Fire / Water / Air is "Essence": yours

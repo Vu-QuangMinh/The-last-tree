@@ -3,10 +3,14 @@ extends RefCounted
 ## Animations and effects (moved out of fight_screen.gd, docs/plan_dot3_kien_truc.md L15): the code is unchanged except that FightScreen's own members are reached through `scr.`.
 
 var scr: FightScreen
+var _cards: FightCardAnim
+var _boss: FightBossAnim
 
 
 func _init(p_owner: FightScreen) -> void:
 	scr = p_owner
+	_cards = FightCardAnim.new(p_owner)
+	_boss = FightBossAnim.new(p_owner)
 
 
 var _shot_fired := false  # the shot already showed the hit, so the spell's own fly-in is skipped
@@ -303,7 +307,7 @@ func _finish() -> void:
 	if scr.fight.won and not dillo.is_empty():
 		await scr._h_talk._armadillo_ending(dillo[0])
 	for r in scr.fight.enemies.filter(func(e): return e.has_meta("yielded")):
-		await _retainer_yields(r)
+		await _boss._retainer_yields(r)
 	if scr.fight.won and scr.stage_flow and scr._stage != null:  # Puppet Stage: the Victory sign drops from behind the ceiling, the HUD sinks
 		await FightWait.seconds(scr, 0.5)
 		var perfect_run: bool = scr.fight.player.damage_taken <= 0.0
@@ -719,7 +723,7 @@ func _cull_dead() -> void:
 			if is_instance_valid(old):
 				if is_instance_valid(old.creature) and not old.creature.has_meta("shattered"):  # (already broken in its killing swing: "enemy_dies")
 					if old.creature.has_rig():
-						_shatter_arm(old.creature)
+						_boss._shatter_arm(old.creature)
 					else:
 						PuppetShatter.spawn(scr, old.creature)
 				var par := old.get_parent()
@@ -957,7 +961,7 @@ func _anim_event(ev: Dictionary) -> void:
 		"spell_effect":
 			await _spell_fly(ev)
 		"forgery":
-			await _forgery(ev.tickets)
+			await _cards._forgery(ev.tickets)
 		"thunder":
 			await _thunder(ev.enemy)
 		"power_proc":
@@ -1001,13 +1005,13 @@ func _anim_event(ev: Dictionary) -> void:
 			await _wait(maxf(0.3, 0.11 * ev.targets.size()) if ev.op == "barrage" else 0.3)  # (a volley lasts as long as its shots)
 		"enemy_turn":
 			_necro_peek(ev.enemy)
-			await _enemy_turn_start(ev)
+			await _boss._enemy_turn_start(ev)
 		"enemy_done":
 			for v in scr._views.values():
 				v.modulate = Color.WHITE
-			await _file_turn_box()
+			await _boss._file_turn_box()
 		"attack":
-			await _enemy_attack(ev)
+			await _boss._enemy_attack(ev)
 		"enemy_dies":  # (2026-11-27: a kill is a moment: a hit-stop, a shake, a burst of light from where it stood)
 			Audio.play("enemy_defeat")
 			if ev.enemy != null:
@@ -1032,13 +1036,13 @@ func _anim_event(ev: Dictionary) -> void:
 				_shake(10.0)
 				await _wait(0.2)
 		"move_cancelled":  # (your chant held an enemy move's pattern: its marbles hit the card one by one and it breaks, test mana hungry_1)
-			await _break_anti(ev)
+			await _cards._break_anti(ev)
 		"anti_cast":  # (an enemy's big move goes off from its card, looking like what it does)
-			await _anti_cast(ev)
+			await _cards._anti_cast(ev)
 		"foe_hex":  # (an enemy curses you: Weaken, Expose, Lock... the curse flies from it into your chant)
 			var hv: EnemyView = scr._views.get(ev.enemy)
 			if hv != null and is_instance_valid(hv) and is_instance_valid(hv.creature):
-				await _foe_hex(hv, String(HEX_KIND.get(String(ev.get("what", "")), "curse")))
+				await _boss._foe_hex(hv, String(FightBossAnim.HEX_KIND.get(String(ev.get("what", "")), "curse")))
 		"refresh":
 			scr._h_hud._sync_views()
 			scr._h_hud._refresh_all()
@@ -1047,7 +1051,7 @@ func _anim_event(ev: Dictionary) -> void:
 			scr._h_hud._refresh_all()
 			await _wait(0.25)
 		"enemy_move":
-			await _enemy_move_fx(ev)
+			await _boss._enemy_move_fx(ev)
 		"dot":
 			var v: EnemyView = scr._views.get(ev.enemy)
 			if v:
@@ -1057,7 +1061,7 @@ func _anim_event(ev: Dictionary) -> void:
 			scr._h_hud._refresh_all()
 			await _wait(0.5)
 		"annihilate":
-			await _annihilate_enemies(ev.el, ev.targets)
+			await _cards._annihilate_enemies(ev.el, ev.targets)
 		"take_off":
 			# a knocked-down flyer gets back up into the air: its flying picture again, lifted, its shadow left on the floor
 			Audio.play("sfx_ethereal_apply", -4.0, 1.3)
@@ -1094,7 +1098,7 @@ func _anim_event(ev: Dictionary) -> void:
 			scr._h_hud._sync_views()
 			scr._h_hud._refresh_all()
 			if not ev.get("gains", []).is_empty():
-				await _mend_light(ev.enemy, ev.gains)
+				await _boss._mend_light(ev.enemy, ev.gains)
 			else:
 				await _wait(0.2)
 		"stolen":
@@ -1120,7 +1124,7 @@ func _anim_event(ev: Dictionary) -> void:
 			scr._h_hud._refresh_all()
 			await _wait(0.2)
 		"laser":
-			await _eye_laser(ev.enemy)
+			await _boss._eye_laser(ev.enemy)
 		"veil_falls":
 			Audio.play("boss_phase_change")
 			scr._h_hud._sync_views()
@@ -1131,7 +1135,7 @@ func _anim_event(ev: Dictionary) -> void:
 			while vv != null and is_instance_valid(vv.creature) and vv.creature.unveiling():  # (the Veiled Eyes' unveiling plays out before anything else)
 				await FightWait.frame(scr)
 		"spider_steal":
-			await _spider_steal(ev.enemy, ev.spell)
+			await _boss._spider_steal(ev.enemy, ev.spell)
 		"boss_phase":
 			Audio.play("boss_phase_change")
 		"boss_defeat":
@@ -1154,16 +1158,16 @@ func _anim_event(ev: Dictionary) -> void:
 				if cocoon_view != null:
 					var dropped := [false]
 					(func():
-						await _drop_view_in(cocoon_view)
+						await _boss._drop_view_in(cocoon_view)
 						dropped[0] = true).call()
 					if scr._spider_away != null:  # the spider follows the cocoon down a second after it
 						await _wait(1.0)
-						await _spider_return(scr._spider_away)
+						await _boss._spider_return(scr._spider_away)
 					while not dropped[0]:
 						await FightWait.frame(scr)
 				await _wait(0.25)
 		"spider_return":
-			await _spider_return(ev.enemy)
+			await _boss._spider_return(ev.enemy)
 		"meteor":
 			# Chaos Meteor: a fireball falls from the sky onto this enemy
 			var mv: EnemyView = scr._views.get(ev.enemy)
@@ -1231,9 +1235,9 @@ func _anim_event(ev: Dictionary) -> void:
 			scr._h_hud._refresh_all()
 			await _wait(0.3)
 		"hourglass_dust":
-			await _hourglass_dust(ev.enemy)
+			await _cards._hourglass_dust(ev.enemy)
 		"hammer":
-			await _hammer_fx(ev)
+			await _cards._hammer_fx(ev)
 		"invoke":
 			var iv: EnemyView = scr._views.get(ev.enemy)
 			if iv:
@@ -1717,294 +1721,6 @@ func _result_banner(kind: String) -> bool:
 # ------------------------------------------------------------------ Annihilate
 
 
-## The screen dims; Fire, Water and Air float softly out of the card and shine. Pick one (click, or F / W / A):
-## the other two drift back into the card and vanish, and the chosen one shakes violently, cracks and shatters.
-## A charge goes off: its hourglass runs out and crumbles to dust (0.75 s), then the hit.
-func _hourglass_dust(e: EnemyState) -> void:
-	var v: EnemyView = scr._views.get(e)
-	var chip: Control = v.intent_chip() if v else null
-	if chip == null:
-		return
-	# a picture of the bubble (a copy, drawn on its own), which then turns to dust in its place (see DustCloud)
-	var pad := Vector2(4, 4)
-	var vp := SubViewport.new()
-	vp.size = Vector2i(chip.size + pad * 2.0)
-	vp.transparent_bg = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	scr.add_child(vp)
-	var copy := IntentChip.make(e)
-	copy.position = pad
-	copy.size = chip.size
-	vp.add_child(copy)
-	await FightWait.frame(scr)
-	await FightWait.frame(scr)
-	var img := vp.get_texture().get_image()
-	vp.queue_free()
-	chip.modulate.a = 0.0
-	DustCloud.crumble(scr._fx, img, chip.global_position - pad * chip.get_global_transform().get_scale(), chip.get_global_transform().get_scale().x, 0.75)
-	Audio.play("sfx_dust")
-	await _wait(0.75)
-
-
-## The Hammer Hand strikes a spell: a thump, the card jolts and cracks. On the last hit it's broken: cracked all over, grey.
-func _hammer_fx(ev: Dictionary) -> void:
-	var card := _card_for(ev.id)
-	var v: EnemyView = scr._views.get(ev.enemy)
-	var cr: Creature = v.creature if v else null
-	var reached := card != null and cr != null and cr.has_rig() and Creature.POKE_TIP.has(ev.enemy.id)
-	if reached:  # (the Hammer Hand's arm reaches over the screen and brings the hammer down ON the card)
-		cr.tip_z = PuppetStage.CEILING_Z + 3
-		cr.poke_target = card.global_position + card.size * card.scale / 2.0
-		var reach := scr.create_tween()
-		reach.tween_property(cr, "poke", 1.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		await reach.finished
-		_hammer_retreat(cr)
-	elif v and v.creature.has_rig():  # (no art to reach with: it swings in place)
-		_arm_swing(v.creature, 1.0)
-		await _wait(0.23)
-	if card and v and not reached:
-		var from := v.creature.global_position + v.creature.size / 2.0
-		var to := card.global_position + card.size * card.scale / 2.0
-		Comet.launch(scr._fx, from, to, Color(0.75, 0.62, 0.5))
-		await _wait(0.4)
-	if not UiSkin.is_puppet():  # (Puppet: sfx_card_hit / sfx_card_break play with the planks)
-		Audio.play("sfx_hammer_thump")
-	_shake(8.0)
-	if card == null:
-		return
-	if ev.broken:
-		# broken: it stays in the row, cracked all over and greyed out (it can't be cast for the rest of the fight)
-		card.cracks = 3
-		card.refresh()
-		if UiSkin.is_puppet():
-			await _split_card(card, 3, true)
-			Audio.play("sfx_card_break")
-		else:
-			Audio.play("sfx_hammer_thump")
-		scr._h_hud._refresh_all()
-		await _wait(0.3)
-		return
-	card.cracks = ev.hits
-	card.refresh()
-	if UiSkin.is_puppet():  # (the card is cut into planks that stay together: 1 hit 5, 2 hits 10)
-		await _split_card(card, int(ev.hits), true)
-		await _wait(0.2)
-		return
-	var home := card.position
-	var tw := card.create_tween()
-	tw.tween_property(card, "position", home + Vector2(0, 10), 0.05)
-	tw.tween_property(card, "position", home, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Vfx.make(scr._fx, 70).burst(card.global_position + card.size * card.scale / 2.0, 10, Color(0.9, 0.95, 1.0), Vector2(60, 200), Vector2(0.2, 0.45), Vector2(2, 4), Vfx.SHARD)
-	await _wait(0.35)
-
-
-## After the blow the hammer stays on the card a moment, then the arm goes back to its place.
-func _hammer_retreat(cr: Creature) -> void:
-	await _wait(0.5)
-	if not is_instance_valid(cr):
-		return
-	var back := scr.create_tween()
-	back.tween_property(cr, "poke", 0.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await back.finished
-	if is_instance_valid(cr):
-		cr.poke = 0.0
-		cr.tip_z = 0
-
-
-## A picture of a spell card (as it is, without cracks), with 8 px of margin: (texture, margin).
-func _card_picture(card: SpellCard) -> Array:
-	var pad := Vector2(8, 8)
-	var vp := SubViewport.new()
-	vp.size = Vector2i(Vector2(SpellCard.W, SpellCard.H) + pad * 2.0)
-	vp.transparent_bg = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	scr.add_child(vp)
-	var copy := SpellCard.make(card.spell)
-	copy.is_zoom_copy = true
-	copy.position = pad
-	vp.add_child(copy)
-	await FightWait.frame(scr)
-	await FightWait.frame(scr)
-	var tex := ImageTexture.create_from_image(vp.get_texture().get_image())
-	vp.queue_free()
-	return [tex, pad]
-
-
-## Puppet Stage: a card the Hammer Hand has hit `hits` times is cut into planks (CardSplit) that stay in place; `thump` plays the blow.
-func _split_card(card: SpellCard, hits: int, thump: bool) -> void:
-	if not is_instance_valid(card) or card.get_meta("split_level", 0) == hits:
-		return
-	card.set_meta("split_level", hits)
-	var pic: Array = await _card_picture(card)
-	if not is_instance_valid(card):
-		return
-	var old: Node = card.get_meta("split_node") if card.has_meta("split_node") else null  # (get_meta with a null default prints an error in Godot 4)
-	if is_instance_valid(old):
-		old.queue_free()
-	var sp := CardSplit.make(pic[0], pic[1], Vector2(SpellCard.W, SpellCard.H), hits)
-	card.add_child(sp)
-	card.set_meta("split_node", sp)
-	if thump:
-		sp.thump()
-		Audio.play("sfx_card_hit")
-
-
-## Puppet Stage: the third blow. The card breaks like a puppet that dies (PuppetShatter): ten planks, but they only fall where they are.
-func _break_card_wood(card: SpellCard) -> void:
-	var pic: Array = await _card_picture(card)
-	var pad: Vector2 = pic[1]
-	var tex: Texture2D = pic[0]
-	var sc := card.scale
-	var rect := Rect2(card.global_position - pad * sc, tex.get_size() * sc)
-	card.modulate.a = 0.0
-	var old: Node = card.get_meta("split_node") if card.has_meta("split_node") else null  # (get_meta with a null default prints an error in Godot 4)
-	if is_instance_valid(old):
-		old.queue_free()
-	PuppetShatter.spawn_picture(scr, tex, rect, card.global_position.y + SpellCard.H * sc.y + 30.0, "sfx_card_break")
-	await _wait(1.0)
-
-
-## A spell card breaks like glass: a picture of it is cut into shards (a Delaunay triangulation, denser around the
-## impact) that burst out, tumble and fall, then fade. The sound of breaking glass, then the pieces clinking down.
-func _shatter_card(card: SpellCard) -> void:
-	var card_size := Vector2(SpellCard.W, SpellCard.H)
-	var pad := Vector2(8, 8)
-	var vp := SubViewport.new()
-	vp.size = Vector2i(card_size + pad * 2.0)
-	vp.transparent_bg = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	scr.add_child(vp)
-	var copy := SpellCard.make(card.spell)
-	copy.is_zoom_copy = true
-	copy.cracks = 2
-	copy.position = pad
-	vp.add_child(copy)
-	await FightWait.frame(scr)
-	await FightWait.frame(scr)
-	var tex: Texture2D = vp.get_texture()
-	var origin := card.global_position - pad * card.scale
-	var sc := card.scale
-	card.modulate.a = 0.0
-	Audio.play("sfx_glass_break")
-	# the cut: corners, edge points, and more points near the impact
-	var impact := pad + card_size * Vector2(randf_range(0.35, 0.65), randf_range(0.35, 0.6))
-	var pts := PackedVector2Array([pad, pad + Vector2(card_size.x, 0), pad + card_size, pad + Vector2(0, card_size.y)])
-	for i in 6:
-		pts.append(pad + Vector2(card_size.x * randf(), 0))
-		pts.append(pad + Vector2(card_size.x * randf(), card_size.y))
-	for i in 3:
-		pts.append(pad + Vector2(0, card_size.y * randf()))
-		pts.append(pad + Vector2(card_size.x, card_size.y * randf()))
-	for i in 10:
-		pts.append(pad + Vector2(randf() * card_size.x, randf() * card_size.y))
-	for i in 8:
-		pts.append(impact + Vector2.from_angle(randf() * TAU) * randf_range(8, 45))
-	var tris := Geometry2D.triangulate_delaunay(pts)
-	var shards := []
-	for t in range(0, tris.size(), 3):
-		var a := pts[tris[t]]
-		var b := pts[tris[t + 1]]
-		var c := pts[tris[t + 2]]
-		var mid := (a + b + c) / 3.0
-		var poly := Polygon2D.new()
-		poly.texture = tex
-		poly.polygon = PackedVector2Array([a - mid, b - mid, c - mid])
-		poly.uv = PackedVector2Array([a, b, c])
-		poly.position = origin + mid * sc
-		poly.scale = sc
-		poly.z_index = 60
-		scr._fx.add_child(poly)
-		var out := (mid - impact).normalized() if mid.distance_to(impact) > 1.0 else Vector2.UP
-		shards.append({"n": poly, "p0": poly.position, "v": out * randf_range(90, 260) + Vector2(0, randf_range(-220, -60)),
-			"w": randf_range(-9.0, 9.0)})
-	var dur := 1.1
-	var t0 := Time.get_ticks_msec() / 1000.0
-	var clinks := [0.32, 0.5, 0.7]
-	while true:
-		var t := Time.get_ticks_msec() / 1000.0 - t0
-		if not clinks.is_empty() and t >= clinks[0]:
-			clinks.pop_front()
-			Audio.play("sfx_glass_clank", -4.0, randf_range(0.85, 1.25))
-		for sh in shards:
-			var n: Polygon2D = sh.n
-			n.position = sh.p0 + sh.v * t + Vector2(0, 900.0) * t * t * 0.5
-			n.rotation = sh.w * t
-			n.modulate.a = clampf((dur - t) / 0.4, 0.0, 1.0)
-		if t >= dur:
-			break
-		await FightWait.frame(scr)
-	for sh in shards:
-		sh.n.queue_free()
-	if is_instance_valid(vp):
-		vp.queue_free()
-
-
-## Shake an orb hard while cracks spread across it, then burst it into sparks.
-func _crack_and_shatter(ic: ElementIcon, strength: float, dur: float) -> void:
-	var home := ic.position
-	Audio.play("sfx_lock_break")
-	var cr := ic.create_tween()
-	cr.tween_property(ic, "cracked", 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	_quake(dur, 20.0)
-	var steps := int(dur / 0.035)
-	var sh := ic.create_tween()
-	for k in steps:
-		var amp := strength * (0.4 + 0.6 * float(k) / steps)
-		sh.tween_property(ic, "position", home + Vector2(randf_range(-amp, amp), randf_range(-amp, amp)), 0.035)
-	var redraw := func(): if is_instance_valid(ic): ic.queue_redraw()
-	for k in steps:
-		scr.get_tree().create_timer(k * 0.035).timeout.connect(redraw)
-	await _wait(dur)
-	if not is_instance_valid(ic):
-		return
-	ShardBurst.burst(scr._fx, ic.global_position + ic.size / 2.0, Elements.COLORS.get(ic.el, Color.WHITE), ic.size.x * ic.scale.x)
-	_shake(strength * 0.6)
-	var boom := ic.create_tween().set_parallel(true)
-	boom.tween_property(ic, "scale", ic.scale * 1.6, 0.18)
-	boom.tween_property(ic, "modulate:a", 0.0, 0.18)
-	boom.chain().tween_callback(ic.queue_free)
-	await _wait(0.45)
-
-
-## Every Essence of that element on the enemies shakes, cracks and bursts, the same way.
-func _annihilate_enemies(el: String, targets: Array) -> void:
-	var icons := []
-	for e in targets:
-		var v: EnemyView = scr._views.get(e)
-		if v == null:
-			continue
-		for ic in v._hp_icons:
-			if is_instance_valid(ic) and ic.el == el:
-				icons.append(ic)
-	if icons.is_empty():
-		return
-	for ic in icons:
-		ic.pivot_offset = ic.size / 2.0
-		_crack_on_the_spot(ic)
-	_quake(1.4, 18.0)
-	await _wait(1.55)
-	_shake(14.0)
-	Audio.play("sfx_damage_hit")
-	await _wait(0.2)
-
-
-## Like _crack_and_shatter, for an orb that sits in a row (its container owns its position, so it shakes by
-## rotation and a small nudge of its drawing instead).
-func _crack_on_the_spot(ic: ElementIcon) -> void:
-	var cr := ic.create_tween()
-	cr.tween_property(ic, "cracked", 1.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	var sh := ic.create_tween()
-	for k in 40:
-		var amp := 0.1 + 0.35 * k / 40.0
-		sh.tween_property(ic, "rotation", randf_range(-amp, amp), 0.035)
-	sh.tween_property(ic, "rotation", 0.0, 0.03)
-	var boom := ic.create_tween()
-	boom.tween_interval(1.42)
-	boom.tween_callback(func(): if is_instance_valid(ic): ShardBurst.burst(scr._fx, ic.global_position + ic.size / 2.0, Elements.COLORS.get(ic.el, Color.WHITE), ic.size.x))
-	boom.tween_property(ic, "scale", Vector2(1.5, 1.5), 0.15)
-	boom.parallel().tween_property(ic, "modulate:a", 0.0, 0.15)
-
-
 func _card_for(id: String) -> SpellCard:
 	for c in scr._cards:
 		if c.spell.id == id and is_instance_valid(c):
@@ -2220,277 +1936,6 @@ var _fx_back: Control
 var _revealing := false
 
 
-## Your chant breaks an enemy's anti-spell (the user 2026-11-29): the marbles of the chant that match its pattern fly
-## at it one at a time, each to its orb, each a crack; then it shatters into pieces that fall to the stage and fade.
-func _break_anti(ev: Dictionary) -> void:
-	var v: EnemyView = scr._views.get(ev.get("enemy"))
-	var card: SpellCard = v.take_anti(String(ev.get("name", ""))) if v != null and is_instance_valid(v) else null
-	if card == null:
-		Audio.play("spell_glow")
-		await _wait(0.3)
-		return
-	card.visible = true
-	card.set_doomed(true)
-	var pat := String(card.spell.get("pattern", ""))
-	var chant := String(scr.fight.call("chant_string")) if scr.fight.has_method("chant_string") else ""
-	var starts: Array = Chant.occurrences(pat, chant) if pat != "" and chant != "" else []
-	var st: int = int(starts[0]) if not starts.is_empty() else -1
-	var slots: Array = scr._chant_row.get_children().filter(func(n): return n is Panel and not n.is_queued_for_deletion()) if is_instance_valid(scr._chant_row) else []
-	var orbs: Array = card.live_orbs()
-	var fly := 0.3
-	for j in orbs.size():
-		var o: Control = orbs[j]
-		if not is_instance_valid(o) or not is_instance_valid(card):
-			break
-		var el := pat[j] if j < pat.length() else "F"
-		var from: Vector2 = scr._chant_row.get_global_rect().get_center() if is_instance_valid(scr._chant_row) else Vector2(960, 800)
-		if st >= 0 and st + j < slots.size():
-			for ic in slots[st + j].get_children():
-				if ic is ElementIcon:
-					from = ic.get_global_rect().get_center()
-					el = String(ic.el)
-					_hop(ic, 16.0)
-		var col: Color = Elements.COLORS.get(el, Color(1.0, 0.9, 0.5))
-		var cm := Comet.launch(scr._fx, from, o.get_global_rect().get_center(), col)
-		cm.dur = fly
-		cm.rise = 90.0
-		Audio.play(FightScreen.LAUNCH_SFX.get(el, "elem_pickup"), -6.0)
-		var hit := func() -> void:
-			if not is_instance_valid(card) or not is_instance_valid(o):
-				return
-			var at := o.get_global_rect().get_center() - scr._fx.global_position
-			var fx := Vfx.make(scr._fx, 84)
-			fx.glow(at, 90.0, col.lightened(0.4), 0.25)
-			fx.burst(at, 14, col.lightened(0.3), Vector2(120, 360), Vector2(0.2, 0.4), Vector2(3, 7))
-			o.pivot_offset = o.size / 2.0
-			var ot := o.create_tween()
-			ot.tween_property(o, "scale", Vector2(1.5, 1.5), 0.06)
-			ot.parallel().tween_property(o, "modulate", Color(2.2, 2.2, 2.2), 0.06)
-			ot.tween_property(o, "scale", Vector2.ONE, 0.16)
-			ot.parallel().tween_property(o, "modulate", Color(0.55, 0.55, 0.55), 0.16)  # (spent: dark)
-			card.pivot_offset = card.size / 2.0
-			var ct := card.create_tween()
-			for w in 3:
-				ct.tween_property(card, "rotation", 0.045 * (1.0 - w * 0.3) * (1.0 if w % 2 == 0 else -1.0), 0.035)
-			ct.tween_property(card, "rotation", 0.0, 0.04)
-			if card._cracks != null:
-				card._cracks.set_level(mini(2, 1 + j * 2 / maxi(1, orbs.size() - 1)), String(card.spell.get("id", "")))
-			Audio.play("sfx_glass_clank", -8.0)
-		scr.get_tree().create_timer(fly).timeout.connect(hit)
-		await _wait(0.17)
-	await _wait(fly + 0.15)
-	if is_instance_valid(card):
-		ShowFx.broken(scr, card)
-		await _shatter_anti(card, v)
-
-
-## The card bursts into glass-like shards (a picture of it as it looks now, cut from the impact point outwards) that
-## fall onto the stage, bounce a little and fade.
-func _shatter_anti(card: SpellCard, v: EnemyView) -> void:
-	var vp := card.get_viewport()
-	var img: Image = vp.get_texture().get_image() if vp != null else null
-	var sz := card.size
-	var gx := card.get_global_transform()
-	var cx := card.get_global_transform_with_canvas()
-	var vis := vp.get_visible_rect().size if vp != null else Vector2.ZERO
-	var tex: Texture2D = null
-	if img != null and not img.is_empty() and vis.x > 0.0:
-		var k := minf(img.get_width() / vis.x, img.get_height() / vis.y)
-		var off := (Vector2(img.get_width(), img.get_height()) - vis * k) / 2.0
-		var p0 := cx * Vector2.ZERO * k + off
-		var p1 := cx * sz * k + off
-		var r := Rect2i(Vector2i(p0.floor()), Vector2i((p1 - p0).ceil())).intersection(Rect2i(0, 0, img.get_width(), img.get_height()))
-		if r.size.x > 4 and r.size.y > 4:
-			tex = ImageTexture.create_from_image(img.get_region(r))
-	if tex == null:  # (no picture to cut: it fizzles away as before)
-		await card.fizzle_out()
-		card.queue_free()
-		return
-	var at0 := gx * (sz / 2.0) - scr._fx.global_position
-	var flash := Vfx.make(scr._fx, 86)
-	flash.glow(at0, 260.0, Color(1.0, 0.35, 0.3, 0.9), 0.35)
-	flash.glow(at0, 120.0, Color(1, 1, 1, 1.0), 0.15)
-	flash.ring(at0, 20.0, 240.0, Color(1.0, 0.45, 0.4), 0.4, 8.0)
-	flash.burst(at0, 26, Color(1.0, 0.85, 0.9), Vector2(200, 600), Vector2(0.3, 0.6), Vector2(3, 7))
-	Audio.play("sfx_glass_break")
-	_shake(7.0)
-	_hitstop(0.06)
-	var gs := gx.get_scale()
-	var origin := gx * Vector2.ZERO - scr._fx.global_position
-	var floor_y := origin.y + sz.y * gs.y + 260.0
-	if v != null and is_instance_valid(v) and is_instance_valid(v.creature):
-		floor_y = v.creature.get_global_rect().end.y - scr._fx.global_position.y - 6.0
-	card.queue_free()
-	# the cut: from an impact point near the middle, jittered points round the edge, a fan of slices, each cut in two
-	var imp := sz * Vector2(randf_range(0.4, 0.6), randf_range(0.4, 0.6))
-	var edge: Array = [Vector2.ZERO, Vector2(sz.x, 0), sz, Vector2(0, sz.y)]
-	for q in 10:
-		var t := randf() * 2.0 * (sz.x + sz.y)
-		if t < sz.x:
-			edge.append(Vector2(t, 0))
-		elif t < sz.x + sz.y:
-			edge.append(Vector2(sz.x, t - sz.x))
-		elif t < 2.0 * sz.x + sz.y:
-			edge.append(Vector2(2.0 * sz.x + sz.y - t, sz.y))
-		else:
-			edge.append(Vector2(0, 2.0 * (sz.x + sz.y) - t))
-	edge.sort_custom(func(a, b): return (a - imp).angle() < (b - imp).angle())
-	var polys: Array = []
-	for i in edge.size():
-		var a: Vector2 = edge[i]
-		var b: Vector2 = edge[(i + 1) % edge.size()]
-		if a.distance_to(b) < 2.0:
-			continue
-		var qa: Vector2 = imp.lerp(a, randf_range(0.35, 0.6))
-		var qb: Vector2 = imp.lerp(b, randf_range(0.35, 0.6))
-		polys.append([imp, qa, qb])
-		polys.append([qa, a, b, qb])
-	var holder := Node2D.new()
-	holder.z_index = 60
-	scr._fx.add_child(holder)
-	var tsz := tex.get_size()
-	var shards: Array = []
-	for pts in polys:
-		var c := Vector2.ZERO
-		for p in pts:
-			c += p
-		c /= pts.size()
-		var poly := Polygon2D.new()
-		poly.texture = tex
-		var pv := PackedVector2Array()
-		var uv := PackedVector2Array()
-		for p in pts:
-			pv.append((p - c) * gs)
-			uv.append(p / sz * tsz)
-		poly.polygon = pv
-		poly.uv = uv
-		poly.position = origin + c * gs
-		holder.add_child(poly)
-		var out := (c - imp).normalized() if c.distance_to(imp) > 1.0 else Vector2.UP
-		shards.append({"n": poly, "v": out * randf_range(90.0, 330.0) + Vector2(0, -randf_range(60.0, 260.0)), "w": randf_range(-7.0, 7.0), "rest": false})
-	var life := 1.6
-	var step := func(t: float) -> void:
-		for sh in shards:
-			var n: Polygon2D = sh.n
-			if not is_instance_valid(n):
-				continue
-			var dt := 1.0 / 60.0
-			if not sh.rest:
-				sh.v += Vector2(0, 1500.0) * dt
-				n.position += sh.v * dt
-				n.rotation += sh.w * dt
-				if n.position.y > floor_y and sh.v.y > 0.0:
-					n.position.y = floor_y
-					sh.v = Vector2(sh.v.x * 0.45, -sh.v.y * 0.28)
-					sh.w *= 0.4
-					if absf(sh.v.y) < 60.0:
-						sh.rest = true
-			n.modulate.a = clampf((life - t) / 0.55, 0.0, 1.0)
-	var tw := holder.create_tween()
-	tw.tween_method(step, 0.0, life, life)
-	tw.tween_callback(holder.queue_free)
-	await _wait(0.45)
-
-
-## An enemy's big move goes off (test mana hungry_1, the user 2026-11-29): its card on its head lights up and casts it
-## the way your own spells look (a strike, fire, a curse, a heal, a shield...), from the card to where it lands; the
-## card is used up.
-func _anti_cast(ev: Dictionary) -> void:
-	var e: EnemyState = ev.get("enemy")
-	var v: EnemyView = scr._views.get(e) if e != null else null
-	if v == null or not is_instance_valid(v):
-		return
-	var card: SpellCard = v.take_anti(String(ev.get("name", "")))
-	var from: Vector2 = v.creature.get_global_rect().get_center() if is_instance_valid(v.creature) else Vector2(960, 400)
-	if card != null:
-		card.visible = true
-		card.pivot_offset = card.size / 2.0
-		from = card.get_global_transform() * (card.size / 2.0)
-		var gt := card.create_tween()
-		gt.tween_property(card, "scale", Vector2(1.14, 1.14) * card.base_scale, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		gt.parallel().tween_property(card, "self_modulate", Color(1.8, 1.5, 1.6), 0.16)
-		var at := from - scr._fx.global_position
-		var fx := Vfx.make(scr._fx, 84)
-		fx.glow(at, 300.0, Color(0.95, 0.4, 0.9, 0.8), 0.45)
-		fx.ring(at, 30.0, 220.0, Color(1.0, 0.6, 0.95), 0.4, 7.0)
-	var pp := scr._player_panel.get_global_rect().get_center()
-	_spot([Vector3(from.x, from.y, 240.0), Vector3(pp.x, pp.y, 260.0)], 2.0)  # (the lights go down on the enemy's big move too)
-	Audio.play("spell_glow")
-	await _wait(0.4)
-	if card != null and is_instance_valid(card):
-		card.fizzle_out()
-		get_tree_timer(0.6).connect(card.queue_free)
-	var parts: Array = []
-	var d = ev.get("do", {})
-	while d is Dictionary and not d.is_empty():
-		parts.append(d)
-		d = d.get("also", null)
-	var player := scr._player_panel.get_global_rect().get_center()
-	for p in parts:
-		var kind := String(p.get("kind", ""))
-		var n := int(p.get("n", 1))
-		var op := ""
-		var dests: Array = []
-		var on_you := {"body": _attack_point(), "row": _attack_point(), "rect": scr._chant_panel.get_global_rect() if is_instance_valid(scr._chant_panel) else Rect2(_attack_point() - Vector2(200, 50), Vector2(400, 100))}
-		var foes: Array = []
-		for w in scr._views.values():
-			if is_instance_valid(w) and is_instance_valid(w.creature) and not w.enemy.is_dead():
-				if kind.ends_with("_all") or w == v:
-					var r: Rect2 = w.creature.get_global_rect()
-					foes.append({"body": r.get_center(), "row": r.get_center(), "rect": r, "feet": Vector2(r.get_center().x, r.end.y)})
-		match kind:
-			"attack":
-				op = "strike"
-				dests = [on_you]
-				n = maxi(1, int(p.get("hits", 1)))
-			"burn":
-				op = "burn"
-				dests = [on_you]
-			"weak":
-				op = "weak"
-				dests = [on_you]
-			"vulnerable", "expose":
-				op = "expose"
-				dests = [on_you]
-			"confuse", "lock_cards", "silence", "freeze", "stun":
-				op = "curse"
-				dests = [on_you]
-			"heal", "heal_all":
-				op = "heal"
-				dests = foes
-			"block", "block_all":
-				op = "shield"
-				dests = foes
-			"thorns":
-				op = "thorns"
-				dests = foes
-			"power", "power_all":
-				for f in foes:  # (a red-gold surge rising through it)
-					var at2: Vector2 = f.body - scr._fx.global_position
-					var pfx := Vfx.make(scr._fx, 84)
-					pfx.glow(at2, 260.0, Color(1.0, 0.45, 0.15, 0.85), 0.6)
-					pfx.ring(at2, 20.0, 200.0, Color(1.0, 0.75, 0.3), 0.5, 9.0)
-					pfx.burst(at2 + Vector2(0, 60), 30, Color(1.0, 0.7, 0.25), Vector2(120, 360), Vector2(0.4, 0.8), Vector2(4, 9), Vfx.SPARK, 0.0, 0.9, -PI / 2.0)
-				Audio.play("spellfx_power" if Audio.has_sfx("spellfx_power") else "spell_glow")
-				await _wait(0.6)
-				continue
-			"summon", "summon_slime":
-				var at3 := from - scr._fx.global_position
-				var sfx := Vfx.make(scr._fx, 84)
-				sfx.glow(at3, 320.0, Color(0.5, 1.0, 0.55, 0.8), 0.6)
-				sfx.ring(at3, 30.0, 320.0, Color(0.6, 1.0, 0.6), 0.6, 10.0)
-				await _wait(0.45)
-				continue
-		if op == "" or dests.is_empty():
-			continue
-		var fx_group: String = FightScreen.EFFECT_FX.get(op, "")
-		if fx_group != "" and Audio.has_sfx("spellfx_" + fx_group):
-			Audio.play("spellfx_" + fx_group)
-		var wait := SpellFx.play(scr._fx, op, {"op": op, "n": n}, from, dests, Color(0.95, 0.45, 0.9), player, _shake, _hitstop)
-		if wait > 0.0:
-			await _wait(wait)
-
-
 func get_tree_timer(sec: float) -> Signal:
 	return scr.get_tree().create_timer(sec).timeout
 
@@ -2603,133 +2048,6 @@ func _infuse_show(ev: Dictionary) -> void:
 	await _wait(0.5)
 
 
-## FORGERY (was Alchemy; the user, 2026-11-28): for each new ticket the screen dims; bubbles of the three colours rise
-## from the card, twisting round each other, and meet in a ball of light in the middle of the screen, which becomes the
-## ticket, a shining light turning behind it. Click it: it shrinks and flies to its place, top left.
-func _forgery(ids: Array) -> void:
-	var r := scr.run
-	var bar: TicketBar = null
-	for n in scr.get_tree().root.find_children("*", "TicketBar", true, false):
-		bar = n
-	var first := r.tickets.size() - ids.size()
-	var hidden := []
-	if bar != null:  # (the new tickets are in your slots already: kept out of sight until they land there)
-		for c in bar.get_children():
-			if c is TicketView and int((c as TicketView).slot) >= first:
-				(c as TicketView).modulate.a = 0.0
-				hidden.append(c)
-	var card := _card_for("alchemy")
-	var from := (card.global_position + card.size * card.scale / 2.0) if card else Vector2(960, 800)
-	for k in ids.size():
-		await _forge_one(String(ids[k]), from, bar, first + k)
-	for c in hidden:
-		if is_instance_valid(c):
-			(c as TicketView).modulate.a = 1.0
-
-
-func _forge_one(id: String, from: Vector2, bar: TicketBar, slot: int) -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 6
-	scr.add_child(layer)
-	var ov := Control.new()
-	ov.size = Vector2(1920, 1080)
-	ov.mouse_filter = Control.MOUSE_FILTER_STOP
-	layer.add_child(ov)
-	var mid := Vector2(960, 470)
-	var st := {"t": 0.0, "rays": 0.0, "spin": 0.0}
-	ov.draw.connect(func():
-		ov.draw_rect(Rect2(Vector2.ZERO, ov.size), Color(0, 0, 0, minf(0.7, float(st.t) * 2.0)))
-		var g: float = st.rays
-		if g <= 0.0:
-			return
-		for ring in 4:  # (the shining light turning behind the ticket: soft rays, a glow)
-			var rr := 640.0 * g * (0.35 + ring * 0.22)
-			for k in 18:
-				var a0: float = float(st.spin) + TAU * k / 18.0
-				ov.draw_colored_polygon(PackedVector2Array([mid, mid + Vector2.from_angle(a0) * rr, mid + Vector2.from_angle(a0 + TAU / 40.0) * rr]), Color(1.0, 0.92, 0.6, 0.11 * (1.0 - ring * 0.2)))
-		for k in 6:
-			ov.draw_circle(mid, (230.0 - k * 34.0) * g, Color(1.0, 0.85, 0.45, 0.07)))
-	var ticker := func(dt: float) -> void:
-		st.t = float(st.t) + dt
-		st.spin = float(st.spin) + dt * 0.35
-		ov.queue_redraw()
-	var tk := Timer.new()  # (its own clock for the dim and the rays)
-	tk.wait_time = 1.0 / 60.0
-	tk.timeout.connect(func(): ticker.call(1.0 / 60.0))
-	ov.add_child(tk)
-	tk.start()
-	var fx := Vfx.make(ov, 5)
-	var cols := [Color(1.0, 0.45, 0.25), Color(0.35, 0.65, 1.0), Color(0.45, 0.95, 0.5)]
-	var rise := 1.0
-	for ci in 3:  # (three strands of bubbles, one per colour, twisting round each other as they rise and meet)
-		var col: Color = cols[ci]
-		var a0 := ci * TAU / 3.0
-		fx.emit(from, rise, 0.0, func(vv: Vfx, it: Vfx.Item, d: float) -> void:
-			var tt := it.t()
-			var axis := from.lerp(mid, tt * tt * (3.0 - 2.0 * tt))
-			var rad := 70.0 * (1.0 - tt) + 6.0
-			var ang := a0 + tt * 14.0
-			var p := axis + Vector2(cos(ang) * rad, sin(ang) * rad * 0.5)
-			if randf() < 40.0 * d:
-				var b := vv.part(p + SpellFx._jit(6), Vector2(0, -randf_range(10, 40)), col, randf_range(0.35, 0.6), randf_range(6, 12), Vfx.BUBBLE)
-				b.add = false
-				b.size1 = b.size0 * 0.6
-			var gl := vv.part(p, Vector2.ZERO, Color(col, 0.55), 0.12, 16.0)
-			gl.size1 = 4.0)
-	fx.glow(mid, 120.0, Color(1, 1, 1, 0.9), 0.5, rise - 0.15)  # (the ball of light they make)
-	fx.glow(mid, 260.0, Color(1.0, 0.9, 0.6, 0.6), 0.7, rise - 0.15)
-	fx.ring(mid, 10.0, 260.0, Color(1, 0.95, 0.75), 0.45, 9.0, rise)
-	await scr.get_tree().create_timer(rise + 0.1).timeout
-	if not is_instance_valid(ov):
-		return
-	st.rays = 1.0
-	fx.flare(mid, 700.0, Color(1, 0.95, 0.8, 0.9), 0.35)
-	fx.burst(mid, 30, Color(1, 0.95, 0.75), Vector2(200, 560), Vector2(0.4, 0.8), Vector2(4, 9))
-	var tv := TicketView.make(id, 200.0)
-	tv.size = tv.custom_minimum_size
-	tv.position = mid - tv.size / 2.0
-	tv.pivot_offset = tv.size / 2.0
-	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tv.scale = Vector2(0.1, 0.1)
-	layer.add_child(tv)  # (over the dimmed screen, not in it: the dim fades away as it flies)
-	tv.create_tween().tween_property(tv, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	var name_l := UiTheme.heading(String(Tickets.get_def(id).get("name", "")), 40, Color(1.0, 0.9, 0.55))
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.size = Vector2(1920, 60)
-	name_l.position = Vector2(0, mid.y + 130)
-	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ov.add_child(name_l)
-	Audio.play("spell_glow", -2.0)
-	var clicked := [false]
-	ov.gui_input.connect(func(e: InputEvent):
-		if e is InputEventMouseButton and e.pressed:
-			clicked[0] = true)
-	while not clicked[0] and is_instance_valid(ov):  # (it waits for your click)
-		await scr.get_tree().process_frame
-	if not is_instance_valid(ov):
-		return
-	name_l.queue_free()
-	var to := Vector2(140, 140)
-	var to_h := TicketBar.H
-	if bar != null:
-		for c in bar.get_children():
-			if c is TicketView and int((c as TicketView).slot) == slot:
-				to = (c as Control).get_global_rect().get_center()
-	var tw := tv.create_tween().set_parallel()
-	tw.tween_property(tv, "position", to - tv.size / 2.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(tv, "scale", Vector2.ONE * (to_h / 200.0), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	var fade := ov.create_tween()
-	fade.tween_property(ov, "modulate:a", 0.0, 0.4)
-	await tw.finished
-	if bar != null:
-		for c in bar.get_children():
-			if c is TicketView and int((c as TicketView).slot) == slot:
-				(c as TicketView).modulate.a = 1.0
-	Juice.pop(scr.get_tree(), to, Color(1.0, 0.85, 0.45))
-	Audio.play("elem_pickup")
-	layer.queue_free()
-
-
 ## Which way (+1 right, -1 left) a projectile from `from` is travelling as it reaches `to`, on CardFx's curve (it swings out
 ## over the top on the far side, then comes in).
 ## The way a spell is travelling as it lands (it flies on an arc: the end of the arc, see _arrival_side).
@@ -2828,242 +2146,6 @@ func _effect_landed(ev: Dictionary) -> void:
 			_float_text(text, _player_point() + Vector2(-40, -40), Color(0.6, 0.9, 1))
 
 
-## The Retainer's support moves: the hand goes down and comes up fast and the bottle flies to the Samurai, the fan waves, the gong is struck (see Creature.retainer_play).
-func _retainer_acts(v: EnemyView, ev: Dictionary) -> void:
-	var wait := v.creature.retainer_play(String(ev.kind))
-	if ev.kind == "bottle":
-		await _wait(RetainerRig.release_time())  # (the hand goes down, stops, and starts to come up: the bottle leaves it now)
-		_throw_bottle(v)
-		wait -= RetainerRig.release_time()
-	await _wait(maxf(0.1, wait - 0.5))
-
-
-## The bottle leaves the Retainer's hand and curves over to the Samurai (an arc, as if thrown).
-func _throw_bottle(v: EnemyView) -> void:
-	var target: EnemyView = null
-	for e in scr._views:
-		if is_instance_valid(scr._views[e]) and e.has_passive("avenger") and not e.is_dead():
-			target = scr._views[e]
-	var path := Creature.enemy_path("samurai_bottle.png", 2)
-	if target == null or path == "":
-		return
-	var held: Array = v.creature.retainer_bottle()
-	var from: Vector2 = held[0]
-	var to := target.creature.global_position + target.creature.size * Vector2(0.5, 0.4)
-	var bottle := Sprite2D.new()
-	bottle.texture = load(path)
-	var k: float = float(held[1]) / float(bottle.texture.get_width())
-	bottle.scale = Vector2.ONE * k
-	bottle.global_position = from
-	scr._fx.add_child(bottle)
-	var arc := maxf(70.0, absf(from.x - to.x) * 0.25)
-	var tw := scr.create_tween()
-	tw.tween_method(func(q: float): bottle.global_position = from.lerp(to, q) + Vector2(0.0, -arc * sin(q * PI)), 0.0, 1.0, 0.65)
-	tw.parallel().tween_property(bottle, "rotation", -TAU * 1.5, 0.65)
-	await tw.finished
-	bottle.queue_free()
-
-
-## The Samurai has fallen: his Retainer says so, kneels, and leaves the stage.
-func _retainer_yields(r: EnemyState) -> void:
-	var rv: EnemyView = scr._views.get(r)
-	if rv != null and is_instance_valid(rv):
-		rv.creature.retainer_yield()
-	await scr._h_talk._speech(r, "I yield.", 1.6)
-	await scr._h_talk._speech(r, "You defeated my master honorably. Cheers to you.", 2.6)  # (and his sake is yours: Fight.drops)
-	var v: EnemyView = scr._views.get(r)
-	if v != null and is_instance_valid(v):
-		var tw := v.create_tween().set_parallel()
-		tw.tween_property(v, "position:y", v.position.y + 40.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		tw.tween_property(v, "modulate:a", 0.0, 0.6)
-		await tw.finished
-
-
-## The Veiled Eyes' laser: a violet beam from its eyes to you (the hit lands right after).
-func _eye_laser(e: EnemyState) -> void:
-	var v: EnemyView = scr._views.get(e)
-	if v == null or not is_instance_valid(v.creature):
-		return
-	var cr := v.creature
-	var from := cr.global_position + Vector2(cr.size.x * 0.5, cr.size.y * (0.5 if e.phase < 2 else 0.4))
-	if cr._puppet:
-		from = cr.veil_eyes_point()  # (its purple eyes are at the same height in both phases)
-	var to := _attack_point()
-	Audio.play("spell_glow")
-	var fx := Vfx.make(scr._fx, 80)
-	fx.shaker = _shake
-	for k in 2:  # (soft beams, like the glow of its eyes)
-		var gap := Vector2(-22.0 if k == 0 else 22.0, 0)
-		var beam := SoftBeam.new()
-		beam.a = from + gap - scr._fx.global_position
-		beam.b = to - scr._fx.global_position
-		beam.color = Color(0.7, 0.35, 1.0)
-		beam.width = 9.0
-		beam.life = 0.42
-		scr._fx.add_child(beam)
-	fx.glow(from, 90, Color(0.75, 0.4, 1.0, 0.9), 0.35)
-	fx.glow(to, 120, Color(0.75, 0.4, 1.0, 0.8), 0.3, 0.1)
-	fx.shake(6.0, 0.1)
-	await _wait(0.22)
-
-
-## The theft: it is pulled up out of sight, drops on its thread right in front of you, picks one of your spells
-## up, is pulled up again with it, and comes back down to its place (the cocoon appears next).
-func _spider_steal(e: EnemyState, sp: Dictionary) -> void:
-	var v: EnemyView = scr._views.get(e)
-	var card := _card_for(sp.id)
-	if v == null or not is_instance_valid(v.creature):
-		return
-	var cr := v.creature
-	while is_instance_valid(cr) and cr.unveiling():  # (it is still coming out of its veil: the theft comes after)
-		await FightWait.frame(scr)
-	if not is_instance_valid(cr):
-		return
-	var z := cr.z_index
-	var slow := FightScreen.SPIDER_SLOW
-	cr.z_index = 120
-	Audio.play("elem_pickup")
-	var up := cr.create_tween()
-	up.tween_property(cr, "global_position:y", -cr.size.y - 40.0, 0.35 * slow).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	await up.finished
-	var grab := Vector2(960, 700)
-	if card:
-		grab = card.global_position + Vector2(card.size.x * card.scale.x / 2.0, 0)
-	cr.global_position = Vector2(grab.x - cr.size.x / 2.0, -cr.size.y - 40.0)
-	var down := cr.create_tween()
-	down.tween_property(cr, "global_position:y", grab.y - cr.size.y * 0.85, 0.4 * slow).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await down.finished
-	cr.hit(0.4)  # (it snatches)
-	# it changes its stance (the legs fold in and down) and the card is taken into them, in front of its fangs
-	var pose := cr.create_tween().set_parallel()
-	pose.tween_property(cr, "steal_pose", 1.0, 0.3 * slow).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	var ghost: SpellCard = null
-	if card:
-		ghost = SpellCard.make(sp)
-		ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ghost.z_index = 119  # (behind the spider: its legs are over the card's edges)
-		scr._fx.add_child(ghost)
-		ghost.global_position = card.global_position
-		ghost.scale = card.scale
-		card.modulate.a = 0.0
-		var spot: Array = cr.steal_card_spot()
-		var want := float(spot[1]) / maxf(1.0, ghost.size.x)
-		pose.tween_property(ghost, "global_position", spot[0], 0.3 * slow).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		pose.tween_property(ghost, "scale", Vector2(want, want), 0.3 * slow).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	Audio.play("elem_remove")
-	await pose.finished
-	await _wait(0.2 * slow)
-	# it is pulled up with the card
-	var off := cr.create_tween().set_parallel()
-	var lift: float = (-cr.size.y - 300.0) - cr.global_position.y
-	off.tween_property(cr, "global_position:y", -cr.size.y - 300.0, 0.45 * slow).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	if ghost:
-		off.tween_property(ghost, "global_position:y", ghost.global_position.y + lift, 0.45 * slow).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)  # (the card rides up with it)
-	await off.finished
-	if ghost:
-		ghost.queue_free()
-	cr.steal_pose = 0.0
-	cr.z_index = z
-	scr._spider_away = e  # (it stays up there: the cocoon is let down first, then the spider comes back, see _spider_return)
-	# up there, out of sight, it rolls the card into a cocoon: the rolling sound plays right through, and only then is the cocoon let down
-	Audio.play("sfx_cocoon_roll")
-	await _wait(maxf(1.0, Audio.get_sfx_length("sfx_cocoon_roll")))
-
-
-func _slow_of(e: EnemyState) -> float:
-	return FightScreen.SPIDER_SLOW if e != null and (e.id == "veiled_eyes" or e.id.begins_with("spiderling") or e.id == "spider_cocoon") else 1.0
-
-
-## The puppet of a view lifted by `off` px (0 = standing; ENEMY_UP = up in the ropes, out of sight). It moves the Creature's own edges, so the row's layout leaves it alone.
-func _lift_creature(cr: Creature, off: float) -> void:
-	if not cr.has_meta("base_edges"):
-		cr.set_meta("base_edges", Vector2(cr.offset_top, cr.offset_bottom))
-	var base: Vector2 = cr.get_meta("base_edges")
-	cr.offset_top = base.x + off
-	cr.offset_bottom = base.y + off
-
-
-## A rebuilt view of the spider that is up in the ropes: out of sight, high above its place (it is let down by _spider_return).
-func _hold_spider_up(v: EnemyView) -> void:
-	v.modulate.a = 0.0
-	_lift_creature(v.creature, FightScreen.ENEMY_UP)
-
-
-## A puppet that arrives in the middle of a fight (the Silk Cocoon) is let down from above on its rope: a fall, then a few bobs. At the spiders' slow speed.
-func _drop_view_in(v: EnemyView) -> void:
-	if not is_instance_valid(v) or not is_instance_valid(v.creature):
-		return
-	var slow := _slow_of(v.enemy)
-	var cr := v.creature
-	_lift_creature(cr, FightScreen.ENEMY_UP)
-	v.modulate.a = 1.0
-	var tw := scr.create_tween()
-	tw.tween_method(func(t: float):
-		if not is_instance_valid(cr):
-			return
-		var off := 0.0
-		if t < FightScreen.ENEMY_LET_DOWN:
-			var u := t / FightScreen.ENEMY_LET_DOWN
-			off = FightScreen.ENEMY_UP * (1.0 - u * u)
-		else:
-			var sec := t - FightScreen.ENEMY_LET_DOWN
-			off = 20.0 * exp(-4.5 * sec) * sin(TAU * 1.8 * sec)
-		_lift_creature(cr, off), 0.0, FightScreen.ENEMY_LET_DOWN + FightScreen.ENEMY_SPRING, (FightScreen.ENEMY_LET_DOWN + FightScreen.ENEMY_SPRING) * slow)
-	await tw.finished
-	if is_instance_valid(cr):
-		_lift_creature(cr, 0.0)
-
-
-## The spider comes back down to its place after the cocoon has been let down.
-func _spider_return(e: EnemyState) -> void:
-	if e != scr._spider_away:
-		return  # (it has come back already: the cocoon's drop called for it)
-	scr._spider_away = null
-	var v: EnemyView = scr._views.get(e)
-	if v == null or not is_instance_valid(v.creature):
-		return
-	var cr := v.creature
-	_lift_creature(cr, FightScreen.ENEMY_UP)
-	v.modulate.a = 1.0
-	var back := scr.create_tween()
-	back.tween_method(func(o: float):
-		if is_instance_valid(cr):
-			_lift_creature(cr, o), FightScreen.ENEMY_UP * 0.4, 0.0, 0.45 * FightScreen.SPIDER_SLOW).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	await back.finished
-	if is_instance_valid(cr):
-		_lift_creature(cr, 0.0)
-
-
-## Mend: a ball of light flies from the enemy that mends to each new Essence (in its own or an ally's row), the same comet as
-## a spell's "gain Essence next turn"; each new Essence appears as its ball lands.
-func _mend_light(caster: EnemyState, gains: Array) -> void:
-	var cv: EnemyView = scr._views.get(caster)
-	if cv == null or not is_instance_valid(cv.creature):
-		await _wait(0.2)
-		return
-	await FightWait.frame(scr)  # (the rows were just rebuilt: let them lay out first)
-	var from := cv.creature.get_global_rect().get_center()
-	var dests := []
-	var i := 0
-	for g in gains:
-		var tv: EnemyView = scr._views.get(g.enemy)
-		if tv == null or int(g.index) >= tv._hp_icons.size():
-			continue
-		var icon: Control = tv._hp_icons[int(g.index)]
-		var at := tv.hp_point(int(g.index))
-		dests.append({"body": at, "row": at, "el": g.el, "px": icon.size.x, "ghost": false})
-		icon.modulate.a = 0.0  # (it shows when its ball lands)
-		var tw := icon.create_tween()
-		tw.tween_interval(i * 0.13 + 0.62)
-		tw.tween_property(icon, "modulate:a", 1.0, 0.25)
-		i += 1
-	if dests.is_empty():
-		await _wait(0.2)
-		return
-	var dur := SpellFx.play(scr._fx, "draw", {"op": "draw", "n": dests.size()}, from, dests, Color.WHITE, Vector2.ZERO, _shake, _hitstop)
-	await _wait(maxf(dur, 0.62 + dests.size() * 0.13 + 0.25))
-
-
 ## Where what lands on you lands: the middle of the HP bar.
 func _player_point() -> Vector2:
 	return scr._player_panel.get_global_rect().get_center()
@@ -3113,788 +2195,6 @@ func _effect_words(e: Dictionary) -> String:
 
 
 # ------------------------------------------------------------------ enemies, visibly
-
-
-## An enemy steps forward and says what it's about to do.
-func _enemy_turn_start(ev: Dictionary) -> void:
-	var actor: EnemyView = scr._views.get(ev.enemy)
-	for v in scr._views.values():
-		v.modulate = Color.WHITE if v == actor else Color(0.55, 0.55, 0.6)
-	if actor == null:
-		return
-	ShowFx.enemy_turn(scr, actor)
-	if not ev.enemy.has_passive("behind_shield"):  # (the Necromancer doesn't step forward: he leans out, see _necro_peek)
-		var tw := actor.creature.create_tween()
-		actor.creature.pivot_offset = actor.creature.size / 2.0
-		tw.tween_property(actor.creature, "scale", Vector2(1.12, 1.12), 0.15)
-		tw.tween_property(actor.creature, "scale", Vector2.ONE, 0.2)
-	if is_instance_valid(actor.creature):  # (2026-11-30: the lights go down to a red spotlight on whoever acts: it moves from enemy to enemy)
-		var ab := actor.creature.global_position + actor.creature.size / 2.0
-		_spot([Vector3(ab.x, ab.y, _body_r(actor.creature) * 1.7)], FightScreen.TURN_READ_TIME + 0.8, StageLight.DANGER)
-	var m: Dictionary = ev.move
-	var words := "💫 Stunned: it skips its turn." if ev.get("stunned", false) else _move_words(m, ev.enemy)
-	await _file_turn_box()  # (in case the last one is still up)
-	# what it's about to do, in a box at the top of the screen; it stays up while the enemy acts
-	var box := _callout_panel("[b]%s[/b]\n%s" % [ev.enemy.name, Keywords.colorize(words)], Color(1, 0.55, 0.4))
-	box.custom_minimum_size.x = 420
-	_turn_box = box
-	await FightWait.frame(scr)
-	if not is_instance_valid(box):
-		return
-	box.position = Vector2(960.0 - box.size.x / 2.0, FightScreen.TURN_BOX_Y)
-	box.pivot_offset = box.size / 2.0
-	box.modulate.a = 0.0
-	box.scale = Vector2(0.85, 0.85)
-	var pop := box.create_tween().set_parallel(true)
-	pop.tween_property(box, "modulate:a", 1.0, 0.15)
-	pop.tween_property(box, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	await _wait(FightScreen.TURN_READ_TIME)  # a moment to read it before it happens
-
-
-var _turn_box: PanelContainer
-
-
-## Once the enemy has acted, its box quietly fades away (its line is already in the log).
-func _file_turn_box() -> void:
-	var box := _turn_box
-	_turn_box = null
-	if box == null or not is_instance_valid(box):
-		return
-	var tw := box.create_tween()
-	tw.tween_property(box, "modulate:a", 0.0, 0.3)
-	tw.tween_callback(box.queue_free)
-	await _wait(0.15)
-
-
-func _move_words(m: Dictionary, e: EnemyState) -> String:
-	var parts := []
-	while not m.is_empty():
-		var look: Array = IntentChip.LOOK.get(m.kind, ["", Color.WHITE])
-		if m.kind == "attack":
-			var hits: int = m.get("hits", 1)
-			parts.append("%s Attack %d%s" % [look[0], IntentChip.attack_damage(m, e), (" × %d" % hits) if hits > 1 else ""])
-		else:
-			parts.append("%s %s" % [look[0], EnemyDefs.describe_move(IntentChip._single(m), e.dmg_bonus)])
-		m = m.get("also", {})
-	return " + ".join(parts)
-
-
-## The Bug Hunter strikes its own head: the striker swings up onto the bell, it rings and shakes. `alarm`: it rings the
-## alarm for a Sentinel (three strikes, louder, longer). Returns when the first ring lands (the hit shows then).
-func _bell_strike(v: EnemyView, alarm: bool) -> void:
-	if not is_instance_valid(v) or not is_instance_valid(v.creature):
-		return
-	var c := v.creature
-	if c.has_bug():
-		# its pieces act it out (BugHunterRig, the PDF): the arm lowers slowly, then comes up fast onto the bell: that instant is the blow (sound, rings, shudder)
-		var hits: Array = c.bug_strike(3 if alarm else 1)
-		await _wait(maxf(0.0, float(hits[0]) - 0.05))  # (the sounds start a hair before their blow)
-		Audio.play("bell_alarm" if alarm else "bell_strike", -2.0)
-		await _wait(0.05)
-		_shake(3.0 if alarm else 2.0)
-		for i in range(1, hits.size()):  # (the alarm: the other two blows, on their beat)
-			await _wait(float(hits[i]) - float(hits[i - 1]))
-			_shake(3.0)
-		return
-	var dur := 1.0
-	var tw := c.create_tween()
-	tw.tween_property(c, "bell_t", 1.0, dur).from(0.0)
-	if alarm:
-		tw.tween_property(c, "bell_t", 1.0, dur).from(0.0)
-		tw.tween_property(c, "bell_t", 1.0, dur).from(0.0)
-	tw.tween_callback(func(): c.bell_t = -1.0)
-	await _wait(dur * 0.28)
-	Audio.play("bell_alarm" if alarm else "bell_strike", -2.0)
-	_shake(3.0 if alarm else 2.0)
-
-
-## The attacker lunges at you: slash marks, a shake, and the HP bar (or the Shield glass) takes the hit.
-func _enemy_attack(ev: Dictionary) -> void:
-	var v: EnemyView = scr._views.get(ev.enemy)
-	var target := _attack_point()
-	var styled := false
-	var hedge: HedgeWall = v.hedges_by_side.get(ev.get("part", ""), null) if v else null
-	if is_instance_valid(hedge):
-		# one of the Matron's walls attacks: the hedge itself lunges
-		var toward := (target - (hedge.global_position + hedge.size / 2.0)).normalized() * 60.0
-		var tw := hedge.create_tween()
-		tw.tween_property(hedge, "offset", -toward * 0.3, 0.12)
-		tw.parallel().tween_property(hedge, "squash", 0.92, 0.12)
-		tw.tween_property(hedge, "offset", toward, 0.09)
-		tw.parallel().tween_property(hedge, "squash", 1.2, 0.09)
-		tw.tween_interval(0.12)
-		tw.tween_property(hedge, "offset", Vector2.ZERO, 0.2)
-		tw.parallel().tween_property(hedge, "squash", 1.0, 0.2)
-		await _wait(0.2)
-	elif v and String(ev.get("throw", "")) != "":
-		target = await FightScreen.ThrowFx.throw_item(scr, v.creature.global_position + Vector2(v.creature.size.x * 0.5, 40.0), target, String(ev.throw))  # (the hit shows where it lands)
-	elif v and v.creature.has_rig() and ev.enemy.id == "hand_spear":
-		target = await _spear_stab(v, float(ev.n))  # (the spear thrusts up into your HP bar: the hit lands there)
-	elif v and v.creature.has_rig() and ev.enemy.id == "hand_sword":
-		target = await _sword_slash(v, float(ev.n))  # (the blade cuts across your HP bar: the hit lands there)
-	elif v and v.creature.has_rig() and ev.enemy.id == "hand_crossbow" and _arrow_tex() != null:
-		target = await _arrow_shot(v, float(ev.n))  # (the bolt flies up and sticks in your HP bar: the hit lands there)
-	elif v and ev.enemy.id == "bug_hunter":
-		await _bell_strike(v, false)  # (it strikes its own head: the bell rings, and that is the hit)
-	elif v and v.creature.has_samurai():
-		await _wait(v.creature.samurai_strike(int(ev.get("hit", 0)), int(ev.get("hits", 1))))  # (the swing plays; the blow lands when his sword comes down)
-	elif v and v.creature.has_rig():
-		# a Handyman hand: the arm winds back and swings down at you (about its shoulder and its elbow)
-		_arm_swing(v.creature, 1.0)
-		await _wait(0.23)
-	elif v and not v.creature.is_dragon():
-		styled = true
-		await _foe_strike(v, ev, target)  # (2026-11-30: a warning, its own kind of blow, and the swing back)
-	elif v:
-		v.creature.dragon_fx()
-		var c := v.creature
-		var home := c.position
-		var toward := (target - (c.global_position + c.size / 2.0)).normalized() * 70.0
-		c.pivot_offset = c.size / 2.0
-		var sl := _slow_of(ev.enemy)  # (the spiders move at half speed)
-		var tw := c.create_tween()
-		tw.tween_property(c, "position", home - toward * 0.3, 0.12 * sl)  # wind up
-		tw.parallel().tween_property(c, "scale", Vector2(0.92, 0.92), 0.12 * sl)
-		tw.tween_property(c, "position", home + toward, 0.09 * sl)  # lunge
-		tw.parallel().tween_property(c, "scale", Vector2(1.3, 1.3), 0.09 * sl)
-		tw.tween_interval(0.12 * sl)
-		tw.tween_property(c, "position", home, 0.2 * sl)
-		tw.parallel().tween_property(c, "scale", Vector2.ONE, 0.2 * sl)
-		await _wait(maxf(0.2 * sl, c.dragon_hit_time()))  # (the Winter Wyvern's bite or slam takes longer to land)
-	var was_blocked: bool = ev.get("blocked", false)
-	if styled and ev.n > 0:
-		_punch(clampf(float(ev.n) / maxf(1.0, scr.fight.player.max_hp * 0.25), 0.0, 1.0))
-	if not styled or was_blocked or EnemyFx.style_of(String(ev.enemy.id)) == "blade":  # (the styled blows have their own impact; the blade's is these cuts, and a blocked blow's the blue ones)
-		SaberSlash.hit(scr._fx, _slash_point(), was_blocked and ev.n == 0, float(ev.n), scr.fight.player.max_hp)  # (the light-saber cuts, sparks and red vignette: the two cuts cross on the bar at the HP you have left)
-	Audio.play("sfx_player_hit" if ev.n > 0 else "release_armour_block")
-	if was_blocked:
-		scr._hp_bar.crack()
-	# bigger hits feel bigger: more shake, a red flash, and a moment's hit-stop on heavy blows
-	var hurt: float = float(ev.n) / maxf(1.0, scr.fight.player.max_hp)
-	_shake(clampf(7.0 + ev.n * 0.9, 7.0, 30.0) if ev.n > 0 else 5.0)
-	if ev.n > 0:
-		scr._danger.flash(0.35 + hurt * 3.0)
-		if ev.n >= 10:
-			_hitstop(0.05 + minf(ev.n, 40) / 500.0)
-	if ev.n > 0:
-		_pop_number("-%d" % ev.n, target + Vector2(0, -80), UiTheme.DANGER, clampf(float(ev.n) / 20.0, 0.2, 1.0))  # (2026-11-27: it pops, like the hits you deal)
-		var tw2 := scr._player_panel.create_tween()
-		tw2.tween_property(scr._player_panel, "modulate", Color(1.6, 0.6, 0.6), 0.08)
-		tw2.tween_property(scr._player_panel, "modulate", Color.WHITE, 0.3)
-	else:
-		_float_text("Blocked!", target + Vector2(-40, -70), Color(0.6, 0.85, 1))
-	scr._h_hud._refresh_all()
-	await _wait(0.6)
-
-
-## An enemy's blow in three beats (2026-11-30, the user: "spectacular", "match what the enemy IS"; see EnemyFx):
-## the warning: a red spotlight on it and on your chant, it rears back on its rope (a heavy body rises instead) while
-## its colour gathers on it and a glint flashes; a big hit (a quarter of your HP or more) winds up longer, with a
-## closing red ring and a rumble. The strike: it lunges (a thrower only leans in) and its blow leaves it (EnemyFx.strike).
-## The recovery: it swings back home on its rope and wobbles. Returns once the blow has landed.
-func _foe_strike(v: EnemyView, ev: Dictionary, target: Vector2) -> void:
-	var c := v.creature
-	var id := String(ev.enemy.id)
-	var st := EnemyFx.style_of(id)
-	var col := EnemyFx.color_of(id)
-	var n := int(ev.n)
-	var heavy := clampf(float(n) / maxf(1.0, scr.fight.player.max_hp * 0.25), 0.0, 1.0)
-	var sl := _slow_of(ev.enemy)
-	var body := c.global_position + c.size / 2.0
-	_spot([Vector3(body.x, body.y, _body_r(c) * 1.7), Vector3(target.x, target.y, 280.0)], 2.2, StageLight.DANGER)
-	var home := c.position
-	var toward := (target - body).normalized()
-	var rises := st in EnemyFx.RISE
-	var ranged := st in EnemyFx.RANGED
-	c.pivot_offset = c.size / 2.0
-	# the warning
-	var wind := (0.32 + 0.22 * heavy) * sl
-	var back := Vector2(0.0, -(80.0 + 50.0 * heavy)) if rises else -toward * (46.0 + 34.0 * heavy)
-	var tw := c.create_tween()
-	tw.tween_property(c, "position", home + back, wind).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(c, "scale", Vector2(0.93, 1.09) if rises else Vector2(1.07, 0.9), wind).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	c.kick(signf(toward.x) * 0.9)  # (it leans away on its rope)
-	var at := body - scr._fx.global_position
-	var fx := Vfx.make(scr._fx, 64)
-	var r := _body_r(c)
-	fx.glow(at, r * 3.2, Color(col, 0.4), wind + 0.2)
-	for i in 16:
-		var ang := randf() * TAU
-		var dd := randf_range(r * 1.4, r * 2.4)
-		var p := fx.part(at + Vector2.from_angle(ang) * dd, -Vector2.from_angle(ang) * dd / wind, col.lerp(Color.WHITE, 0.4), wind, randf_range(3.0, 6.0), Vfx.SPARK, randf() * wind * 0.4)
-		p.stretch = 0.12
-		p.size1 = 1.5
-	fx.flare(at + Vector2(r * 0.35, -r * 0.4), r * 3.0, Color(1.0, 0.95, 0.9), 0.24, maxf(0.0, wind - 0.1))  # (the glint just before it strikes)
-	if heavy >= 0.5:
-		fx.ring(at, r * 2.6, r * 0.5, Color(1.0, 0.25, 0.2, 0.85), wind, 5.0)
-		fx.sigil(at + Vector2(0, r * 0.9), r * 1.5, Color(1.0, 0.3, 0.25, 0.8), wind + 0.4, 6, 0.0, 0.3, 2.0)
-		_quake(wind, 3.0 + 4.0 * heavy)
-	Audio.play("spell_glow", -10.0, 0.7)
-	var path := AttackPath.make(scr._fx, body - scr._fx.global_position, target - scr._fx.global_position, col.lerp(Color(1.0, 0.3, 0.25), 0.4), wind * 0.9)  # (its way to you draws itself while it winds up, the user 2026-12-02)
-	await _wait(wind)
-	if is_instance_valid(path):
-		path.fire()
-	if not is_instance_valid(c):
-		return
-	# the strike
-	var reach := (40.0 if ranged else 120.0) + 30.0 * heavy
-	var hit_pos := home + toward * reach if not rises else home + Vector2(0.0, 30.0) + toward * 50.0
-	var tw2 := c.create_tween()
-	tw2.tween_property(c, "position", hit_pos, (0.08 if not rises else 0.1) * sl).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw2.parallel().tween_property(c, "scale", Vector2(1.18, 0.86) if rises else Vector2(1.12, 1.22), 0.08 * sl)
-	tw2.tween_interval(0.14 * sl)
-	tw2.tween_property(c, "position", home, 0.42 * sl).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw2.parallel().tween_property(c, "scale", Vector2.ONE, 0.42 * sl).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	await _wait((0.1 if rises else 0.06) * sl)
-	if not is_instance_valid(c):
-		return
-	var from := c.global_position + c.size / 2.0
-	var land := EnemyFx.strike(scr._fx, id, from, target, n, heavy, _shake, _hitstop)
-	c.kick(-signf(toward.x) * Creature.SWING_PUSH * 0.8)  # (the follow-through: it swings on past and wobbles home)
-	await _wait(land)
-
-
-## About how big a puppet's body is (half of it), whatever the size of its box: for its spotlight and glows.
-func _body_r(c: Control) -> float:
-	return clampf(minf(c.size.x, c.size.y) * 0.42, 90.0, 190.0)
-
-
-## A punch of the camera at you when a blow lands: the whole screen swells a little and settles (with the shake).
-func _punch(heavy: float) -> void:
-	scr.pivot_offset = scr.size / 2.0
-	var tw := scr.create_tween()
-	tw.tween_property(scr, "scale", Vector2.ONE * (1.012 + 0.02 * heavy), 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(scr, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-
-
-## The Winter Wyvern's Fireball leaves its hover, curves across the stage into your HP bar and bursts there. Returns the point it burst at.
-func _fireball_fly(v: EnemyView) -> Vector2:
-	var cr: Creature = v.creature
-	var target := scr._hp_bar.get_global_rect().get_center()
-	var ft: Texture2D = cr.dragon_fx_tex("fireball")
-	var from := cr.dragon_ball_point()
-	var sc0 := cr.dragon_ball_width() / float(ft.get_width())
-	cr.dragon_hide_ball()
-	var ball := Sprite2D.new()
-	ball.texture = ft
-	ball.z_as_relative = false
-	ball.z_index = 300
-	ball.global_position = from
-	ball.scale = Vector2(sc0, sc0)
-	scr.add_child(ball)
-	Audio.play(FightScreen.LAUNCH_SFX.get("F", "elem_pickup"))
-	var mid := (from + target) * 0.5 + Vector2(0.0, -140.0)  # (it arcs up and over, then drops on the bar)
-	var tw := scr.create_tween()
-	tw.tween_method(func(u: float) -> void:
-		if not is_instance_valid(ball):
-			return
-		var k := u * u * (3.0 - 2.0 * u) * 0.35 + u * 0.65  # (slow to leave, quick to land)
-		var p := from.lerp(mid, k).lerp(mid.lerp(target, k), k)
-		var dir := (p - ball.global_position)
-		if dir.length() > 0.5:
-			ball.rotation = dir.angle() + PI  # (its flame tail is on the right of the picture)
-		ball.global_position = p
-		ball.scale = Vector2(sc0, sc0) * (1.0 + 0.4 * k), 0.0, 1.0, 0.62)
-	await _wait(0.62)
-	if is_instance_valid(ball):
-		ball.queue_free()
-	var bt: Texture2D = cr.dragon_fx_tex("burst")
-	if bt != null:
-		var star := Sprite2D.new()
-		star.texture = bt
-		star.z_as_relative = false
-		star.z_index = 300
-		star.global_position = target
-		var s0 := 150.0 / float(bt.get_width())
-		star.scale = Vector2(s0, s0)
-		scr.add_child(star)
-		var tb := star.create_tween()
-		tb.tween_property(star, "scale", Vector2(s0, s0) * 2.6, 0.4).set_ease(Tween.EASE_OUT)
-		tb.parallel().tween_property(star, "modulate:a", 0.0, 0.4)
-		tb.tween_callback(star.queue_free)
-	Audio.play(FightScreen.IMPACT_SFX.get("F", "sfx_damage_hit"))
-	return target
-
-
-## The Sword Hand strikes: its arm reaches up over the screen to your HP bar, the blade held back at one side, then cuts across the part of the bar the
-## hit takes away. Returns the point the blade lands on (the caller plays the impact and the damage there).
-func _sword_slash(v: EnemyView, _dmg: float) -> Vector2:
-	var cr: Creature = v.creature
-	var target := scr._hp_bar.get_global_rect().get_center() + Vector2(-20.0, 0.0)  # (the whole bar, not the part this hit took: that part moves with your HP, and so would the cut; 20 px to the left of the middle)
-	cr.tip_z = PuppetStage.CEILING_Z + 3
-	cr.poke_target = target + Vector2(-110.0, -45.0)  # (wound up: above and behind the bar)
-	var reach := scr.create_tween()
-	reach.tween_property(cr, "poke", 1.0, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	await reach.finished
-	await _wait(0.15)
-	var cut := scr.create_tween()  # (the cut: fast, down and across the bar)
-	cut.tween_property(cr, "poke_target", target + Vector2(110.0, 25.0), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await cut.finished
-	_hammer_retreat(cr)
-	return target
-
-
-func _arrow_tex() -> Texture2D:
-	var path := Creature.enemy_path("handyman/arrow.png", 1)
-	return load(path) as Texture2D if path != "" else null
-
-
-## Where the saber cuts cross: on the HP bar at the HP you have left (HP is already down when the attack plays): 35 HP and a 5 damage hit = the 30 HP mark,
-## the edge between the part that stays and the part the hit took.
-func _slash_point() -> Vector2:
-	var mx := maxf(1.0, scr.fight.player.max_hp)
-	var frac := clampf(scr.fight.player.hp / mx, 0.02, 0.98)
-	var r := scr._hp_bar.get_global_rect()
-	return Vector2(r.position.x + r.size.x * frac, r.position.y + r.size.y * 0.5)
-
-
-## Where the bolt sticks in the HP bar: the middle of the part the hit has just taken away (HP is already down when the attack plays).
-func _arrow_target(dmg: float) -> Vector2:
-	var mx := maxf(1.0, scr.fight.player.max_hp)
-	var frac := clampf((clampf(scr.fight.player.hp, 0.0, mx) + dmg * 0.5) / mx, 0.03, 0.97)
-	var r := scr._hp_bar.get_global_rect()
-	return Vector2(r.position.x + r.size.x * frac, r.position.y + r.size.y * 0.5)
-
-
-func _arrow_shot(v: EnemyView, dmg: float) -> Vector2:
-	var tex := _arrow_tex()
-	var cr: Creature = v.creature
-	var sc := FightScreen.ARROW_LEN / float(tex.get_width())
-	var arrow := Sprite2D.new()
-	arrow.texture = tex
-	arrow.z_as_relative = false
-	arrow.z_index = 300
-	arrow.modulate.a = 0.0
-	var hand := cr.hand_global()
-	var bow := float(Creature.AIM_BOW["hand_crossbow"])
-	var rest_dir := float(cr._rig.theta2) + bow  # (where the bow points while it idles)
-	var target := _arrow_target(dmg)
-	var aim_dir := (target - hand).angle()
-	arrow.global_position = hand + Vector2.from_angle(rest_dir) * FightScreen.ARROW_NOCK
-	arrow.rotation = rest_dir + PI  # (the head is on the left of the picture)
-	arrow.scale = Vector2(sc, sc) * 0.8
-	scr.add_child(arrow)
-	var tw := arrow.create_tween()
-	tw.tween_property(arrow, "modulate:a", 1.0, 0.2)
-	tw.parallel().tween_property(arrow, "scale", Vector2(sc, sc), 0.2)
-	await _wait(0.3)  # (it lies on the bow a moment)
-	var fin := [rest_dir]  # (the direction the bolt ends up pointing in)
-	var turn := scr.create_tween()  # (arm, hand, bow and bolt turn as one, then hold the aim for a second, trembling a little)
-	turn.tween_method(func(u: float) -> void:
-		if not is_instance_valid(cr) or not is_instance_valid(arrow):
-			return
-		var k := smoothstep(0.0, 0.35, u)  # (0.35 s of turning, then the hold)
-		cr.aim_dir = (target - cr.hand_global()).angle()  # (the hand moves as the arm turns: aim from where it is now)
-		cr.aim = k
-		var d := lerp_angle(rest_dir, cr.aim_dir, k) + (sin(u * 60.0) * 0.015 if u > 0.4 else 0.0)
-		fin[0] = d
-		arrow.global_position = cr.hand_global() + Vector2.from_angle(d) * FightScreen.ARROW_NOCK
-		arrow.rotation = d + PI, 0.0, 1.35, 1.35)
-	await _wait(1.35)
-	aim_dir = cr.aim_dir
-	var aim_rot: float = float(fin[0]) + PI
-	var dir := Vector2.from_angle(aim_dir)
-	var stuck := target + dir * 12.0 - dir * FightScreen.ARROW_LEN * 0.5  # (the head goes in a little past the surface)
-	var from := arrow.global_position
-	_arm_swing(cr, 0.4)  # (the bow kicks)
-	var fly := arrow.create_tween()
-	fly.tween_property(arrow, "global_position", from + (stuck - from), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await _wait(0.3)
-	var wob := arrow.create_tween()  # (it shudders in the wood)
-	wob.tween_property(arrow, "rotation", aim_rot + 0.07, 0.05)
-	wob.tween_property(arrow, "rotation", aim_rot - 0.05, 0.07)
-	wob.tween_property(arrow, "rotation", aim_rot, 0.08)
-	var gone := arrow.create_tween()
-	gone.tween_interval(FightScreen.ARROW_STAY)
-	gone.tween_property(arrow, "modulate:a", 0.0, 0.25)
-	gone.tween_callback(arrow.queue_free)
-	scr._h_input._aim_release(cr)
-	return target
-
-
-## The Spear Hand strikes: the spear reaches up below your HP bar, then thrusts up into the part of the bar the hit takes away.
-func _spear_stab(v: EnemyView, _dmg: float) -> Vector2:
-	var cr: Creature = v.creature
-	var target := scr._hp_bar.get_global_rect().get_center()
-	cr.tip_z = PuppetStage.CEILING_Z + 3
-	var turn := scr.create_tween()  # (the arm turns until the point of the spear aims straight at the bar)
-	turn.tween_method(func(u: float) -> void:
-		if is_instance_valid(cr):
-			cr.aim_dir = (target - (cr.hand_global() - cr.lunge)).angle()
-			cr.aim = smoothstep(0.0, 1.0, u), 0.0, 1.0, 0.5)
-	await turn.finished
-	var dist := (target - (cr.hand_global() - cr.lunge)).length()
-	var dir := Vector2.from_angle(cr.aim_dir)
-	var far := maxf(0.0, dist - FightScreen.SPEAR_TIP_LEN + 15.0)  # (until the point is a little way in)
-	var back := scr.create_tween()  # (pulls back a little)
-	back.tween_property(cr, "lunge", -dir * 40.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	await back.finished
-	await _wait(0.15)
-	var stab := scr.create_tween()  # (the thrust: fast, straight along the spear)
-	stab.tween_property(cr, "lunge", dir * far, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await stab.finished
-	_spear_back(cr)
-	return target
-
-
-func _spear_back(cr: Creature) -> void:
-	await _wait(0.5)
-	if not is_instance_valid(cr):
-		return
-	var back := scr.create_tween().set_parallel()
-	back.tween_property(cr, "lunge", Vector2.ZERO, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	back.tween_property(cr, "aim", 0.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await back.finished
-	if is_instance_valid(cr):
-		cr.aim = 0.0
-		cr.aim_dir = INF
-		cr.tip_z = 0
-
-
-## A Handyman hand that is down for good breaks like the other puppets. Its arm is not one picture, so the arm is drawn once, as it stands,
-## into a picture of its own first (a SubViewport, like the spell cards that shatter), and that picture is broken into pieces.
-func _shatter_arm(c: Creature) -> void:
-	if not c.is_inside_tree() or c._enemy == null:
-		return
-	var vp_size := Vector2i(1500, 1000)
-	var mid := c.global_position + c.size / 2.0  # (the hand marker)
-	var enemy: EnemyState = c._enemy
-	var reach := c.reach
-	var reach_angle := c.reach_angle
-	var csize := c.size
-	var vp := SubViewport.new()
-	vp.size = vp_size
-	vp.transparent_bg = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	scr.add_child(vp)
-	var copy := Creature.new()
-	copy.setup(enemy)
-	copy.size = csize
-	copy.reach = reach
-	copy.reach_angle = reach_angle
-	copy.position = Vector2(vp_size) / 2.0 - csize / 2.0
-	vp.add_child(copy)
-	await FightWait.frame(scr)
-	await FightWait.frame(scr)
-	var tex := ImageTexture.create_from_image(vp.get_texture().get_image())
-	vp.queue_free()
-	PuppetShatter.spawn_picture(scr, tex, Rect2(mid - Vector2(vp_size) / 2.0, Vector2(vp_size)), mid.y + 90.0)
-
-
-## A Handyman hand's swing: it winds up (a little the other way), strikes, holds a moment and settles back. `power` 1 is a full blow.
-func _arm_swing(c: Creature, power: float) -> void:
-	var tw := c.create_tween()
-	tw.tween_property(c, "swing", -0.4 * power, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(c, "swing", power, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_interval(0.14)
-	tw.tween_property(c, "swing", 0.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-## An enemy steals Essence from your bag (the Tweezer Hand): its arm pinches, the stolen Essence lift out of the bag one after another (a pick-up
-## sound), fly over to the thief and drop onto its row of Essence (a clack), and a line says what was taken.
-func _steal_fx(ev: Dictionary, v: EnemyView) -> void:
-	var items: Array = ev.get("items", [])
-	var thief := ev.enemy.name as String
-	var to := (v.creature.global_position + v.creature.size / 2.0) if v else Vector2(960, 300)
-	if v and v.creature.has_rig() and Creature.POKE_TIP.has(ev.enemy.id) and not items.is_empty():
-		await _steal_poke(ev, v, items)  # (the Tweezer Hand reaches into the bag for each Essence)
-		return
-	if v and v.creature.has_rig() and Creature.POKE_TIP.has(ev.enemy.id) and items.is_empty():
-		await _steal_nothing(thief, v)  # (the Tweezer Hand grabs at the empty bag three times)
-		return
-	if v and v.creature.has_rig():
-		_arm_swing(v.creature, 0.6)
-	if items.is_empty():
-		_float_text("%s finds nothing to steal" % thief, scr._stock_row.global_position + Vector2(300, -30), Color(0.8, 0.8, 0.85))
-		await _wait(0.6)
-		scr._h_hud._sync_views()
-		scr._h_hud._refresh_all()
-		return
-	await _wait(0.22)
-	var names: Array = []
-	for k in items.size():
-		var it: Dictionary = items[k]
-		names.append(Elements.NAMES.get(it.el, it.el))
-		var from := scr._h_hud._bag_center(it.uid)
-		var bag_icon: Control = scr._bag_icons.get(it.uid)
-		if bag_icon != null and is_instance_valid(bag_icon):
-			bag_icon.modulate.a = 0.0  # (it has left the bag)
-		_steal_orb(String(it.el), from, to, k * 0.2, v)
-	_float_text("%s steals %s" % [thief, ", ".join(names)], scr._stock_row.global_position + Vector2(260, -40), Color(1, 0.55, 0.45))
-	await _wait(0.2 * items.size() + 0.75)
-	scr._h_hud._sync_views()
-	scr._h_hud._refresh_all()
-
-
-## The bag is empty: the Tweezer Hand reaches down into it and snaps at three different places, comes up with nothing, the Handyman's face cries, a line says
-## so, and the arm goes back.
-func _steal_nothing(thief: String, v: EnemyView) -> void:
-	var cr: Creature = v.creature
-	cr.tip_z = PuppetStage.CEILING_Z + 3
-	var base := scr._stock_row.global_position
-	var spots := [Vector2(140.0, 34.0), Vector2(380.0, 34.0), Vector2(260.0, 34.0)]
-	for k in spots.size():
-		if not is_instance_valid(cr):
-			return
-		cr.poke_target = base + spots[k]
-		var reach := scr.create_tween()
-		reach.tween_property(cr, "poke", 1.0, 0.35 if k == 0 else 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		await reach.finished
-		Audio.play("sfx_steal_miss" if Audio.has_sfx("sfx_steal_miss") else "elem_pickup", 0.0, randf_range(0.97, 1.03))  # (the tweezers snap shut on nothing: fx_evasion_2, once per grab)
-		await _wait(0.2)
-		if k < spots.size() - 1:
-			var lift := scr.create_tween()  # (up a little, and over to the next place)
-			lift.tween_property(cr, "poke", 0.55, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-			await lift.finished
-	if is_instance_valid(cr):
-		scr.get_tree().call_group("handyman_body", "cry", 2.0)
-	_float_text("%s finds nothing to steal" % thief, base + Vector2(300, -30), Color(0.8, 0.8, 0.85))
-	await _wait(0.9)
-	if is_instance_valid(cr):
-		var back := scr.create_tween()
-		back.tween_property(cr, "poke", 0.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		await back.finished
-	if is_instance_valid(cr):
-		cr.poke = 0.0
-		cr.tip_z = 0
-	scr._h_hud._sync_views()
-	scr._h_hud._refresh_all()
-
-
-## The Tweezer Hand steals: for every Essence the arm reaches out over the screen (over the chant, the bag...) and its tweezers close on that very Essence,
-## the Essence comes away with the tip as the arm pulls back, and is dropped onto the thief's row.
-func _steal_poke(ev: Dictionary, v: EnemyView, items: Array) -> void:
-	var cr: Creature = v.creature
-	var thief := ev.enemy.name as String
-	cr.tip_z = PuppetStage.CEILING_Z + 3  # (the tweezers go over the HUD: only the lower stick, the upper one stays under the Handyman's body)
-	var names: Array = items.map(func(it): return Elements.NAMES.get(it.el, it.el))
-	_float_text("%s steals %s" % [thief, ", ".join(names)], scr._stock_row.global_position + Vector2(260, -40), Color(1, 0.55, 0.45))
-	await _wait(0.12)
-	# the stolen Essence already sit in the thief's row (the fight did that): show the row as it will be, the new ones still invisible, each shows up
-	# when its Essence arrives
-	var old_n: int = ev.enemy.elements.size() - items.size()
-	v.refresh({})
-	for j in range(old_n, old_n + items.size()):
-		if j >= 0 and j < v._hp_icons.size():
-			v._hp_icons[j].modulate.a = 0.0
-	for k in items.size():
-		var it: Dictionary = items[k]
-		if not is_instance_valid(cr):
-			break
-		var from := scr._h_hud._bag_center(it.uid)
-		cr.poke_target = from
-		var reach := scr.create_tween()
-		reach.tween_property(cr, "poke", 1.0, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		await reach.finished
-		if not is_instance_valid(cr):
-			break
-		# the tweezers close on it: it leaves the bag and hangs on the tip
-		var bag_icon: Control = scr._bag_icons.get(it.uid)
-		if bag_icon != null and is_instance_valid(bag_icon):
-			bag_icon.modulate.a = 0.0
-		Audio.play("sfx_steal" if UiSkin.is_puppet() else "elem_pickup", -3.0, randf_range(0.95, 1.05))
-		var ic := ElementIcon.make(String(it.el), FightScreen.BAG_PX)
-		ic.size = Vector2(FightScreen.BAG_PX, FightScreen.BAG_PX)
-		ic.pivot_offset = ic.size / 2.0
-		ic.z_index = PuppetStage.CEILING_Z + 5
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		scr._fx.add_child(ic)
-		ic.position = from - scr._fx.global_position - ic.size / 2.0
-		await _wait(0.08)
-		# the arm pulls back; the Essence rides on the tip first, then slides on to its place in the thief's row, arriving as the arm settles
-		var slot := old_n + k
-		var ratio := 0.6
-		if slot >= 0 and slot < v._hp_icons.size() and is_instance_valid(v._hp_icons[slot]):
-			ratio = float(v._hp_icons[slot].size.x) / FightScreen.BAG_PX
-		var back := scr.create_tween()
-		back.tween_property(cr, "poke", 0.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		back.parallel().tween_method(func(u: float) -> void:
-			if is_instance_valid(ic) and is_instance_valid(cr):
-				var w := smoothstep(0.3, 1.0, u)
-				ic.position = cr.tool_tip().lerp(v.hp_point(slot), w) - scr._fx.global_position - ic.size / 2.0
-				ic.scale = Vector2.ONE * lerpf(1.0, ratio, w), 0.0, 1.0, 0.55)
-		await back.finished
-		if is_instance_valid(ic):
-			ic.queue_free()
-		if slot >= 0 and slot < v._hp_icons.size() and is_instance_valid(v._hp_icons[slot]):
-			v._hp_icons[slot].modulate.a = 1.0  # (it takes its place)
-		if is_instance_valid(cr):
-			cr.flash = 0.7
-	if is_instance_valid(cr):
-		cr.poke = 0.0
-	if is_instance_valid(cr):
-		cr.tip_z = 0
-	scr._h_hud._sync_views()
-	scr._h_hud._refresh_all()
-
-
-## One stolen Essence: pops out of the bag, flies in an arc to `to` and lands on the thief (which flashes).
-func _steal_orb(el: String, from: Vector2, to: Vector2, delay: float, v: EnemyView) -> void:
-	var ic := ElementIcon.make(el, FightScreen.BAG_PX)
-	ic.size = Vector2(FightScreen.BAG_PX, FightScreen.BAG_PX)
-	ic.pivot_offset = ic.size / 2.0
-	ic.z_index = 60
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ic.modulate = Color(1.5, 1.4, 1.3, 0.0)
-	scr._fx.add_child(ic)
-	ic.position = from - scr._fx.global_position - ic.size / 2.0
-	var mid := (from + to) / 2.0 + Vector2(0, -120.0)
-	var tw := scr.create_tween()
-	tw.tween_interval(delay)
-	tw.tween_callback(func():
-		Audio.play("sfx_steal" if UiSkin.is_puppet() else "elem_pickup", -3.0, randf_range(0.95, 1.05))
-		if is_instance_valid(ic):
-			ic.modulate.a = 1.0)
-	tw.tween_method(func(t: float) -> void:
-		if is_instance_valid(ic):
-			var pt := from.lerp(mid, t).lerp(mid.lerp(to, t), t)
-			ic.position = pt - scr._fx.global_position - ic.size / 2.0
-			ic.rotation = -t * TAU
-			ic.scale = Vector2.ONE * lerpf(1.0, 0.7, t), 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_callback(func():
-		if not UiSkin.is_puppet():
-			Audio.play("sfx_ball_clack", -4.0, randf_range(0.95, 1.1))
-		if is_instance_valid(ic):
-			ic.queue_free()
-		if v != null and is_instance_valid(v):
-			v.creature.flash = 0.7)
-
-
-## Anything else an enemy does: debuffs fly at you, buffs glow on the enemy.
-func _enemy_move_fx(ev: Dictionary) -> void:
-	var v: EnemyView = scr._views.get(ev.enemy)
-	var kind: String = ev.kind
-	if kind in ["freeze", "hex", "invert", "steal", "drain_essence"]:
-		await scr._h_machine._rolls_done()  # (it lands on your Essence: wait until they have stopped rolling)
-	if kind == "steal":
-		await _steal_fx(ev, v)
-		return
-	if kind == "summon" and v and ev.enemy.id == "bug_hunter":
-		await _bell_strike(v, true)  # (it rings the alarm: a Sentinel is on its way)
-		await _wait(1.6)
-	var move_sfx := String(ev.get("move", {}).get("sfx", ""))
-	if move_sfx == "gong":
-		Audio.play("gong", -2.0)
-	elif move_sfx != "":
-		Audio.play(move_sfx)  # (a sound of the move's own: the Rot Snake's hiss)
-	elif FightScreen.ENEMY_KIND_SFX.has(kind):
-		Audio.play(FightScreen.ENEMY_KIND_SFX[kind])
-	var look: Array = IntentChip.LOOK.get(kind, ["✦", Color.WHITE])
-	if v and v.creature.has_rig():  # (a Handyman hand: its arm acts it out, a little gentler than a blow)
-		_arm_swing(v.creature, 0.6)
-		await _wait(0.23)
-	if (kind in Fight.AT_PLAYER or kind in ["virus", "vulnerable", "weak", "expose"]) and v and not v.creature.has_rig():
-		await _foe_hex(v, kind)  # (2026-11-30: a curse thrown at you looks like what it does, as your own spells do)
-	elif (kind in Fight.AT_PLAYER or kind in ["virus", "vulnerable"]) and v:
-		var from := v.creature.global_position + v.creature.size / 2.0
-		var to := _attack_point()
-		var comet := Comet.launch(scr._fx, from, to, (look[1] as Color).lightened(0.3))
-		comet.rise = 60.0
-		await _wait(0.45)
-		_shake(4.0)
-	elif v and v.creature.has_rig():
-		v.creature.flash = 0.7  # (a hand of the Handyman that charges or buffs only glows: hit_flash would make it blink and his face cry as if it had been struck)
-	elif v and ev.enemy.id == "samurai_retainer":
-		await _retainer_acts(v, ev)
-	elif v and v.creature.is_dragon():
-		v.hit_flash()
-		v.creature.dragon_fx()  # (the Winter Wyvern's Fireball / roar)
-	elif v:
-		await _foe_self(v, kind)  # (2026-11-30: its own look for each kind of move: a shield forms, light heals, it swells with power...)
-	scr._h_hud._sync_views()
-	scr._h_hud._refresh_all()
-	await _wait(0.5)
-
-
-const HEX_KIND := {"Weakened": "weak", "Exposed": "expose", "Expose": "expose", "Vulnerable": "vulnerable", "Stunned": "stun",
-	"Ignite": "burn", "Burn": "burn", "Confused": "curse", "Locked": "lock", "Silenced": "silence"}
-const HEX_OP := {"burn": "burn", "ignite_spell": "burn", "freeze": "freeze", "stun": "freeze", "weak": "weak",
-	"vulnerable": "expose", "expose": "expose", "brittle": "expose"}
-
-
-## An enemy curses you (Burn, Freeze, Weaken, Expose, Lock, Silence...): a red spotlight, it gathers the curse's colour
-## and throws it the way your own spell of that kind would fly (SpellFx), into your chant.
-func _foe_hex(v: EnemyView, kind: String) -> void:
-	var c := v.creature
-	var body := c.global_position + c.size / 2.0
-	var to := _attack_point()
-	_spot([Vector3(body.x, body.y, _body_r(c) * 1.7), Vector3(to.x, to.y, 280.0)], 2.0, StageLight.DANGER)
-	var look: Array = IntentChip.LOOK.get(kind, ["✦", Color(0.8, 0.5, 1.0)])
-	var col: Color = (look[1] as Color).lightened(0.25)
-	var fx := Vfx.make(scr._fx, 64)
-	var at := body - scr._fx.global_position
-	fx.sigil(at, _body_r(c) * 1.2, Color(col, 0.9), 0.7, 5, 0.0, 1.0, 1.6)
-	fx.glow(at, _body_r(c) * 3.2, Color(col, 0.45), 0.5)
-	c.pivot_offset = c.size / 2.0
-	var tw := c.create_tween()
-	tw.tween_property(c, "scale", Vector2(1.08, 1.08), 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(c, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	await _wait(0.24)
-	var rect := scr._chant_panel.get_global_rect() if is_instance_valid(scr._chant_panel) else Rect2(to - Vector2(200, 50), Vector2(400, 100))
-	var dest := {"body": to, "row": to, "rect": rect, "feet": to + Vector2(0, 40)}
-	var land := SpellFx.play(scr._fx, String(HEX_OP.get(kind, "curse")), {"n": 1}, body, [dest], col, to, _shake, _hitstop)
-	await _wait(minf(land, 0.7))
-
-
-## An enemy's move on itself, each kind with its own look: Block / Armor a shield of light forming round it, a heal a
-## column of rising light, a power-up it swelling with a flare, a ring and embers, thorns bursting out, a summon a beam
-## of light from the flies, a dodge a ghostly shimmer. A warm spotlight on it while it does.
-func _foe_self(v: EnemyView, kind: String) -> void:
-	var c := v.creature
-	var body := c.global_position + c.size / 2.0
-	var r := _body_r(c)
-	_spot([Vector3(body.x, body.y, r * 1.8)], 1.6)
-	var area := {"body": body, "row": body, "rect": c.get_global_rect(), "feet": body + Vector2(0, c.size.y * 0.45)}
-	var at := body - scr._fx.global_position
-	var fx := Vfx.make(scr._fx, 66)
-	var op := ""
-	match kind:
-		"block", "armor", "guard", "deflect", "hammer":
-			op = "shield"
-		"heal", "mend", "regen", "regrow", "revive", "resurrect":
-			op = "heal"
-		"thorns", "thorns_team", "grow_thorns":
-			op = "thorns"
-		"cleanse_self", "cleanse":
-			op = "cleanse"
-		"foe_dodge", "ethereal", "mirror":
-			op = "ethereal"
-	var self_word := {"block": "Shield", "armor": "Armor", "guard": "Guard", "heal": "Heal", "mend": "Heal", "regen": "Regen",
-		"regrow": "Regrow", "revive": "Revive", "resurrect": "Revive", "thorns": "Thorns", "thorns_team": "Thorns", "grow_thorns": "Thorns",
-		"cleanse_self": "Cleanse", "cleanse": "Cleanse", "foe_dodge": "Dodge", "ethereal": "Ethereal", "mirror": "Mirror",
-		"power": "Might", "empower": "Might", "charge": "Charge", "charging": "Charging", "summon": "Summon", "summon_clock": "Summon"}
-	if self_word.has(kind):  # (its word rises off it, in its keyword's colour: 2026-11-30)
-		pop_word(String(self_word[kind]), body + Vector2(0, -r * 0.9), 0.25)
-	if op != "":
-		var oc := Color(0.5, 0.8, 1.0) if op == "shield" else Color(0.5, 1.0, 0.6)
-		var land := SpellFx.play(scr._fx, op, {"n": 1}, body, [area], oc, body, _shake, _hitstop)
-		await _wait(minf(maxf(land, 0.35), 0.7))
-		return
-	if kind in ["summon", "summon_clock"]:
-		# a beam of light comes down from the flies onto it, and a ring opens on the floor
-		var top := Vector2(at.x, -40.0)
-		fx.beam(top, at, Color(1.0, 0.92, 0.7, 0.7), 0.7, r * 1.2)
-		fx.beam(top, at, Color(1, 1, 1, 0.9), 0.5, r * 0.3)
-		fx.ring(at + Vector2(0, r * 0.9), 20.0, r * 2.6, Color(1.0, 0.9, 0.6), 0.6, 8.0, 0.1, 0.3)
-		fx.burst(at, 24, Color(1.0, 0.95, 0.75), Vector2(60, 220), Vector2(0.6, 1.2), Vector2(3, 6), Vfx.STAR, 0.1)
-		await _wait(0.5)
-		return
-	# a power-up (and anything else): it swells, flares red-gold, a ring bursts off it and embers rise
-	var col := Color(1.0, 0.45, 0.2) if kind in ["power", "empower", "charge", "charging", "glow"] else Color(1.0, 0.85, 0.55)
-	c.pivot_offset = c.size / 2.0
-	var tw := c.create_tween()
-	tw.tween_property(c, "scale", Vector2(1.18, 1.18), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(c, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	fx.glow(at, r * 3.4, Color(col, 0.55), 0.6)
-	fx.glow(at, r * 1.4, Color(1, 1, 1, 0.7), 0.15, 0.1)
-	fx.flare(at, r * 5.0, col.lerp(Color.WHITE, 0.4), 0.3, 0.1)
-	fx.ring(at, r * 0.6, r * 2.8, col, 0.45, 9.0, 0.1)
-	fx.sigil(at + Vector2(0, r * 0.9), r * 1.6, Color(col, 0.85), 0.9, 6, 0.0, 0.3, 1.8)
-	for e in fx.burst(at + Vector2(0, r * 0.4), 22, col.lerp(Color.WHITE, 0.3), Vector2(40, 160), Vector2(0.7, 1.3), Vector2(3, 6), Vfx.GLOW, 0.1, PI * 0.7, -PI / 2.0):
-		e.grav = Vector2(0, -120)
-		e.wobble = 18.0
-	_shake(4.0)
-	await _wait(0.45)
 
 
 ## A violent, building earthquake: the whole screen shakes harder and harder for `dur` seconds.
@@ -4411,3 +2711,47 @@ func _chant_glow(chant: String) -> void:
 		fx.glow(at, 90.0, col.lerp(Color.WHITE, 0.3), 0.35, i * 0.05)
 		fx.ring(at, 6.0, 46.0, col.lerp(Color.WHITE, 0.4), 0.3, 4.0, i * 0.05)
 		fx.burst(at, 6, col.lerp(Color.WHITE, 0.4), Vector2(60, 180), Vector2(0.25, 0.45), Vector2(2, 5), Vfx.SPARK, i * 0.05)
+
+# ---- forwarders to FightCardAnim / FightBossAnim (for external callers and tools/)
+func _hammer_fx(ev: Dictionary) -> void:
+	await _cards._hammer_fx(ev)
+
+
+func _split_card(card: SpellCard, hits: int, thump: bool) -> void:
+	_cards._split_card(card, hits, thump)
+
+
+func _shatter_card(card: SpellCard) -> void:
+	await _cards._shatter_card(card)
+
+
+func _crack_and_shatter(ic: ElementIcon, strength: float, dur: float) -> void:
+	await _cards._crack_and_shatter(ic, strength, dur)
+
+
+func _hold_spider_up(v: EnemyView) -> void:
+	_boss._hold_spider_up(v)
+
+
+func _retainer_yields(r: EnemyState) -> void:
+	await _boss._retainer_yields(r)
+
+
+func _bell_strike(v: EnemyView, alarm: bool) -> void:
+	await _boss._bell_strike(v, alarm)
+
+
+func _enemy_attack(ev: Dictionary) -> void:
+	await _boss._enemy_attack(ev)
+
+
+func _shatter_arm(c: Creature) -> void:
+	_boss._shatter_arm(c)
+
+
+func _arm_swing(c: Creature, power: float) -> void:
+	_boss._arm_swing(c, power)
+
+
+func _enemy_move_fx(ev: Dictionary) -> void:
+	await _boss._enemy_move_fx(ev)

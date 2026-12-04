@@ -126,14 +126,14 @@ func run(t: SceneTree) -> void:
 	# F6: resize the artifacts (+10%), look, undo, leave the editor
 	sh.edit_allowed = true
 	await _key(t, KEY_F6)
-	print("editing ", sh._c_editing)
+	print("editing ", sh._cart_editor.editing)
 	var art: Control = null
 	for bx in sh._boxes:
 		if is_instance_valid(bx) and String(bx.get_meta("kind", "")) == "artifact":
 			art = bx
 			break
 	await _mouse(t, (art.get_meta("pic") as Control).get_global_rect().get_center(), true)
-	print("selected ", sh._c_sel)
+	print("selected ", sh._cart_editor.sel)
 	for _i in 2:
 		await _wheel(t, (art.get_meta("pic") as Control).get_global_rect().get_center())
 	await t.create_timer(0.6).timeout
@@ -144,7 +144,7 @@ func run(t: SceneTree) -> void:
 	await t.create_timer(0.5).timeout
 	print("after undo ", sh._mult["artifact"])
 	await _key(t, KEY_F6)
-	print("editing ", sh._c_editing)
+	print("editing ", sh._cart_editor.editing)
 	# hover a bottle, an artifact, the soup, a card
 	for k in [["bottle", Vector2(1017.0, 860.0)], ["artifact", Vector2(1403.0, 1130.0)], ["heal", Vector2(1647.0, 880.0)], ["card", Vector2(622.0, 946.0)], ["tag", Vector2(430.0, 900.0)]]:
 		await _mouse(t, _at(sh, k[1]))

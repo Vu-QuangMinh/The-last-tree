@@ -69,11 +69,11 @@ var token_next: Array = []  # temporary marbles the Tokens give next turn ("F", 
 var hammer := 0  # turns in a row without attacking (the Hammer: +30% each on your next attack)
 var _hit_this_turn := false  # a card of yours dealt damage this turn (the Hammer)
 var kunai_n := 0  # times you have dealt damage (the Kunai: every 3rd, 1 more)
-var _kunai := false  # (the Kunai's own hit: it doesn't count)
+var kunai_busy := false  # (the Kunai's own hit: it doesn't count)
 var glow_done := false  # the Glow Stick has gone off this fight
 var pact := 0  # the Blood Pact's Power left this fight
 var thorn_heal := 0.0  # the Thorn Heart's healing not yet given (20% of your Thorns damage, whole points only)
-var _coal := false  # (a Coal Heart heal is going on)
+var coal_busy := false  # (a Coal Heart heal is going on)
 var mono := false  # this turn's chant is of one colour only (the Monochrome Prism)
 var switch_done := false  # the Switcheroo has worked this fight
 var pending_infuse := 0  # Insight of the Pianist: marbles to pick from your bag into the chant (the screen asks)
@@ -943,347 +943,16 @@ func _all() -> Array:
 	return alive().filter(func(x): return not x.shielded())
 
 
-## Cards whose numbers don't say what they look like: [SpellFx op, where] ("you", "foe", "chant": your chant row).
-## (2026-11-22: they fell back to "draw", the +1 marble show, though they give no marble.)
-const CARD_FX := {
-	"freeze": ["stun", "all"],  # (it stuns every enemy: its flash grenade lands among them all, 2026-11-28)
-	"wave": ["shield", "you"], "knivels_innocence": ["shield", "you"], "still_lake": ["shield", "you"],
-	"fire_storm": ["burn", "foe"], "stoke_the_fire": ["stoke", "foe"], "borrowed_warmth": ["siphon", "foe"],
-	"steam_engine": ["passive", "you"], "primitive_engine": ["passive", "you"], "over_exertion": ["passive", "you"],
-	"energize": ["passive", "you"], "refreshing_wind": ["cleanse", "you"], "alchemy": ["cleanse", "you"],
-	"water_gun": ["strike", "foe"], "set_fire_to_the_rain": ["passive", "you"], "air": ["passive", "you"],
-	"aoles_magic": ["infuse", "chant"], "aoles_grace": ["self_repaint", "chant"], "ludwigs_inspiration": ["transmute", "chant"],
-}
-
-
-## The main game's spell effect (SpellFx op) a card plays when cast, and where it goes: "foe" (its target), "all"
-## (every enemy) or "you".
 static func fx_of(c: Dictionary) -> Dictionary:
-	var p: Dictionary = c.get("p", {})
-	if bool(c.get("power", false)):
-		return {}  # (a Power: the fight screen's own show, the card turning into a badge)
-	if CARD_FX.has(String(c.get("id", ""))):
-		var cf: Array = CARD_FX[String(c.id)]
-		return {"op": String(cf[0]), "to": String(cf[1]), "n": int(p.get("x", 1))}
-	var all := bool(p.get("all", false))
-	if c.has("parts") and not c.parts.is_empty():
-		return fx_of(MarbleCards.card(String(c.parts[0][0]), int(c.parts[0][1])))
-	for pair in [["d", "strike"], ["burn", "burn"], ["stun", "stun"], ["weak", "weak"], ["expose", "expose"], ["vuln", "expose"]]:
-		if p.has(pair[0]):
-			return {"op": pair[1], "to": "all" if all else "foe", "n": int(p[pair[0]])}
-	for pair in [["shield", "shield"], ["heal", "heal"], ["thorns", "thorns"], ["dodge", "aegis"], ["power", "thorns"]]:
-		if p.has(pair[0]):
-			return {"op": pair[1], "to": "you", "n": int(p[pair[0]])}
-	if p.has("next"):
-		return {"op": "draw", "to": "you", "n": int(p.next)}  # (more marbles next turn: one flies to the slot machine's tray)
-	if bool(c.get("t", false)):
-		return {"op": "strike", "to": "foe", "n": 1}
-	return {"op": "passive", "to": "you", "n": 1}  # (nothing better known: a sparkle on you, never the +1 marble show)
+	return MarbleCardFx.fx_of(c)
 
 
 ## What a card does (`depth` > 0: activated by another card).
 func _effect(c: Dictionary, ci: int, target: int) -> void:
 	var was := _cur_ci
 	_cur_ci = ci
-	_effect_body(c, ci, target)
+	MarbleCardFx.effect_body(self, c, ci, target)
 	_cur_ci = was
-
-
-func _effect_body(c: Dictionary, ci: int, target: int) -> void:
-	if c.has("parts"):  # (a fused card: what each of its two cards does, in order)
-		for part in c.parts:
-			if over:
-				return
-			_effect(MarbleCards.card(String(part[0]), int(part[1])), ci, target)
-		return
-	var p: Dictionary = c.p
-	var id := String(c.id)
-	var t: Foe = _tgt(target) if bool(c.t) else null
-	var all := bool(p.get("all", false))
-	match id:
-		"steam_gun":
-			_deal(t, int(p.x) * mrun.count_marbles("A"))
-		"wave":  # (gain its Shield, starting at 1; then it increases by x: the user 2026-11-23)
-			var wv := int(grow.get(ci, 1))
-			_card_shield(wv, t)
-			grow[ci] = wv + int(p.x)
-		"steam_engine", "primitive_engine":
-			var to := ci + 1 if id == "steam_engine" else ci - 1
-			for k in int(p.x):
-				_activate(to, target)
-		"fire_storm":  # (apply its Burn, starting at x; then it increases by x)
-			var fs := int(grow.get(ci, int(p.x)))
-			_apply_burn(t, fs)
-			grow[ci] = fs + int(p.x)
-		"geyser", "elizes_hesitation":
-			_add_charge(ci, 1, target)
-		"pressure_cooker":
-			_deal(t, int(p.d) * (2 if t != null and t.burn > 0 else 1))
-		"chosen_one":
-			var others := 0
-			for k in run.cards.size():
-				if k != ci and String(card(k).get("id", "")) in MarbleCards.DAMAGE_CARDS:
-					others += 1
-			_deal(t, int(p.d) * (int(p.x) if others == 0 else 1))
-		"cyclone":
-			_card_shield(int(p.x) * water_casts, t)
-			_deal(t, int(p.x) * water_casts)
-		"water_gun":  # (X damage: X = x + x for each card with Water cast this turn before this cast; see _water_gun_x)
-			_deal(t, int(p.x) + int(p.x) * maxi(0, water_casts - 1))
-		"set_fire_to_the_rain", "pyrophiliac", "adams_fist", "sadistic_nature":
-			triggers[id] = int(c.level)
-			if id == "pyrophiliac":
-				_heal(int(p.heal))
-			elif id == "adams_fist":
-				_apply_burn(t, int(p.burn))
-			elif id == "sadistic_nature":
-				for f in (_all() if all else [t]):
-					_debuff(f, "vuln", int(p.vuln))
-		"rain":
-			_cleanse()
-			_card_shield(int(p.shield), t)
-		"hail":
-			_hail = true
-			_deal(t, int(p.d))
-			_hail = false
-		"forest_fire":
-			_apply_burn(t, int(p.burn))
-			if t != null:
-				for f: Foe in _all():
-					if f != t:
-						_burn(f, t.burn)
-		"circle_of_life":
-			var was := t != null and not t.dead()
-			_deal(t, int(p.d) + int(mrun.perm.get("circle_of_life", 0)))
-			if was and t.dead():
-				mrun.perm["circle_of_life"] = int(mrun.perm.get("circle_of_life", 0)) + 5  # (+5 a kill, 2026-11-27)
-		"backdraft":
-			if t != null and t.burn > 0:
-				var b := t.burn
-				t.burn = 0
-				_deal(t, int(p.x) * b)
-		"stream":
-			var s := int(grow.get(ci, int(p.x)))
-			_card_shield(s, t)
-			_deal(t, s)
-			grow[ci] = s * 2
-		"snuffing_the_candle":
-			_deal(t, int(p.d))
-			if t != null and not t.dead() and t.hp <= int(p.x):
-				t.hp = 0
-				_ev({"type": "execute", "foe": foes.find(t)})
-				_on_death(t)
-		"refreshing_wind":
-			for to in ([ci - 1] if int(p.x) == 1 else [ci - 1, ci + 1]):
-				if to >= 0 and to < run.cards.size() and card(to).p.has("dur"):
-					durab[to] = durability_left(to) + 1
-					_ev({"type": "boost", "from": "card", "src": ci, "to": "card", "ci": to, "col": "other"})
-		"burn_them_all":
-			for f: Foe in _all():
-				_apply_burn(f, int(p.burn))
-				f.burn *= 2
-		"stick_and_carrot":
-			_deal(t, int(p.d) + block)
-		"desperate_drop":
-			var n := _cleanse()
-			for f: Foe in _all():
-				_apply_burn(f, int(p.burn) * n)
-		"implosion":
-			_deal(t, int(p.x) * mrun.bag.size())
-		"carrot_and_stick":
-			_card_shield(int(p.shield) + dealt_turn / 2, t)
-		"stoke_the_fire":
-			if t != null:
-				t.burn *= int(p.x)
-				_ev({"type": "foe_burn", "foe": foes.find(t), "n": t.burn})
-		"curse_of_the_night":
-			for to in [ci - 1, ci + 1]:
-				if to >= 0 and to < run.cards.size():
-					bites[to] = int(c.level)
-		"adams_finger":
-			finger = t
-		"glass_half_full":
-			_deal(t, int(p.d))
-			if mrun.rng.randf() < 0.5:
-				_self_damage(int(p.self))
-		"air":
-			air_bonus += int(p.x)
-			for to in run.cards.size():  # (your Burn cards: their Burn goes up)
-				if to != ci and card(to).p.has("burn"):
-					_ev({"type": "boost", "from": "card", "src": ci, "to": "card", "ci": to, "col": "dmg"})
-		"warm_up":
-			_deal(t, int(grow.get(ci, 0)))
-			grow[ci] = 0
-		"energize":
-			var tos := []
-			if int(p.get("y", 0)) > 0:
-				tos = range(run.cards.size())
-			else:
-				tos = [ci - 1, ci + 1]
-			for to in tos:
-				if to != ci and to >= 0 and to < run.cards.size() and card(to).p.has("at"):
-					_ev({"type": "boost", "from": "card", "src": ci, "to": "card", "ci": to, "col": "other"})
-					_add_charge(to, int(p.x), -1)
-		"freeze":
-			for f: Foe in _all():
-				_debuff(f, "stun", int(p.stun))
-			if int(p.get("y", 0)) > 0:
-				stunned = 1
-				_ev({"type": "you_stunned_self"})
-		"aoles_magic":
-			_infuse(int(p.x))
-		"rain_of_pain":
-			_deal(t, int(p.d), int(p.hits) + int(p.x) * chant_letters().count("F"))
-		"might_of_the_first_apostle":
-			_apply_burn(t, int(p.burn))
-			if not cast_any:
-				my_power += int(p.power)
-		"glass_cannon":  # (2026-11-27: so much a marble of the chant, and those marbles are gone for the rest of the fight)
-			_deal(t, int(p.x) * chant.size())
-			for m in chant:
-				m["exiled"] = true
-		"ludwigs_inspiration":
-			var pool := []
-			for k in chant.size():
-				if String(chant[k].sym) == "":
-					pool.append(k)
-			_shuffle(pool)
-			for k in mini(int(p.x), pool.size()):
-				var m: Dictionary = chant[pool[k]]
-				var sym := String(mrun.random_marble_symbol())
-				m.sym = sym
-				if int(m.src) >= 0:
-					mrun.bag[int(m.src)].sym = sym  # (carved for good)
-			_recount()
-		"alchemy", "random_things_go":
-			if id == "alchemy":  # (random tickets into your free ticket slots: no bottles any more, the user 2026-11-27)
-				var got := []
-				for k in int(p.x):
-					if mrun.tickets.size() < Tickets.SLOTS:
-						var tid := Tickets.random(mrun.rng)
-						mrun.tickets.append(tid)
-						got.append(tid)
-				if got.is_empty():
-					_ev({"type": "bottle", "name": "Ticket slots full"})
-				else:
-					_ev({"type": "forgery", "tickets": got})  # (Forgery, was Alchemy: each ticket is forged on screen, the user 2026-11-28)
-			if mrun.backpack.size() > 0:
-				pending_replace = ci
-		"over_exertion":
-			for to in [ci - 1, ci + 1]:
-				if to >= 0 and to < run.cards.size():
-					_activate(to, target)
-					silenced[to] = int(p.x) + 1
-		"a_daughters_secret":
-			hp_loan += int(p.x)
-			run.max_hp -= int(p.x)
-			run.hp = mini(run.hp, run.max_hp)
-			if run.max_hp <= 0 or run.hp <= 0:
-				run.hp = 0
-				over = true
-				won = false
-				return
-			_debuff(t, "stun", int(p.stun))
-		"borrowed_warmth":
-			if t != null and t.burn > 0:
-				var b := t.burn
-				t.burn = 0
-				_heal(b * int(p.x) / 100)
-		"iron_maiden":  # (2026-11-27: Thorns, then Shield for each Thorns you have)
-			my_thorns += int(p.thorns)
-			_card_shield(int(p.x) * my_thorns, t)
-		"insight_of_the_pianist":  # (2026-11-27: you open your bag and pick the marble(s) added to the end of your chant)
-			pending_infuse += int(p.x)
-		"nilas_blades":
-			_deal(t, int(p.d), 1 + int(p.x) * dodges_gained)
-		"knivels_innocence":  # (gain x Shield, then x grows by 1 for the run; x starts at 1; no heal since 2026-11-22)
-			var v := int(mrun.perm.get("knivels_innocence", 0)) + 1
-			_card_shield(v, null)
-			mrun.perm["knivels_innocence"] = v
-		"heat_center":
-			if t != null:
-				var total := burn
-				burn = 0
-				for f: Foe in alive():
-					if f != t:
-						total += f.burn
-						f.burn = 0
-				_burn(t, total)
-		"moth_to_flame":
-			if int(p.get("burn", 0)) > 0:
-				_apply_burn(t, int(p.burn))
-			if t != null and t.burn > 0:
-				moth = t
-				_ev({"type": "moth", "foe": foes.find(t)})
-		"still_lake":
-			var n := 0
-			for to in [ci - 1, ci + 1]:
-				if to >= 0 and to < run.cards.size():
-					silenced[to] = 2
-					charges.erase(to)
-					n += 1
-			_card_shield(int(p.x) * n, null)
-			_heal(int(p.x) * n)
-		"aoles_grace":
-			var pool := []
-			for k in chant.size():
-				if String(chant[k].sym) != "star":
-					pool.append(k)
-			_shuffle(pool)
-			for k in mini(int(p.x), pool.size()):
-				chant[pool[k]] = (chant[pool[k]] as Dictionary).duplicate()
-				chant[pool[k]].sym = "star"  # (for this chant only: the marble in your bag keeps its colour)
-			_recount()
-		"focus_fire":
-			for k in focus_hits():
-				if k > 0:
-					if t == null or t.dead() or over:
-						break
-					_ev({"type": "fx_again", "ci": ci})  # (its spell effect plays again for every repeat)
-				_debuff(t, "expose", int(p.expose))
-				_deal(t, int(p.d))
-		"whim_of_the_pianist":
-			_deal(t, int(p.x) * mrun.count_marbles("", true))
-		_:
-			_plain(c, t, all)
-
-
-## A card that only does what its numbers say (in this order).
-func _plain(c: Dictionary, t: Foe, all: bool) -> void:
-	var p: Dictionary = c.p
-	if bool(c.power) and String(c.id) in ["adams_awakening", "fervor_of_the_first_apostle", "flagellum_of_the_first_apostle", "adams_resolve", "aoles_last_wish"]:
-		return  # (Powers that only work from now on: see _turn_powers and the hooks)
-	var targets_now: Array = _all() if all else ([t] if t != null else [])
-	if p.has("d"):
-		for f in targets_now:
-			_deal(f, int(p.d), int(p.get("hits", 1)))
-	if p.has("burn"):
-		for f in targets_now:
-			_apply_burn(f, int(p.burn))
-	for k in ["weak", "vuln", "expose", "stun"]:
-		if p.has(k):
-			for f in targets_now:
-				_debuff(f, k, int(p[k]))
-	if p.has("shield"):
-		_card_shield(int(p.shield), t)
-	if p.has("heal"):
-		_heal(int(p.heal))
-	if p.has("power") and not bool(c.power):
-		my_power += int(p.power)
-	if p.has("dodge"):
-		_gain_dodge(int(p.dodge))
-	if p.has("thorns") and not bool(c.power):
-		my_thorns += int(p.thorns)
-	if p.has("self"):
-		_self_damage(int(p.self))  # ("Take N damage": your Shield takes it first, the user 2026-12-03)
-	if p.has("lose"):
-		_self_damage(int(p.lose), true)  # ("Lose N HP": straight off your HP, whatever your Shield)
-	if p.has("sburn"):
-		burn += int(p.sburn)
-	if p.has("svuln"):
-		vulnerable = maxi(vulnerable, int(p.svuln) + 1)
-	if p.has("next"):
-		next_extra += int(p.next)
 
 
 ## Activate a card: what it does, without its marbles (and without using its Durability).
@@ -1331,50 +1000,15 @@ func _cv(x: float) -> float:
 
 
 func power_now() -> int:
-	var n := my_power + pact
-	if run.has_artifact("magician_hat"):  # (+1 for each empty active slot and each broken card; read straight from the counts: card() asks power_now)
-		n += maxi(0, mrun.slots - run.cards.size())
-		for ci in run.cards.size():
-			if int(durab.get(ci, -1)) == 0 or int(hammered.get(ci, 0)) >= HAMMER_BREAKS:
-				n += 1
-	if powers.has("hot_blood") and run.max_hp > 0:
-		var step := int(MarbleCards.card("hot_blood", int(powers.hot_blood)).p.x)
-		var missing := 100 * (run.max_hp - run.hp) / run.max_hp
-		n += missing / step
-	return n
+	return MarbleDamage.power_now(self)
 
 
-## A card's damage per hit before the enemy's side: its number, your Power, the chant's carvings in order, All-Out.
 func card_damage(base: int) -> int:
-	var x := float(base + power_now() * (2 if _hail else 1) + (1 if run.has_artifact("whetstone") else 0))
-	for op in dmg_ops:
-		if op[0] == "add":
-			x += float(op[1]) * (2.0 if _hail else 1.0)
-		else:
-			x *= (1.0 + (float(op[1]) - 1.0) * (2.0 if _hail else 1.0))
-	if powers.has("all_out"):
-		x *= 1.0 + float(MarbleCards.card("all_out", int(powers.all_out)).p.x) / 100.0
-	if hammer > 0 and run.has_artifact("hammer"):
-		x *= 1.0 + 0.3 * hammer
-	if mono:
-		x *= 1.5
-	return int(floor(x))
+	return MarbleDamage.card_damage(self, base)
 
 
-## A card's hits on an enemy.
 func _deal(t: Foe, base: int, hits := 1) -> void:
-	for k in hits:
-		if t == null or t.dead() or over:
-			return
-		if CombatLog.on:
-			var steps := "card number %d + Might %d%s%s" % [base, power_now() * (2 if _hail else 1), " + Whetstone 1" if run.has_artifact("whetstone") else "", " (Hail: Might and carvings doubled)" if _hail else ""]
-			for op in dmg_ops:
-				steps += " then %s %s" % ["+" if op[0] == "add" else "x", str(op[1])]
-			if powers.has("all_out"):
-				steps += " then All-Out x%s" % str(1.0 + float(MarbleCards.card("all_out", int(powers.all_out)).p.x) / 100.0)
-			CombatLog.line("    damage %d/%d on %s: %s = %d (this is the number a card text shows, before enemy/weak modifiers)" % [k + 1, hits, _fname(t), steps, card_damage(base)])
-		_hit_this_turn = true
-		_hit(t, card_damage(base))
+	MarbleDamage.deal(self, t, base, hits)
 
 
 ## Damage of yours that isn't a card's (Water Gun, Thunderstorm, Thorns): no Power, no carvings.
@@ -1384,174 +1018,38 @@ func _hit_plain(t: Foe, n: int) -> void:
 		_hit(t, n)
 
 
-## What a hit of n (a card's number, Power and carvings in) comes to: Heed My Call and your Weakened, then (against foe f)
-## its Expose and Armor, its Vulnerable and the Flying cap. {n: final, own: after your side only, how: the steps, fly:
-## the Flying cap applied}. Block is not here. The one place this is worked out: a hit, and the numbers on the cards.
 func _hit_value(f: Foe, n: int) -> Dictionary:
-	var how := "in %d" % n
-	if powers.has("heed_my_call") and not _no_heed:
-		var heed := int(MarbleCards.card("heed_my_call", int(powers.heed_my_call)).p.x)
-		n += heed
-		how += " + Heed My Call %d = %d" % [heed, n]
-	if weak > 0:
-		n = n / 2
-		how += " -> YOU are Weakened (%d): halved = %d" % [weak, n]
-	var own := n
-	var fly := false
-	if f != null:
-		var plus := f.expose * (2 if _hail else 1) - f.armor
-		n += plus
-		if plus != 0:
-			how += " -> foe Expose %d%s - Armor %d = %+d: %d" % [f.expose, " x2 (Hail)" if _hail else "", f.armor, plus, n]
-		n = maxi(0, n)
-		if f.vulnerable > 0:
-			var before_v := n
-			n = n + (n if _hail else n / 2)
-			how += " -> foe Vulnerable (%d): %d %s = %d" % [f.vulnerable, before_v, "x2 (Hail)" if _hail else "+50%", n]
-		if f.id in MARBLE_FLYERS and f.es.flying and n > 0:
-			how += " -> foe is FLYING: any hit counts as 1 (was %d)" % n
-			n = 1
-			fly = true
-	return {"n": n, "own": own, "how": how, "fly": fly}
+	return MarbleDamage.hit_value(self, f, n)
 
 
-## A card's damage number as it shows on the card: your side only (Power, carvings, Heed My Call, your Weakened).
 func shown_damage(base: int) -> int:
 	return int(_hit_value(null, base).n)
 
 
-## The same against one enemy (the card while you aim at it): 0 when it can't be hit now.
 func damage_vs(f: Foe, base: int) -> int:
 	if f.ethereal > 0 or f.dodge > 0:
 		return 0
 	return int(_hit_value(f, base).n)
 
 
-## A hit of yours on an enemy (everything goes through here).
 func _hit(f: Foe, n: int) -> void:
-	if f == null or f.dead():
-		return
-	if f.ethereal > 0 or f.shielded():
-		CombatLog.line("    -> NO DAMAGE: %s is %s" % [_fname(f), "Ethereal" if f.ethereal > 0 else "behind her hedges"])
-		_ev({"type": "immune", "foe": foes.find(f), "why": "Ethereal" if f.ethereal > 0 else "Behind her hedges"})
-		return
-	if f.dodge > 0:
-		CombatLog.line("    -> NO DAMAGE: %s Dodges (Dodge %d -> %d)" % [_fname(f), f.dodge, f.dodge - 1])
-		f.dodge -= 1
-		_ev({"type": "immune", "foe": foes.find(f), "why": "Dodged"})
-		return
-	var r := _hit_value(f, n)
-	var shown: int = r.own
-	var how: String = r.how
-	n = r.n
-	if r.fly:
-		f.fly_hits += 1
-		if f.fly_hits >= FLY_HITS:
-			f.es.flying = false
-			f.landed = true
-			f.fly_hits = 0
-			f.stun += 1
-			f.power += 1
-			_ev({"type": "foe_falls", "foe": foes.find(f)})
-	if f.deflect:
-		CombatLog.line("    -> %s | foe DEFLECTS: %d goes back at YOU" % [how, n])
-		f.deflect = false
-		_ev({"type": "deflected", "foe": foes.find(f), "n": n})
-		_hurt_player(n)
-		return
-	var soak := mini(f.block, n)
-	CombatLog.line("    -> HIT %s: %s | final %d%s | its Block %d soaks %d | HP %d -> %d (lost %d)%s" % [
-		_fname(f), how, n, "  [CHECK: card said %d, final is %d]" % [shown, n] if n != shown else "", f.block, soak, f.hp, maxi(0, f.hp - (n - soak)), n - soak,
-		"  [CHECK: Block soaked part of the damage]" if soak > 0 else ""])
-	f.block -= soak
-	f.hp = maxi(0, f.hp - (n - soak))
-	dealt_turn += n
-	if n > 0:
-		_damaged[f] = true
-	_ev({"type": "hit", "foe": foes.find(f), "n": n - soak, "blocked": soak})
-	if f.dead():
-		_on_death(f)
-		if run.has_artifact("dark_heart") and f.dead():
-			_art_ev("dark_heart", "+3 HP")
-			_heal(3)
-	if n > 0 and run.has_artifact("kunai") and not _kunai and not over:
-		kunai_n += 1
-		if kunai_n % 3 == 0:
-			var kt: Foe = f if not f.dead() else _random_foe()
-			if kt != null:
-				_kunai = true
-				_art_ev("kunai", "+1", foes.find(kt))
-				_hit(kt, 1 + power_now())  # (a hit of its own: Power here, Expose and Vulnerable in _hit_value)
-				_kunai = false
+	MarbleDamage.hit(self, f, n)
 
 
-## Burn from you: Air adds to your Burn cards', Adam's Awakening adds your Power; Adam's Fist answers.
 func _apply_burn(t: Foe, n: int, from_card := true) -> void:
-	if t == null or t.dead() or n <= 0:
-		return
-	var given := n
-	if from_card and _casting in MarbleCards.BURN_CARDS:
-		n += air_bonus
-	if powers.has("adams_awakening"):
-		n += power_now()
-	CombatLog.line("    burn on %s: card number %d + Air %d + Adam's Awakening %d = %d (then x burn multiplier %d)" % [_fname(t), given, air_bonus if from_card and _casting in MarbleCards.BURN_CARDS else 0, power_now() if powers.has("adams_awakening") else 0, n, _burn_mult])
-	if mono and from_card:
-		n = int(floor(n * 1.5))
-	_burn(t, n)
-	if run.has_artifact("coal_heart") and not _coal:  # (one heal per Burn: Pyrophiliac's Burn from that heal must not heal again, forever)
-		_coal = true
-		_art_ev("coal_heart", "+2 HP")
-		_heal(2)
-		_coal = false
-	if triggers.has("adams_fist") and not t.dead():
-		_hit_plain(t, int(MarbleCards.card("adams_fist", int(triggers.adams_fist)).p.x))
+	MarbleDamage.apply_burn(self, t, n, from_card)
 
 
-## A debuff on an enemy: weak, vuln, expose, stun (Sadistic Nature: +1 Power per stack).
 func _debuff(t: Foe, kind: String, n: int) -> void:
-	if t == null or t.dead() or n <= 0:
-		return
-	match kind:
-		"weak":
-			_weaken(t, n)
-		"vuln":
-			_vulnerable(t, n)
-		"expose":
-			if not _takes_status(t):
-				return
-			CombatLog.line("      status: %s Expose %d -> %d (each hit on it deals +Expose)" % [_fname(t), t.expose, t.expose + n])
-			t.expose += n
-			_ev({"type": "foe_expose", "foe": foes.find(t), "n": n})
-		"stun":
-			if int(t.get_meta("stun_free", -1)) >= turn:
-				_ev({"type": "immune", "foe": foes.find(t), "why": "Stun immune"})
-				return
-			_stun(t, n)
-			t.set_meta("stun_free", turn + 1)  # (after a stun it can't be stunned again for a turn)
-	if triggers.has("sadistic_nature"):
-		_heal(n)  # (heal, not Power, the user 2026-11-27)
+	MarbleDamage.debuff(self, t, kind, n)
 
 
-## Shield from a card: the chant's Shield / Wing in order; All-Out turns it into damage instead.
-## A card's Shield of n with its Shield / Wing marbles (the card running: _cur_ci).
 func card_shield_value(n: int) -> int:
-	var x := float(n + (power_now() if n > 0 else 0))  # (Power adds to Shield too, not to heals: the user 2026-11-27)
-	if mono and n > 0:
-		x *= 1.5
-	for op in shield_ops:
-		x = x + float(op[1]) if op[0] == "add" else x * float(op[1])
-	return int(floor(x))
+	return MarbleDamage.card_shield_value(self, n)
 
 
 func _card_shield(n: int, t: Foe) -> void:
-	var s := card_shield_value(n)
-	CombatLog.line("    card Shield: number %d with carvings %s = %d%s" % [n, str(shield_ops), s, " -> All-Out turns it into damage" if powers.has("all_out") and s > 0 else ""])
-	if s <= 0:
-		return
-	if powers.has("all_out"):
-		_hit_plain(t if t != null else _random_foe(), s)
-		return
-	_shield(s)
+	MarbleDamage.card_shield(self, n, t)
 
 
 func _heal(n: int) -> void:
@@ -1570,8 +1068,6 @@ func _gain_dodge(n: int) -> void:
 	_ev({"type": "dodge_up", "n": n})
 
 
-## You hurt yourself (Adam's Resolve: Power, and a heal). `through`: you LOSE that HP, your Shield does not stop it; otherwise you TAKE
-## that damage, and your Shield takes it first (the user 2026-12-03).
 func _self_damage(n: int, through := false) -> void:
 	CombatLog.line("    you hurt yourself for %d%s" % [n, " (ignores Shield)" if through else ""])
 	_hurt_player(n, through)
@@ -1583,28 +1079,8 @@ func _self_damage(n: int, through := false) -> void:
 			_heal(int(p.heal))
 
 
-## Cleanse: your debuffs gone. Returns how many kinds there were.
 func _cleanse() -> int:
-	var n := 0
-	for on in [weak > 0, vulnerable > 0, expose > 0, burn > 0, stunned > 0, not silenced.is_empty(), not ignited.is_empty(), not _ignite_next.is_empty(), freeze_next > 0, confuse_next or confuse_fight]:
-		if on:
-			n += 1
-	weak = 0
-	vulnerable = 0
-	expose = 0
-	burn = 0
-	stunned = 0
-	silenced.clear()
-	ignited.clear()
-	_ignite_next.clear()
-	freeze_next = 0
-	confuse_next = false
-	confuse_fight = false
-	for m in hand:
-		m.frozen = false
-		m.hidden = false
-	_ev({"type": "cleanse", "n": n})
-	return n
+	return MarbleDamage.cleanse(self)
 
 
 # ------------------------------------------------------------------ you get hurt

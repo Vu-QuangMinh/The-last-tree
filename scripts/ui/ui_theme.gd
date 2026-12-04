@@ -717,3 +717,29 @@ static func button(text: String, cb: Callable, size := 18, kind := "") -> Button
 	b.mouse_entered.connect(func(): Audio.play("ui_hover", -6.0))
 	b.focus_mode = Control.FOCUS_NONE
 	return b
+
+
+## Reusable StyleBoxFlat builder to cut repetitive StyleBoxFlat setup across UI widgets.
+static func flat_box(bg: Color, border := Color(0, 0, 0, 0), border_w := 0, radius := 0, pad := Vector2.ZERO) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	if border_w > 0:
+		s.border_color = border
+		s.set_border_width_all(border_w)
+	if radius > 0:
+		s.set_corner_radius_all(radius)
+	if pad != Vector2.ZERO:
+		s.content_margin_left = pad.x
+		s.content_margin_right = pad.x
+		s.content_margin_top = pad.y
+		s.content_margin_bottom = pad.y
+	return s
+
+
+## Standard custom tooltip builder shared by UI widgets (returns null on blank text).
+static func custom_tooltip(for_text: String, hover_tex: Texture2D = null) -> Object:
+	if for_text.strip_edges() == "":
+		return null
+	if hover_tex != null and HoverBoard.available():
+		return HoverBoard.make(hover_tex, for_text)
+	return Keywords.make_tooltip(for_text)
