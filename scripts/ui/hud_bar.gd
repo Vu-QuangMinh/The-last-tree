@@ -54,9 +54,6 @@ func _ready() -> void:
 		info.add_child(_heart)
 	info.add_child(_label)
 	var codex := UiTheme.button("Codex", func(): codex_pressed.emit())
-	var wiki := UiTheme.button(UiTheme.hk("Wiki", "F1"), func():
-		if get_tree().root.has_node("Main"):
-			get_tree().root.get_node("Main").open_wiki())
 	if _on_stage:
 		h.queue_free()  # (a two-line block in the corner, clear of the top frame)
 		var box := VBoxContainer.new()
@@ -64,7 +61,6 @@ func _ready() -> void:
 		var btns := HBoxContainer.new()
 		btns.add_theme_constant_override("separation", 8)
 		btns.add_child(codex)
-		btns.add_child(wiki)
 		box.add_child(btns)
 		info.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		box.add_child(info)
@@ -78,7 +74,6 @@ func _ready() -> void:
 	else:
 		h.add_child(info)
 		h.add_child(codex)
-		h.add_child(wiki)
 	refresh()
 
 

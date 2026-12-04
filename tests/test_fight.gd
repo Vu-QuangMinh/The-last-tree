@@ -1623,7 +1623,6 @@ func test_rare_batch() -> void:
 	_set_hp(h.enemies[0], "WWWWWWWWWW")
 	h.player.next_draw = [{"el": "W", "temp": false}, {"el": "A", "temp": false}]
 	h.cast_chant(_all(1))
-	h.placer = func(_s, _el): return h.chant.size()
 	h.resolve_spell("phase_shift")
 	assert_eq(h.chant_string(), "FWA")
 	assert_true(h.player.next_draw.is_empty(), "not again next turn")

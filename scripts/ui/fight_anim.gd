@@ -2783,7 +2783,10 @@ func _draw_slots(ev: Dictionary) -> Array:
 		else:
 			px = 44.0
 			var k := scr.fight.player.next_draw.size() + i
-			if scr._h_hud._circus_strips():
+			if scr._h_hud._puppet_strips() and scr._machine != null:
+				px = FightScreen.BAG_PX
+				at = scr._stock_row.global_position + scr._machine.funnel_top_mouth()
+			elif scr._h_hud._circus_strips():
 				px = FightScreen.BAG_PX
 				at = scr._stock_row.global_position + scr._h_machine._tube_pos(k, k + 1) + Vector2(px, px) / 2.0
 			else:

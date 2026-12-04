@@ -105,35 +105,106 @@ var anim: Callable
 func _init(p_db: SpellDB, p_player: PlayerState) -> void:
 	db = p_db
 	player = p_player
-	chooser = func(_s, cands): return cands[0]
-	mover = func(_s, _e): return []
-	picker = func(_s, e):  # by default: the first one it may take
-		for i in e.size():
-			if not e.armor[i] and (pick_el == "" or e.elements[i] == pick_el):
-				return i
-		return -1
-	painter = func(_s):  # by default: the first Essence that isn't the paint's colour yet
-		for e in alive():
-			var i: int = e.elements.find_custom(func(x): return x != paint_to)
-			if i >= 0:
-				return [enemies.find(e), i]
-		return []
-	placer = func(_s, _el): return chant.size()
-	chant_picker = func(_s): return 0
-	attune_chooser = func(_s): return _favourite_element()
-	element_chooser = func(_s, counts):  # by default: the element that removes the most
-		var best := "F"
-		for el in counts:
-			if counts[el] > counts.get(best, 0):
-				best = el
-		return best
-	arranger = func(_s): return []
-	spell_chooser = func(spells, _why := ""): return 0 if not spells.is_empty() else -1
-	wild_arranger = func(_s): return []
-	wild_painter = func(s):  # by default: an enemy Essence, as the painter would choose
-		var got: Array = await painter.call(s)
-		return ["enemy", got[0], got[1]] if got.size() == 2 else []
-	anim = func(_e): pass
+	chooser = _def_chooser
+	mover = _def_mover
+	chant_picker = _def_chant_picker
+	element_chooser = _def_element_chooser
+	arranger = _def_arranger
+	spell_chooser = _def_spell_chooser
+	anim = _def_anim
+
+
+## Break any Callable references held by UI or test closures when a fight is discarded.
+func dispose() -> void:
+	chooser = Callable()
+	mover = Callable()
+	picker = Callable()
+	painter = Callable()
+	placer = Callable()
+	chant_picker = Callable()
+	element_chooser = Callable()
+	attune_chooser = Callable()
+	arranger = Callable()
+	spell_chooser = Callable()
+	wild_arranger = Callable()
+	wild_painter = Callable()
+	anim = Callable()
+
+
+static func _def_chooser(_s, cands):
+	return cands[0]
+
+
+static func _def_mover(_s, _e) -> Array:
+	return []
+
+
+static func _def_chant_picker(_s) -> int:
+	return 0
+
+
+static func _def_element_chooser(_s, counts) -> String:
+	var best := "F"
+	for el in counts:
+		if counts[el] > counts.get(best, 0):
+			best = el
+	return best
+
+
+static func _def_arranger(_s) -> Array:
+	return []
+
+
+static func _def_spell_chooser(spells, _why := "") -> int:
+	return 0 if not spells.is_empty() else -1
+
+
+static func _def_anim(_e) -> void:
+	pass
+
+
+func _call_picker(s: Dictionary, e: EnemyState) -> int:
+	if picker.is_valid():
+		return await picker.call(s, e)
+	for i in e.size():
+		if not e.armor[i] and (pick_el == "" or e.elements[i] == pick_el):
+			return i
+	return -1
+
+
+func _call_painter(s: Dictionary) -> Array:
+	if painter.is_valid():
+		return await painter.call(s)
+	for e in alive():
+		var i: int = e.elements.find_custom(func(x): return x != paint_to)
+		if i >= 0:
+			return [enemies.find(e), i]
+	return []
+
+
+func _call_placer(s: Dictionary, el: String) -> int:
+	if placer.is_valid():
+		return await placer.call(s, el)
+	return chant.size()
+
+
+func _call_attune_chooser(s: Dictionary) -> String:
+	if attune_chooser.is_valid():
+		return await attune_chooser.call(s)
+	return _favourite_element()
+
+
+func _call_wild_arranger(s: Dictionary) -> Array:
+	if wild_arranger.is_valid():
+		return await wild_arranger.call(s)
+	return []
+
+
+func _call_wild_painter(s: Dictionary) -> Array:
+	if wild_painter.is_valid():
+		return await wild_painter.call(s)
+	var got: Array = await _call_painter(s)
+	return ["enemy", got[0], got[1]] if got.size() == 2 else []
 
 
 var artifact_plus: Array = []  # artifacts upgraded to their + version
@@ -1103,7 +1174,7 @@ func _apply(eff: Dictionary, spell: Dictionary, tctx: Dictionary, ctx := {}) -> 
 				if not alive().any(func(x): return x.elements.any(func(el): return el != to)):
 					break
 				paint_to = to
-				var got: Array = await painter.call(spell)
+				var got: Array = await _call_painter(spell)
 				paint_to = "?"
 				if got.size() < 2 or got[0] < 0 or got[0] >= enemies.size():
 					break
@@ -1121,7 +1192,7 @@ func _apply(eff: Dictionary, spell: Dictionary, tctx: Dictionary, ctx := {}) -> 
 			for k in int(eff.get("n", 1)):
 				if over:
 					break
-				var mv: Array = await wild_arranger.call(spell)
+				var mv: Array = await _call_wild_arranger(spell)
 				if mv.size() == 2 and spoken and chant.size() > 1:
 					var from := clampi(int(mv[0]), 0, chant.size() - 1)
 					var el: String = chant[from]
@@ -1143,7 +1214,7 @@ func _apply(eff: Dictionary, spell: Dictionary, tctx: Dictionary, ctx := {}) -> 
 				if over:
 					break
 				paint_to = to
-				var got: Array = await wild_painter.call(spell)
+				var got: Array = await _call_wild_painter(spell)
 				paint_to = "?"
 				if got.size() == 2 and got[0] == "chant" and spoken and int(got[1]) >= 0 and int(got[1]) < chant.size():
 					var i := int(got[1])
@@ -1355,7 +1426,7 @@ func _apply(eff: Dictionary, spell: Dictionary, tctx: Dictionary, ctx := {}) -> 
 				if not spoken or over:
 					player.next_draw.append(d)
 					continue
-				var pos: int = await placer.call(spell, d.el)
+				var pos: int = await _call_placer(spell, d.el)
 				chant.insert(clampi(pos, 0, chant.size()), d.el)
 				_log("%s: %s goes into the chant now." % [spell.name, Elements.NAMES[d.el]])
 				await anim.call({"type": "chant_changed"})
@@ -1409,7 +1480,7 @@ func _apply(eff: Dictionary, spell: Dictionary, tctx: Dictionary, ctx := {}) -> 
 				if not spoken or over:
 					break
 				var el: String = _random_element() if eff.el == "random" else eff.el
-				var pos: int = await placer.call(spell, el)
+				var pos: int = await _call_placer(spell, el)
 				chant.insert(clampi(pos, 0, chant.size()), el)
 				_log("%s adds %s to the chant." % [spell.name, Elements.NAMES[el]])
 				await anim.call({"type": "chant_changed"})
@@ -1484,7 +1555,7 @@ func _apply(eff: Dictionary, spell: Dictionary, tctx: Dictionary, ctx := {}) -> 
 							break
 						var idx: int
 						if eff.get("el", "any") == "any":
-							idx = await picker.call(spell, e)
+							idx = await _call_picker(spell, e)
 						else:
 							idx = await _pick_of(spell, e, eff.el)
 						if idx < 0:
@@ -1501,7 +1572,7 @@ func _apply(eff: Dictionary, spell: Dictionary, tctx: Dictionary, ctx := {}) -> 
 					for i in eff.n:
 						if e.is_dead() or not e.armor.has(false):
 							break
-						var idx: int = await picker.call(spell, e)
+						var idx: int = await _call_picker(spell, e)
 						var painted: bool = e.is_painted(idx)
 						var el: String = e.pluck(idx)
 						if el != "":
@@ -1534,14 +1605,14 @@ func _apply(eff: Dictionary, spell: Dictionary, tctx: Dictionary, ctx := {}) -> 
 						if idx < 0:
 							break
 					else:
-						idx = await picker.call(spell, e)
+						idx = await _call_picker(spell, e)
 					var el: String = e.pluck(idx)
 					if el != "":
 						_log("%s plucks %s from %s." % [spell.name, Elements.NAMES[el], e.name])
 						await anim.call({"type": "strike", "enemy": e, "n": 1})
 		"passive":
 			if eff.key == "attune":
-				player.passives["attune_el"] = await attune_chooser.call(spell)
+				player.passives["attune_el"] = await _call_attune_chooser(spell)
 				_log("%s: you gain 1 %s each turn." % [spell.name, Elements.NAMES[player.passives.attune_el]])
 				for k in eff.n:  # (next turn's draw is already rolled: it joins it right away)
 					player.next_draw.append({"el": player.passives.attune_el, "temp": false})
@@ -1633,7 +1704,7 @@ func _pick_of(spell: Dictionary, e: EnemyState, el: String) -> int:
 	if not any or e.is_dead():
 		return -1
 	pick_el = el
-	var idx: int = await picker.call(spell, e)
+	var idx: int = await _call_picker(spell, e)
 	pick_el = ""
 	if not ok.call(idx):
 		for i in e.size():
@@ -3053,13 +3124,9 @@ func _cleanup() -> void:
 				# two small slimes of different colours pop out
 				var kinds := ["purple_slime", "green_slime", "yellow_slime"]
 				kinds.remove_at(rng.randi() % 3)  # (the fight's own dice, so Undo and saved runs replay it the same)
-				var into: Array = []
-				e.set_meta("split_into", into)  # (the screen: its pieces fly into them, and they take its place in the row)
 				for k in kinds:
 					if alive().size() < MAX_ENEMIES:
 						var add := _spawn(k)
-						add.set_meta("split_parent", e)
-						into.append(add)
 						add.fresh = true
 						_plan(add)
 						anim.call({"type": "spawn", "enemy": add})

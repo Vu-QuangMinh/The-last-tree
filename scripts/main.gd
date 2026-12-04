@@ -63,8 +63,20 @@ func _ready() -> void:
 	_back_layer.add_child(back)
 	add_child(_back_layer)
 	# New theme: every scroll area gets the painted, never-stretched thumb
-	get_tree().node_added.connect(func(n: Node): if n is ScrollContainer: ScrollThumb.attach.call_deferred(n))
+	get_tree().node_added.connect(_on_node_added)
 	show_menu()
+
+
+func _on_node_added(n: Node) -> void:
+	if n is ScrollContainer:
+		ScrollThumb.attach.call_deferred(n)
+
+
+func _exit_tree() -> void:
+	var tree := get_tree()
+	if tree != null and tree.node_added.is_connected(_on_node_added):
+		tree.node_added.disconnect(_on_node_added)
+	CombatLog.close()
 
 
 ## The room whose painted background the screens use (Backdrop.room): set when a room is entered, cleared on the map / menu.
@@ -274,6 +286,9 @@ func _set_overlay(c: Control) -> void:
 	if is_instance_valid(_overlay):
 		_overlay.queue_free()
 	_overlay = c
+	c.tree_exiting.connect(func():
+		if _overlay == c:
+			_overlay = null)
 	c.z_index = PuppetStage.CEILING_Z + 2  # (over the ceiling's valance)
 	current.add_child(c)
 

@@ -40,3 +40,11 @@ static func line(s: String) -> void:
 static func fight_number() -> int:
 	_fights += 1
 	return _fights
+
+
+static func close() -> void:
+	if _f != null:
+		_f.flush()
+		_f.close()
+		_f = null
+	on = false

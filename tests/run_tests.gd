@@ -12,13 +12,15 @@ class ErrorCatcher extends Logger:
 
 func _init() -> void:
 	await process_frame
-	create_timer(240.0).timeout.connect(func(): quit(2))
+	var catcher := ErrorCatcher.new()
+	OS.add_logger(catcher)
+	create_timer(240.0).timeout.connect(func():
+		OS.remove_logger(catcher)
+		quit(2))
 	var filter := ""
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		filter = args[0]
-	var catcher := ErrorCatcher.new()
-	OS.add_logger(catcher)
 	var total := 0
 	var failed := 0
 	var files: Array = Array(DirAccess.get_files_at("res://tests")).filter(func(f): return f.begins_with("test_") and f.ends_with(".gd") and f != "test_case.gd")
@@ -45,4 +47,5 @@ func _init() -> void:
 				for msg in problems:
 					print("    " + msg)
 	print("%d tests, %d failed" % [total, failed])
+	OS.remove_logger(catcher)
 	quit(1 if failed > 0 else 0)

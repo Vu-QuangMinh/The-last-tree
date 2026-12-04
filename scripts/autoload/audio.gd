@@ -233,16 +233,18 @@ func _scan_sfx(dir: String, found: Dictionary) -> void:
 		_scan_sfx(path, found)
 
 
-func _load(path: String, quiet := false) -> AudioStream:
-	if _cache.has(path):
+func _load(path: String, quiet := false, cache := true) -> AudioStream:
+	if cache and _cache.has(path):
 		return _cache[path]
 	if not ResourceLoader.exists(path):
 		if not quiet:
 			push_warning("Audio: missing file %s" % path)
-		_cache[path] = null
+		if cache:
+			_cache[path] = null
 		return null
 	var s: AudioStream = load(path)
-	_cache[path] = s
+	if cache:
+		_cache[path] = s
 	return s
 
 
@@ -276,7 +278,7 @@ func play_voice(paths: Array) -> void:
 	var mine := _voice_run
 	_voice_active = true
 	for p in clips:
-		_voice.stream = load(String(p))
+		_voice.stream = _load(String(p), true, false)
 		_voice.volume_db = _db(sfx_level * overall_level)
 		_voice.play()
 		await _voice.finished
@@ -586,7 +588,7 @@ func play_music(category: String) -> void:
 		if choices.is_empty():
 			return
 		track = choices[randi() % choices.size()]
-	var s := _load(MUSIC_DIR + real + "/" + track)
+	var s := _load(MUSIC_DIR + real + "/" + track, false, false)
 	if s == null:
 		return
 	_last_track[real] = track
@@ -607,8 +609,9 @@ func play_note(el: String, volume_db := -4.0) -> void:
 		_notes[el] = _pluck(NOTE_HZ.get(el, 440.0))
 	var p: AudioStreamPlayer = _pool[_pool_i]
 	_pool_i = (_pool_i + 1) % _pool.size()
+	p.bus = BUS_SFX
 	p.stream = _notes[el]
-	p.volume_db = _db(sfx_level) + volume_db
+	p.volume_db = _db(sfx_level * overall_level) + volume_db
 	p.pitch_scale = 1.0
 	p.play()
 
@@ -623,8 +626,9 @@ func play_gunshot(volume_db := -2.0) -> void:
 		_gunshot = _make_gunshot()
 	var p: AudioStreamPlayer = _pool[_pool_i]
 	_pool_i = (_pool_i + 1) % _pool.size()
+	p.bus = BUS_SFX
 	p.stream = _gunshot
-	p.volume_db = _db(sfx_level) + volume_db
+	p.volume_db = _db(sfx_level * overall_level) + volume_db
 	p.pitch_scale = randf_range(0.95, 1.05)
 	p.play()
 
@@ -719,7 +723,7 @@ func preview_track(category: String, filename: String) -> void:
 	if _preview_path == path and _preview.playing:
 		stop_preview()
 		return
-	var s := _load(path)
+	var s := _load(path, false, false)
 	if s == null:
 		return
 	_preview.stop()
@@ -735,6 +739,7 @@ func stop_preview() -> void:
 	if _preview_path == "":
 		return
 	_preview.stop()
+	_preview.stream = null
 	_preview_path = ""
 	_music.stream_paused = false
 	preview_changed.emit("")

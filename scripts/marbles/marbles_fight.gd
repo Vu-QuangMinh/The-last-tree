@@ -168,11 +168,19 @@ const CHARGE_ORBS := {30: "WAAW", 20: "AWA"}  # (the Yin Yang Beast's Charge, it
 
 
 static func hp_of(id: String, act := 0) -> int:
-	if act == 1 and ACT1_HP.has(id):
-		return int(ACT1_HP[id])
 	var hp := int(MARBLE_HP.get(id, StageFight.base_hp(id)))
-	hp = maxi(1, roundi(hp * ACT1_NERF)) if act == 1 and not (id in NO_NERF) else hp
-	return roundi(hp * ManaHungry.HP_MULT) if mana_hungry_1 else hp
+	if act == 1 and not (id in NO_NERF):
+		hp = maxi(1, roundi(hp * ACT1_NERF))
+	if act == 1 and ACT1_HP.has(id):
+		hp = int(ACT1_HP[id])
+	if mana_hungry_1:
+		hp = maxi(1, roundi(hp * ManaHungry.HP_MULT))
+		var own: Dictionary = ManaHungry.ENEMY.get(id, {})
+		if own.has("hp"):
+			hp = int(own.hp)
+	if act == 1:
+		hp = maxi(1, roundi(hp * ACT1_HP_MULT))
+	return hp
 
 
 ## Act 1 is gentler (the user, 2026-11-22): every enemy there has 30% less HP and deals 30% less damage per hit
@@ -1936,7 +1944,7 @@ func use_ticket(id: String, arg: Dictionary = {}) -> void:
 			var h := int(arg.get("hand", -1))
 			if h >= 0 and h < hand.size():
 				mrun.bag.append({"c": String(hand[h].c), "sym": String(hand[h].get("sym", ""))})  # (into your bag for good: the user, 2026-11-28)
-				draw_pile.insert(randi() % (draw_pile.size() + 1), mrun.bag.size() - 1)  # (and among the marbles still to draw, not out now)
+				draw_pile.insert(mrun.rng.randi() % (draw_pile.size() + 1), mrun.bag.size() - 1)  # (and among the marbles still to draw, not out now)
 		"removal":
 			var h := int(arg.get("hand", -1))
 			if h >= 0 and h < hand.size():

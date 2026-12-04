@@ -284,7 +284,9 @@ func _ready() -> void:
 			else:
 				_stage.add_default_props()
 		_stage.fit(get_viewport_rect().size.x)
-		get_viewport().size_changed.connect(func() -> void: _stage.fit(get_viewport_rect().size.x))
+		var vp := get_viewport()
+		if vp != null and not vp.size_changed.is_connected(_on_viewport_resized):
+			vp.size_changed.connect(_on_viewport_resized)
 		var lights := StageLights.new()  # (a spotlight over every enemy)
 		lights.feet = _h_hud._enemy_feet
 		add_child(lights)
@@ -819,7 +821,17 @@ func note_progress() -> void:
 	_clicks.clear()
 
 
+func _on_viewport_resized() -> void:
+	if is_instance_valid(_stage) and is_inside_tree():
+		_stage.fit(get_viewport_rect().size.x)
+
+
 func _exit_tree() -> void:
+	var vp := get_viewport()
+	if vp != null and vp.size_changed.is_connected(_on_viewport_resized):
+		vp.size_changed.disconnect(_on_viewport_resized)
+	if fight != null:
+		fight.dispose()
 	SpellCard.hover_off = false  # (a steal may have been cut short)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE  # never leave the pointer hidden
 	Engine.time_scale = 1.0  # never leave the game frozen by a hit-stop
@@ -1101,6 +1113,8 @@ var _test_pointer := Vector2(-1, -1)  # (a test's pointer: the real one cannot b
 
 
 func _process(_d: float) -> void:
+	if map_mode and not _peek:
+		return
 	if not rope_mode:
 		_h_input._update_hover_info(_d)
 	if _h_hud._puppet_strips():

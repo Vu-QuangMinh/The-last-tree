@@ -100,6 +100,12 @@ func clear_run() -> void:
 
 func unlocked_spells() -> Array:
 	var out: Array = GameData.db.starters().map(func(s): return s.id)
+	var has_marble := GameData.db.all_spells.any(func(s): return bool(s.get("marble", false)))
+	if has_marble:
+		for s in GameData.db.all_spells:
+			var id := String(s.id)
+			if not (id in out) and not bool(s.get("hidden", false)) and String(s.get("unlock_by", "")) == "":
+				out.append(id)
 	for id in DEFAULT_SPELLS + Array(data.spells):
 		if not (id in out) and not GameData.db.get_spell(id).is_empty():  # (spells removed from the game are skipped)
 			out.append(id)

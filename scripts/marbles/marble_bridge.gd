@@ -34,6 +34,7 @@ func begin(p_rs: RunState, ids: Array, old: Fight) -> void:
 	artifact_plus = old.artifact_plus
 	act = old.act
 	depth = old.depth
+	talk_id = old.talk_id
 	player.reset_fight()
 	mrun = rs.marble_run()
 	m = MarblesFight.new()
@@ -704,13 +705,25 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 				await anim.call({"type": "refresh"})
 			"foe_stunned", "dodged", "immune", "charge_cut", "deflected":
 				_b_show(s)
-				await anim.call({"type": "sfx", "name": "spell_glow" if t == "interrupted" else "ui_click"})
+				await anim.call({"type": "sfx", "name": "ui_click"})
 			_:
 				_b_show(s)
 	if cur != null:
 		await anim.call({"type": "enemy_done", "enemy": cur})
 	if finish:
 		_b_show(m.snap())
+
+
+func dispose() -> void:
+	super()
+	rs = null
+
+
+func song_ends() -> void:
+	if over or m == null:
+		return
+	m.piece_ended()
+	_b_after()
 
 
 ## Over: the run takes back what changed (HP, coins, marbles), and the screen ends the fight.
@@ -722,8 +735,19 @@ func _b_after() -> void:
 		CombatLog.line("##### FIGHT OVER: %s. HP %d/%d, turn %d #####" % ["WON" if m.won else "LOST", m.run.hp, m.run.max_hp, m.turn])
 		over = true
 		won = m.won
+		var had_samurai_dead := false
+		var had_retainer_alive := false
 		for f: StageFight.Foe in m.foes:
-			if f.dead() and not (f.id in defeated):
-				defeated.append(f.id)
+			if f.dead():
+				if not (f.id in defeated):
+					defeated.append(f.id)
+				if f.id == "bramble_matron" and not ("blanket" in drops):
+					drops.append("blanket")
+				if f.id == "samurai":
+					had_samurai_dead = true
+			elif f.id == "samurai_retainer":
+				had_retainer_alive = true
+		if had_samurai_dead and had_retainer_alive and not ("sake_bottle" in drops):
+			drops.append("sake_bottle")
 		m.finish()
 		rs.take_back(mrun)

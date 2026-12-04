@@ -565,9 +565,14 @@ func throw_away(id: String) -> void:
 const OLD_SPELL_TO_CARD := {"trade_winds": "aoles_last_wish"}  # (events that give an old spell: the new card they give now)
 
 
+func _resolve_spell_id(id: String) -> String:
+	if db != null and db.get_spell(id).is_empty() and OLD_SPELL_TO_CARD.has(id) and not db.get_spell(String(OLD_SPELL_TO_CARD[id])).is_empty():
+		return String(OLD_SPELL_TO_CARD[id])
+	return id
+
+
 func learn_spell(id: String) -> void:
-	if OLD_SPELL_TO_CARD.has(id) and not db.get_spell(String(OLD_SPELL_TO_CARD[id])).is_empty():
-		id = String(OLD_SPELL_TO_CARD[id])
+	id = _resolve_spell_id(id)
 	if db.get_spell(id).is_empty() and not fused.has(id):
 		return  # (an old spell with no new card: Summoning Bill)
 	if id in spellbook:
@@ -872,16 +877,22 @@ func fuse_preview(id_a: String, id_b: String, drop := -1) -> Dictionary:
 	return s
 
 
+static var _fusion_default_names: Array = []
+static var _fusion_default_loaded := false
+
+
 ## The name a fused card is given until the player writes their own: one of the user's vague names
 ## (fusion_default_names in data/HP_spell_new.json), the same for the same pair.
 static func default_fusion_name(id_a: String, id_b: String) -> String:
-	var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/HP_spell_new.json"))
-	var names: Array = data.get("fusion_default_names", []) if data is Dictionary else []
-	if names.is_empty():
+	if not _fusion_default_loaded:
+		_fusion_default_loaded = true
+		var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/HP_spell_new.json"))
+		_fusion_default_names = data.get("fusion_default_names", []) if data is Dictionary else []
+	if _fusion_default_names.is_empty():
 		return "Elemental Fury"
 	var ids := [id_a, id_b]
 	ids.sort()
-	return String(names[absi(hash("|".join(ids))) % names.size()])
+	return String(_fusion_default_names[absi(hash("|".join(ids))) % _fusion_default_names.size()])
 
 
 ## The three Trinity Fragments became Trinity in a fight: it takes their place for the rest of the run (in the active
@@ -1068,7 +1079,8 @@ func _notes() -> Object:
 
 func note_spell_id() -> String:
 	var sm := _notes()
-	return String(sm.call("note_spell")) if sm != null else "trade_winds"
+	var raw := String(sm.call("note_spell")) if sm != null else "trade_winds"
+	return _resolve_spell_id(raw)
 
 
 ## Spells you can leave in the note: your own, not fused ones (a fused spell only lives in this run). It's stored plain:
@@ -1340,12 +1352,13 @@ func event_outcome(opt: Dictionary, bottle_at := -1, spell_id := "") -> Dictiona
 			"gift":
 				fight_gift.append_array(d.els)  # (Essence you start your next fight with: "random" is any element)
 			"learn_spell":
-				if String(d.id) in spellbook and d.get("else", "") == "heal_full":
+				var sid := _resolve_spell_id(String(d.id))
+				if sid in spellbook and d.get("else", "") == "heal_full":
 					player.heal(player.max_hp)
 					res.text = String(out.get("text_if_owned", res.text))
 				else:
-					learn_spell(String(d.id))
-					res.spell = String(d.id)
+					learn_spell(sid)
+					res.spell = sid
 			"artifact_tier":
 				# a random normal artifact of that tier (another tier if none is left)
 				var pool := Artifacts.ALL.filter(func(x): return x.pool == "normal" and (x.id in unlocked_artifacts or x.starter) and not (x.id in artifacts))
@@ -1587,8 +1600,8 @@ func merchant_reward(n: int, stock: Array) -> void:
 			free_pick.append("artifact")
 		2:
 			for it in stock:
-				if it.kind == "bottle":
-					it.price = 0  # (all his bottles: yours, as many as you have room for)
+				if it.kind == "bottle" or it.kind == "ticket":
+					it.price = 0  # (all his bottles/tickets: yours, as many as you have room for)
 
 
 ## Pay for an item (the caller applies it). Returns false if you can't afford it.
