@@ -1274,10 +1274,6 @@ func _hud_hidden() -> bool:
 	return _h_hud._hud_hidden()
 
 
-func _hud_down(secs := 0.9) -> void:
-	await _h_hud._hud_down(secs)
-
-
 func _arrive() -> void:
 	await _h_hud._arrive()
 
@@ -1298,20 +1294,12 @@ func _place(c: Control, r: Rect2) -> void:
 	_h_machine._place(c, r)
 
 
-func _roll_in(ic: ElementIcon, to_x: float, delay: float) -> void:
-	await _h_machine._roll_in(ic, to_x, delay)
-
-
 func _stash_flight(ev: Dictionary, from: Vector2) -> float:
 	return _h_machine._stash_flight(ev, from)
 
 
 func _refund_flight(ev: Dictionary) -> void:
 	await _h_machine._refund_flight(ev)
-
-
-func _slot_route(ic: ElementIcon, delay: float, mode: String, from_local := Vector2.ZERO) -> float:
-	return _h_machine._slot_route(ic, delay, mode, from_local)
 
 
 func _stash_to_machine(ev: Dictionary, from: Vector2) -> float:
@@ -1483,10 +1471,6 @@ func _finish_aim(idx: int) -> void:
 	_h_input._finish_aim(idx)
 
 
-func _on_enemy_clicked(v: EnemyView) -> void:
-	_h_input._on_enemy_clicked(v)
-
-
 func _update_hover_info(d: float, m := Vector2(-1, -1)) -> void:
 	await _h_input._update_hover_info(d, m)
 
@@ -1509,10 +1493,6 @@ func _begin_steal_drag(v: EnemyView, index: int) -> void:
 
 func _end_steal_drag(at: Vector2) -> void:
 	_h_input._end_steal_drag(at)
-
-
-func _on_hp_clicked(v: EnemyView, index: int) -> void:
-	_h_input._on_hp_clicked(v, index)
 
 
 func _emit_chant_done(i: int) -> void:

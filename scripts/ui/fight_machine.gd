@@ -9,21 +9,8 @@ func _init(p_owner: FightScreen) -> void:
 	scr = p_owner
 
 
-var _tube_gear: TextureRect
-
-
-var _tube_handle: TextureRect
-
-
-var _crank_tween: Tween
-
-
 var _tube_hold_until := 0  # ticks: the tube rests, empty, until then (2 s after a launch)
-
-
 var _tube_sync_pending := false
-
-
 var _pending: Array = []  # balls a spell gave "for next turn": they lie in the tray on top of the machine; at the next spawn they go down with the others
 
 
@@ -52,73 +39,7 @@ func _bag_slot(k: int, n: int) -> Vector2:
 		var proom := NewUiLayout.REST_END - PuppetLayout.REST_X - FightScreen.BAG_PX
 		var pstep := minf(NewUiLayout.RING_STEP, proom / maxf(1.0, n - 1))
 		return Vector2(PuppetLayout.REST_X + minf(k * pstep, proom), PuppetLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)
-	var room := ChantLayout.REST_END - ChantLayout.REST_X - FightScreen.BAG_PX
-	var step := minf(FightScreen.BAG_PX + 4.0, room / maxf(1.0, n - 1))
-	return Vector2(ChantLayout.REST_X + minf(k * step, room), ChantLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)
-
-
-## The crank turns once and the gear twice (the same 0.9 s).
-func _turn_crank(seconds := 0.9) -> void:
-	if scr._h_hud._puppet_strips():
-		return  # (the slot machine's lever is pulled by _puppet_launch)
-	if _tube_handle == null or not is_instance_valid(_tube_handle) or (_crank_tween != null and _crank_tween.is_valid()):
-		return
-	_tube_handle.rotation = 0.0
-	_tube_gear.rotation = 0.0
-	Audio.play("sfx_crank_ratchet", -6.0)
-	_crank_tween = scr.create_tween().set_parallel(true)
-	_crank_tween.tween_property(_tube_handle, "rotation", TAU, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_crank_tween.tween_property(_tube_gear, "rotation", TAU * 2.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_crank_tween.chain().tween_callback(func():
-		_tube_handle.rotation = 0.0
-		_tube_gear.rotation = 0.0)
-
-
-## Where the j-th of n Essence waiting in the tube sits (local to _stock_row): from the glass's left end, squeezing under
-## the red block when there are many.
-func _tube_pos(j: int, n: int) -> Vector2:
-	var x0: float = ChantLayout.TUBE_GLASS.x + 28.0
-	var step := minf(FightScreen.TUBE_BALL_STEP, (ChantLayout.TUBE_RIGHT - 8.0 - FightScreen.BAG_PX - x0) / maxf(1.0, n - 1))
-	return Vector2(x0 + j * step, ChantLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)
-
-
-## Where an Essence enters the tube: wholly inside the red block (it must never poke out of the tube's right end), so it
-## is hidden there until it rolls out of it into the glass.
-func _tube_hidden() -> Vector2:
-	return Vector2(minf(ChantLayout.TUBE_HIDE_X + 8.0, ChantLayout.TUBE_RIGHT - FightScreen.BAG_PX - 10.0), ChantLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)
-
-
-## A ball rolling left along the strip from where it is to to_x (spinning whole turns, so it ends upright); a soft tok at the
-## end. Used for the Essence rolling into the tube.
-func _roll_in(ic: ElementIcon, to_x: float, delay: float) -> void:
-	scr._rolling_in += 1
-	if delay > 0.0:
-		await FightWait.seconds(scr, delay)
-	if not is_instance_valid(ic) or ic.is_queued_for_deletion():
-		scr._rolling_in -= 1
-		return
-	var d := ic.position.x - to_x
-	if d <= 1.0:
-		ic.position.x = to_x
-		scr._rolling_in -= 1
-		return
-	var t := 0.3 + d / 650.0
-	var turns := roundf(d / (PI * FightScreen.BAG_PX))
-	scr._h_anim._ball_sound("roll", -7.0, randf_range(0.9, 1.1))
-	ic.set_meta("tube_to", to_x)
-	var from_x := ic.position.x
-	var tw := ic.create_tween().set_parallel(true)
-	tw.tween_method(func(u: float) -> void:
-		if is_instance_valid(ic):
-			var e := 1.0 - (1.0 - u) * (1.0 - u)
-			ic.position.x = _no_overlap(ic, lerpf(from_x, to_x, e), scr._tube_icons.filter(func(c): return c != ic and is_instance_valid(c) and c.has_meta("tube_to") and float(c.get_meta("tube_to")) < to_x)), 0.0, 1.0, t)
-	tw.tween_property(ic, "rotation", -TAU * turns, t).from(0.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await tw.finished
-	scr._rolling_in -= 1
-	if not is_instance_valid(ic) or ic.is_queued_for_deletion():
-		return
-	ic.rotation = 0.0
-	scr._h_anim._ball_sound("hit", -5.0, randf_range(0.85, 1.0))
+	return Vector2(minf(scr._stock_row.size.x - FightScreen.BAG_PX, k * (FightScreen.BAG_PX + FightScreen.BAG_GAP)), 0)
 
 
 ## A rolling ball may not go through the ones in front of it (smaller x, on the same row): it stays one ball's width behind the nearest.
@@ -131,13 +52,11 @@ func _no_overlap(ic: Control, x: float, ahead: Array, gap := -1.0) -> float:
 	return x
 
 
-## Cirus "coming next turn": the tube holds next turn's Essence (fight.player.next_draw), in the bag's order (fire, water,
-## wind). New ones are spawned inside the red block and roll out of it one by one; the others slide along to make room. A
-## ball a spell sent is already waiting in the red block and just rolls in. After a launch the tube stays empty for 2 s.
+## Syncs next turn's Essence onto the slot-machine reels (after a launch, rests for 2 s).
 func _sync_tube() -> void:
 	if not _screen_alive():  # (a timer below can fire after the screen is gone: F5 in the test room rebuilds it)
 		return
-	if not scr._h_hud._circus_strips() or scr.fight == null or scr._tube_prep:
+	if not scr._h_hud._puppet_strips() or scr.fight == null or scr._tube_prep:
 		return
 	if Time.get_ticks_msec() < _tube_hold_until:  # (the tube is resting after a launch)
 		if not _tube_sync_pending:
@@ -146,97 +65,14 @@ func _sync_tube() -> void:
 				_tube_sync_pending = false
 				_sync_tube())
 		return
-	if scr._h_hud._puppet_strips():
-		_sync_reels()
-		return
-	var ranked: Array = []
-	for i in scr.fight.player.next_draw.size():
-		var d: Dictionary = scr.fight.player.next_draw[i]
-		ranked.append([maxi(0, "FWA".find(d.el) + 1), i, d])
-	ranked.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
-	var pool: Array = scr._tube_icons.filter(func(c): return is_instance_valid(c) and not c.is_queued_for_deletion())
-	var now: Array = []
-	for r in ranked:
-		var d: Dictionary = r[2]
-		var found := -1
-		for k in pool.size():
-			if pool[k].el == d.el and pool[k].temp == d.temp:
-				found = k
-				break
-		if found >= 0:
-			now.append(pool[found])
-			pool.remove_at(found)
-			continue
-		var nb := ElementIcon.make(d.el, FightScreen.BAG_PX)
-		nb.size = Vector2(FightScreen.BAG_PX, FightScreen.BAG_PX)
-		nb.pivot_offset = nb.size / 2.0
-		nb.temp = d.temp
-		nb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		nb.position = _tube_hidden()
-		scr._stock_row.add_child(nb)
-		now.append(nb)
-	var keep: Array = []
-	for c in pool:
-		if c.has_meta("stash_until") and Time.get_ticks_msec() < int(c.get_meta("stash_until")):
-			keep.append(c)  # (a spell's Essence that is still on its way in: the effect has not landed yet)
-		else:
-			c.queue_free()
-	scr._tube_icons = now + keep
-	var order := 0
-	for j in now.size():
-		var ic: ElementIcon = now[j]
-		var to := _tube_pos(j, now.size())
-		if ic.has_meta("slide"):
-			var old: Tween = ic.get_meta("slide")
-			if old != null and old.is_valid():
-				old.kill()
-		if ic.position.x >= ChantLayout.TUBE_HIDE_X - 2.0:  # still inside the red block: it rolls out of it, one after another
-			_roll_in(ic, to.x, order * 0.15)
-			order += 1
-		elif absf(ic.position.x - to.x) > 1.0:
-			var tw := ic.create_tween()
-			tw.tween_property(ic, "position", to, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			ic.set_meta("slide", tw)
+	_sync_reels()
 
 
-## Cirus: a spell that gives Essence for next turn. Each one flies from the card to the tube and slips in behind the red block
-## (it is drawn under the tube's glass layer); once the effect has landed, _sync_tube rolls it into the tube.
+## A spell that gives Essence for next turn: flies from the card into the slot-machine tray.
 func _stash_flight(ev: Dictionary, from: Vector2) -> float:
 	if scr._h_hud._puppet_strips():
 		return _stash_to_machine(ev, from)
-	var els: Array = ev.get("drawn", [])
-	if els.is_empty():
-		var el: String = ev.eff.get("el", "random")
-		for i in int(ev.eff.get("n", 1)):
-			els.append(["F", "W", "A"].pick_random() if el == "random" else el)
-	var last := 0.0
-	for i in els.size():
-		var ic := ElementIcon.make(els[i], FightScreen.BAG_PX)
-		ic.size = Vector2(FightScreen.BAG_PX, FightScreen.BAG_PX)
-		ic.pivot_offset = ic.size / 2.0
-		ic.temp = ev.eff.get("temp", false)
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var a := from - scr._stock_row.global_position - ic.size / 2.0
-		var b := _tube_hidden()
-		ic.position = a
-		ic.scale = Vector2(0.4, 0.4)
-		ic.modulate = Color(1.6, 1.6, 1.6, 0.0)
-		ic.set_meta("stash_until", Time.get_ticks_msec() + 4000)
-		scr._stock_row.add_child(ic)
-		scr._tube_icons.append(ic)
-		var delay: float = i * 0.14
-		var tw := ic.create_tween()
-		tw.tween_interval(delay)
-		tw.tween_callback(func():
-			Audio.play("spell_glow", -7.0, randf_range(1.15, 1.35))  # (it leaves the card: a bright whoosh)
-			scr._h_anim._ball_sound("hit", -6.0, 1.2))
-		tw.tween_method(_stash_step.bind(ic, a, b), 0.0, 1.0, 0.62)
-		tw.tween_callback(func():
-			ic.rotation = 0.0
-			ic.modulate = Color.WHITE
-			ic.position = b)
-		last = delay + 0.62
-	return last + 0.1
+	return 0.0
 
 
 ## Puppet Stage: Essence a Lens (or the Storm Crown) gives back leave their chant slot, fly to the top funnel and come out of the port like any bonus Essence: the
@@ -287,76 +123,11 @@ func _rolls_done() -> void:
 		await FightWait.frame(scr)
 
 
-## A batch of new Essence rolls out of the tube. At the start of a turn these ARE the Essence that were waiting in the
-## tube (they take their places); any others (the first hand of a fight, Essence conjured "now") roll in from the red block
-## first. The crank turns once, the gear twice, and the balls roll out and left along the strip, like billiard balls, to
-## their places, the first one going furthest. Each stop is a "tok", and the ball it hit rocks a little. 2 s after the last
-## ball has left, the tube is loaded for the next turn. balls: [[icon, rest position (local to _stock_row), uid], ...].
+## A batch of new Essence launches from the Puppet slot machine into the Bag strip.
 func _tube_launch(balls: Array) -> void:
-	if balls.is_empty():
+	if balls.is_empty() or not scr._h_hud._puppet_strips():
 		return
-	if scr._h_hud._puppet_strips():
-		_puppet_launch(balls)
-		return
-	scr._launching += 1
-	balls.sort_custom(func(a, b): return a[1].x < b[1].x)
-	var n := balls.size()
-	var from_tube := Time.get_ticks_msec() < scr._turn_batch_until
-	scr._turn_batch_until = 0
-	var pool: Array = scr._tube_icons.filter(func(c): return is_instance_valid(c) and not c.is_queued_for_deletion())
-	pool.sort_custom(func(a, b): return a.position.x < b.position.x)
-	var starts_x: Array = []
-	var dropped := 0
-	scr._tube_prep = true  # (the tube is not reloaded until we know when the last ball leaves)
-	for j in n:
-		var ic: ElementIcon = balls[j][0]
-		ic.set_meta("rolling", true)
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var taken := -1
-		if from_tube:
-			for k in pool.size():
-				if pool[k].el == ic.el and pool[k].temp == ic.temp:
-					taken = k
-					break
-		if taken >= 0:  # the ball that was waiting in the tube becomes this one
-			var waiting: ElementIcon = pool[taken]
-			pool.remove_at(taken)
-			ic.position = waiting.position
-			ic.modulate.a = 1.0
-			starts_x.append(waiting.position.x)
-			waiting.queue_free()
-		else:  # it rolls out of the red block into the glass first
-			var at := _tube_pos(dropped, n)
-			ic.modulate.a = 1.0
-			ic.position = _tube_hidden()
-			_roll_in(ic, at.x, dropped * 0.15)
-			dropped += 1
-			starts_x.append(at.x)
-	scr._tube_icons = pool  # (whatever was not taken stays waiting)
-	var load_wait := 0.1
-	if dropped > 0:
-		load_wait = 0.8 + (dropped - 1) * 0.15
-	await FightWait.seconds(scr, load_wait)
-	_turn_crank()
-	await FightWait.seconds(scr, 0.3)
-	# when does each ball arrive? one after the other, 0.12 s apart, the first one furthest
-	var travel: Array = []
-	var starts: Array = []
-	var arrive_t := 0.0
-	var last_start := 0.0
-	for j in n:
-		var d: float = float(starts_x[j]) - balls[j][1].x
-		var t := 0.25 + maxf(0.0, d) / 820.0
-		travel.append(t)
-		arrive_t = t if j == 0 else maxf(t, arrive_t + 0.12)
-		starts.append(arrive_t - t)
-		last_start = maxf(last_start, arrive_t - t)
-	_tube_hold_until = Time.get_ticks_msec() + int((last_start + 2.0) * 1000.0)  # the tube reloads 2 s after the last ball is away
-	scr._tube_prep = false
-	for j in n:
-		_roll_ball(balls, j, float(starts_x[j]), float(travel[j]), float(starts[j]))
-	scr._launching -= 1
-	_sync_tube()  # (it waits for _tube_hold_until)
+	_puppet_launch(balls)
 
 
 ## A ball rolling to its place: a steady speed, and only the last quarter of the trip slows to a stop. (The old quadratic ease-out slowed every ball

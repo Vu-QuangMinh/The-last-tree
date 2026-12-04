@@ -195,6 +195,23 @@ static func as_spell(id: String, level := 0, perm := {}) -> Dictionary:
 		"effects": [], "marble": true, "targeted": bool(c.t), "size": String(c.pattern).length(), "starter": id in START}
 
 
+## Convert an already-instantiated MarbleCards dict into the shape SpellCard draws.
+static func spell_of(c: Dictionary, more := "") -> Dictionary:
+	var p: Dictionary = c.get("p", {})
+	var id := String(c.get("id", ""))
+	var kind := "utility"
+	if id in DAMAGE_CARDS or p.has("d") or p.has("burn"):
+		kind = "damage"
+	elif p.has("shield") or p.has("heal") or p.has("thorns") or p.has("dodge"):
+		kind = "defense"
+	var desc := String(c.get("text", ""))
+	if more != "":
+		desc += "\n" + more
+	return {"id": id, "name": String(c.get("name", "?")), "pattern": String(c.get("pattern", "")), "kind": kind,
+		"rarity": String(c.get("rarity", "common")), "power": bool(c.get("power", false)),
+		"upgraded": int(c.get("level", 0)) > 0, "desc": desc, "effects": []}
+
+
 ## The card's words at a level, as the user wrote them (data/HP_spell_new.json).
 static func text(id: String, level := 0) -> String:
 	if _texts.is_empty():

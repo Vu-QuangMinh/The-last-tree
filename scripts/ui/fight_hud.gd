@@ -15,11 +15,6 @@ var _test_btns: Array = []
 var _book_btn: Button
 
 
-var _coin_label: Label  # Puppet Stage: the Leaves in the Character panel
-
-
-
-
 var _lasting_label: Label  # "Lasting N" above the HP bar
 
 
@@ -558,11 +553,6 @@ func _fit_debuff_board(n: int) -> void:
 		k += 1
 
 
-func _refresh_coin() -> void:
-	if _coin_label != null and scr.run != null:
-		_coin_label.text = str(scr.run.amber)
-
-
 ## Statuses as small icons: a coloured frame, the picture (or its emoji), the amount in the corner; hover for the words.
 func _status_px() -> float:
 	return NewUiLayout.DEBUFF_PX
@@ -705,34 +695,7 @@ func _puppet_strips() -> bool:
 
 
 func _circus_strips() -> bool:
-	if UiSkin.is_puppet():
-		return _puppet_strips()
-	return UiSkin.is_circus() and UiSkin.tex("chant_frame") != null and UiSkin.tex("bag_frame") != null and UiSkin.tex("tube_glass") != null \
-		and UiSkin.tex("tube_back") != null and UiSkin.tex("tube_gear") != null and UiSkin.tex("crank_plate") != null and UiSkin.tex("crank_handle") != null
-
-
-func _strip_art(tex_name: String, pos: Vector2) -> TextureRect:
-	var r := TextureRect.new()
-	r.texture = UiSkin.tex(tex_name)
-	r.position = pos
-	r.size = r.texture.get_size()
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return r
-
-
-## The machine's glass sheets are blended with "Screen" (screen_blend.gdshader): they only lighten what is behind them, so the balls show
-## through them. Without the shader file they fall back to plain 40 % opacity.
-func _glass_art(tex_name: String, pos: Vector2) -> TextureRect:
-	var r := _strip_art(tex_name, pos)
-	var sh := load("res://assets/Global/Card/Shaders/screen_blend.gdshader") as Shader
-	if sh != null:
-		var m := ShaderMaterial.new()
-		m.shader = sh
-		m.set_shader_parameter("strength", 0.85)
-		r.material = m
-	else:
-		r.modulate.a = 0.4
-	return r
+	return _puppet_strips()
 
 
 func _build_strips_puppet() -> void:
@@ -1132,7 +1095,6 @@ Turn %d" % [scr.run.act, scr.run.floor_no(), scr.fight.turn]))  # (two lines on 
 	_refresh_statuses()
 	_refresh_bottles()
 	_fit_hud_frames()
-	_refresh_coin()
 	scr._arts.update_charges(p)
 	if not _circus_strips():
 		for c in scr._next_row.get_children():

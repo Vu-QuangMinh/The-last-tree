@@ -104,9 +104,9 @@ static func _sentences(effects: Array) -> Array:
 			var who: String = "it" if same else WHO.get(e.get("target", "target"), "an enemy")
 			var text := ""
 			if parts.size() == 1:
-				text = "Deal %s to %s%s" % [_dmg(parts[0][1], parts[0][0]), who, _tail(parts[0][1], parts[0][0])]
+				text = "Deal %s to %s" % [_dmg(parts[0][1], parts[0][0]), who]
 			else:
-				text = "Deal %s to %s" % [_and(parts.map(func(pt): return _dmg_full(pt[1], pt[0]))), who]
+				text = "Deal %s to %s" % [_and(parts.map(func(pt): return _dmg(pt[1], pt[0]))), who]
 			out.append(text + ".")
 		elif e.op == "barrage" and j < effects.size() and effects[j].op == "meteor_rain":
 			# random hits and random Burn: "Randomly deal 1 damage 3 times and apply 1 Burn 6 times"
@@ -150,7 +150,7 @@ static func _amount(e: Dictionary) -> int:
 ## What it does to the one enemy, as a verb: "deal 3 Right damage" / "apply 2 Burn".
 static func _verb(e: Dictionary) -> String:
 	if e.op in ["strike", "random_hit"]:
-		return "deal " + _dmg_full(e, _amount(e))
+		return "deal " + _dmg(e, _amount(e))
 	return "apply %d %s" % [_amount(e), {"burn": "Burn", "weak": "Weaken", "stun": "Stun"}[e.op]]
 
 
@@ -189,7 +189,7 @@ static func _one_then_all(effects: Array, i: int, same: bool) -> Array:
 	var who: String = "it" if same or tg == "hit" else WHO.get(tg, "an enemy")
 	var first := _and(one.map(func(e): return _verb(e))) + " to " + who
 	if one.size() == 1 and one[0].op in ["strike", "random_hit"]:
-		first = "deal %s to %s%s" % [_dmg(one[0], _amount(one[0])), who, _tail(one[0], _amount(one[0]))]  # (one hit: "at random spots" goes last)
+		first = "deal %s to %s" % [_dmg(one[0], _amount(one[0])), who]
 	var then := ""
 	if one.size() == 1 and all.size() == 1 and one[0].op == all[0].op and _how(one[0], 2) == _how(all[0], 2):
 		then = "%d more" % _amount(all[0])  # (the same thing on everyone: "then 3 more to all")
@@ -209,15 +209,6 @@ static func _dmg(e: Dictionary, n: int) -> String:
 	if e.op == "random_hit":
 		return "%d Random damage" % n  # (at random spots of its row)
 	return "%d %s damage" % [n, "Right" if e.get("from", "right") == "right" else "Left"]
-
-
-static func _tail(_e: Dictionary, _n: int) -> String:
-	return ""  # (Right / Left / Random damage say it all now)
-
-
-## The damage with where it lands, for a list: "3 Right damage" / "2 damage at random spots".
-static func _dmg_full(e: Dictionary, n: int) -> String:
-	return _dmg(e, n) + _tail(e, n)
 
 
 ## Where the damage lands on its row (to tell two hits apart): "from the right" / "from the left" / "at a random spot"
@@ -253,14 +244,6 @@ static func _el(c: String) -> String:
 	return Elements.NAMES.get(c, c)
 
 
-## "the 3 rightmost Essence of an enemy" / "the leftmost Essence of an enemy".
-static func _ends(who: String, n: int, last: bool) -> String:
-	var side := "rightmost" if last else "leftmost"
-	if n == 1:
-		return "the %s Essence of %s" % [side, who]
-	return "the %d %s Essence of %s" % [n, side, who]
-
-
 ## The colour a Repaint paints, as a word the card turns into its orb ("Random": the tri-colour Any orb).
 static func _paint(to: String) -> String:
 	return "Random" if to == "?" else _el(to)
@@ -270,10 +253,6 @@ static func _a(word: String) -> String:
 	return ("an " if word.substr(0, 1).to_lower() in ["a", "e", "i", "o", "u"] else "a ") + word
 
 
-static func _turns(n: int) -> String:
-	return "%d turn%s" % [n, "" if n == 1 else "s"]
-
-
 static func describe_op(e: Dictionary, same := false) -> String:
 	var tg: String = e.get("target", "target")
 	var t: String = "it" if same else WHO.get(tg, "an enemy")
@@ -281,7 +260,7 @@ static func describe_op(e: Dictionary, same := false) -> String:
 	var n: int = int(e.get("n", 0))
 	match e.op:
 		"strike":
-			var s := "deal %s to %s%s" % [_dmg(e, n), t, _tail(e, n)]
+			var s := "deal %s to %s" % [_dmg(e, n), t]
 			if e.has("min_hp"):
 				s += " (each one with %d+)" % e.min_hp if tg in ["all", "two", "random2"] else " (if it has %d+)" % e.min_hp
 			if e.has("bonus_if"):
@@ -427,7 +406,7 @@ static func describe_op(e: Dictionary, same := false) -> String:
 		"barrage":
 			return "randomly deal 1 damage %d times" % n
 		"random_hit":
-			return "deal %s to %s%s" % [_dmg(e, n), t, _tail(e, n)]
+			return "deal %s to %s" % [_dmg(e, n), t]
 		"conjure":
 			if e.get("kind", "") != "":
 				return "conjure %d %s spell%s" % [n, SpellDB.KIND_NAMES[e.kind].to_lower(), "" if n == 1 else "s"]

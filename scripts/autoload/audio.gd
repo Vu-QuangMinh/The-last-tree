@@ -39,7 +39,6 @@ const EVENT_MUSIC := {
 	"cactus_maze": "ev_danger", "overgrown_vine": "ev_danger", "watchtower": "ev_danger", "broken_bridge": "ev_danger",
 	"elemental_fishing": "ev_water", "skipping_stones": "ev_stones", "church_of_aole": "ev_church",
 }
-var MUSIC_CATEGORIES: Array = MUSIC_SLOTS.map(func(r): return r[0])
 const POOL_SIZE := 12
 ## Side-chain: every sound effect plays on the "SFX" bus, the music on the "Music" bus, and a compressor on the Music bus listens to the SFX bus: whenever a
 ## sound effect is heard the music ducks, then swells back when it is over (like a mixing desk's side-chain). Tune it here.

@@ -1123,8 +1123,6 @@ func _ready_stage() -> void:
 		_world.add_child(_bubbles)
 	_pill = _leaves_pill()
 	add_child(_pill)
-	if SaveManager.setting("dev_mode", false) and not _true_cart:  # (the row of pose buttons (Arrive, Cart in...) is hidden on the true cart)
-		add_child(_pose_row())
 	var leave_btn := _leave_button()
 	_leave_btn = leave_btn
 	leave_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -1297,86 +1295,6 @@ func _set_pose(drunk: bool) -> void:
 	_set_merchant_x(_m_off)
 
 
-# ---- Dev Mode: the row of buttons over the cart, to try every pose of the merchant
-
-var _pose_tw: Tween
-
-
-func _pose_row() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 5)
-	row.position = Vector2(1010.0, 146.0)
-	for p in [["Arrive", _pose_arrive], ["Cart in", _pose_cart_in], ["Walk in", _pose_walk.bind(true)], ["Walk out", _pose_walk.bind(false)],
-			["Stand", _pose_idle], ["Greet", _pose_greet], ["Talk", _pose_talk], ["Drunk", _pose_drunk.bind(true)], ["Sober", _pose_drunk.bind(false)],
-			["!", _pose_mark.bind("!")], ["?", _pose_mark.bind("?")], ["No mark", _pose_mark.bind("")]]:
-		var b := UiTheme.button(p[0], p[1], 15)
-		b.focus_mode = Control.FOCUS_NONE
-		row.add_child(b)
-	return row
-
-
-func _pose_reset() -> void:
-	if _pose_tw != null and _pose_tw.is_valid():
-		_pose_tw.kill()
-	_pose_tw = null
-	_stride = -1000  # (the first step of the next walk is not heard)
-	Audio.stop_held(_voice, 0.05)
-
-
-func _pose_idle() -> void:
-	_pose_reset()
-	_set_cart_x(0.0)
-	_set_merchant_x(0.0)
-	_stride = -1000
-
-
-func _pose_arrive() -> void:
-	_pose_reset()
-	_set_cart_x(CART_FROM)
-	_set_merchant_x(MERCHANT_FROM)
-	_arrive_walk()
-
-
-func _pose_cart_in() -> void:
-	_pose_reset()
-	_set_cart_x(CART_FROM)
-	Audio.play("shop_cart_roll", -2.0)
-	_pose_tw = create_tween()
-	_pose_tw.tween_method(_set_cart_x, CART_FROM, 0.0, CART_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-
-
-func _pose_walk(coming: bool) -> void:
-	_pose_reset()
-	_set_merchant_x(MERCHANT_FROM if coming else 0.0)
-	_pose_tw = create_tween()
-	_pose_tw.tween_method(_set_merchant_x, MERCHANT_FROM if coming else 0.0, 0.0 if coming else MERCHANT_FROM, MERCHANT_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT if coming else Tween.EASE_IN)
-
-
-func _pose_greet() -> void:
-	_pose_reset()
-	_set_merchant_x(0.0)
-	Audio.play("merchant_greeting")
-	var y0 := _merchant.position.y
-	_pose_tw = create_tween()
-	for _i in 2:
-		_pose_tw.tween_property(_merchant, "position:y", y0 - 14.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_pose_tw.tween_property(_merchant, "position:y", y0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-
-
-func _pose_talk() -> void:
-	_dialog(MerchantQuests.ASK[0], [[MerchantQuests.ACCEPT[0], _close_dialog], [MerchantQuests.DECLINE, _close_dialog]])
-
-
-func _pose_drunk(on: bool) -> void:
-	_pose_reset()
-	_set_pose(on)
-	_arrived = true
-
-
-func _pose_mark(m: String) -> void:
-	_set_mark(m)
-
-
 ## Talking to him on the stage: he takes clicks, and the favour mark floats over his head.
 func _add_talk_stage() -> void:
 	if _merchant == null:
@@ -1396,7 +1314,6 @@ func _step_sound(off: float) -> void:
 func _arrive_walk() -> void:
 	Audio.play("shop_cart_roll", -2.0)  # (4.4 s, fading out as the cart slows)
 	var tw := create_tween().set_parallel(true)
-	_pose_tw = tw
 	tw.tween_method(_set_cart_x, CART_FROM, 0.0, CART_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if _drunk:  # (he rides in on his chair, a little behind the cart, and says nothing: he is drunk)
 		tw.tween_method(_set_merchant_x, CART_FROM, 0.0, CART_TIME).set_delay(0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -1735,8 +1652,6 @@ func _process(delta: float) -> void:
 		_goods_tick(mp)
 		_items_tick(mp, now)
 		_info_update(delta)
-	if _editing:
-		_edit_follow()
 	if _ropes != null:
 		_ropes.queue_redraw()
 
@@ -1785,7 +1700,7 @@ var _hover_info: Dictionary = {}  # set each frame by _goods_tick / _items_tick:
 func _info_update(delta: float) -> void:
 	if _info_layer == null:
 		return
-	var want := not _hover_info.is_empty() and not _editing
+	var want := not _hover_info.is_empty()
 	if want and String(_hover_info["key"]) != _info_key:
 		_info_key = String(_hover_info["key"])
 		for c in _info_layer.get_children():
@@ -1864,13 +1779,6 @@ func _input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if _c_editing and _cart_edit_input(ev):
-		get_viewport().set_input_as_handled()
-		return
-	if edit_allowed and on_stage and not _true_cart and ev.is_action_pressed("dev_layout_edit"):
-		_edit_toggle()
-		get_viewport().set_input_as_handled()
-		return
-	if _editing and on_stage and _edit_input(ev):
 		get_viewport().set_input_as_handled()
 		return
 	if _true_cart and _zoomed and ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
@@ -2586,20 +2494,9 @@ func _cart_info_update(delta: float) -> void:
 	_info.modulate.a = e
 
 
-# ---------------------------------------------------------------- layout editor (Test mode, F6)
-## F6: the shelf and the goods on it can be placed by hand. Click the shelf or an item to select it; drag to move; mouse wheel or + / - to resize
-## (the shelf alone; or ALL artifacts together / ALL bottles together); arrows nudge (Shift = 10 px); Ctrl+Z undoes; F6 again saves
-## to LAYOUT_PATH (the user's own placing: never delete). Clicks do not buy anything while the editor is on.
+# ---------------------------------------------------------------- fallback shelf layout
 const LAYOUT_PATH := "res://data/shop_layout_overrides.json"
 var _lay: Dictionary = _default_layout()
-var _editing := false
-var _sel := ""  # "", "shelf", "art:<slot>" or "bottle:<slot>"
-var _dragging := false
-var _drag_mp := Vector2.ZERO
-var _drag_lay: Dictionary = {}
-var _undo: Array = []
-var _edit_frame: ReferenceRect
-var _edit_label: Label
 
 
 static func _default_layout() -> Dictionary:
@@ -2647,233 +2544,6 @@ func _slot_pos(up: bool, idx: int, w: float) -> Vector2:
 	var sp: Array = sl[mini(idx, sl.size() - 1)]
 	var item_h: float = _bottle_px() if up else float(_art_px())
 	return Vector2(_shelf.position.x + _shelf.size.x * float(sp[0]) - w / 2.0, _shelf.position.y + _shelf.size.y * float(sp[1]) - item_h)
-
-
-func _apply_shelf() -> void:
-	if _shelf == null or _shelf.texture == null:
-		return
-	var sh := _shelf_w() * float(_shelf.texture.get_height()) / float(_shelf.texture.get_width())
-	_shelf.size = Vector2(_shelf_w(), sh)
-	_shelf.position = Vector2(_shelf_cx() - _shelf_w() / 2.0, _ground + 12.0 + float(_lay["shelf"]["dy"]) - sh)
-
-
-## Puts the existing boxes of the artifacts and bottles on their slots again (after the shelf or a slot moved).
-func _replace_items() -> void:
-	if _shelf == null:
-		return
-	var n_art := 0
-	var n_bot := 0
-	for b in _boxes:
-		if not is_instance_valid(b) or not b.has_meta("kind"):
-			continue
-		var kind := String(b.get_meta("kind"))
-		if kind == "artifact" or kind == "bottle":
-			var up := kind == "bottle"
-			b.position = _slot_pos(up, n_bot if up else n_art, b.size.x)
-			if up:
-				n_bot += 1
-			else:
-				n_art += 1
-
-
-func _edit_toggle() -> void:
-	_editing = not _editing
-	if _editing:
-		_undo.clear()
-		_sel = ""
-		_edit_frame = ReferenceRect.new()
-		_edit_frame.editor_only = false
-		_edit_frame.border_color = Color(1.0, 0.9, 0.2)
-		_edit_frame.border_width = 3.0
-		_edit_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_edit_frame.z_as_relative = false
-		_edit_frame.z_index = 4000
-		_edit_frame.visible = false
-		add_child(_edit_frame)
-		_edit_label = Label.new()
-		_edit_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_edit_label.z_as_relative = false
-		_edit_label.z_index = 4001
-		_edit_label.position = Vector2(240.0, 8.0)
-		_edit_label.add_theme_font_size_override("font_size", 18)
-		_edit_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.5))
-		_edit_label.add_theme_color_override("font_outline_color", Color.BLACK)
-		_edit_label.add_theme_constant_override("outline_size", 6)
-		add_child(_edit_label)
-		_edit_refresh_label()
-		print("SHOP EDITOR on: click the shelf or an item; drag = move; wheel / + - = size; arrows nudge; Ctrl+Z undo; F6 off = save")
-	else:
-		_save_layout()
-		_edit_frame.queue_free()
-		_edit_label.queue_free()
-		_dragging = false
-
-
-func _save_layout() -> void:
-	var f := FileAccess.open(LAYOUT_PATH, FileAccess.WRITE)
-	if f == null:
-		print("SHOP EDITOR: could not write ", LAYOUT_PATH)
-		return
-	f.store_string(JSON.stringify(_lay, "\t"))
-	f.close()
-	print("SHOP EDITOR: saved ", LAYOUT_PATH, "  ", JSON.stringify(_lay))
-
-
-func _edit_refresh_label() -> void:
-	var what := "nothing selected"
-	if _sel == "shelf":
-		what = "SHELF  width %d" % int(_shelf_w())
-	elif _sel.begins_with("art:"):
-		what = "ARTIFACT slot %s  (all artifacts: %d px)" % [_sel.substr(4), _art_px()]
-	elif _sel.begins_with("bottle:"):
-		what = "BOTTLE slot %s  (all bottles: %d px)" % [_sel.substr(7), int(_bottle_px())]
-	_edit_label.text = "EDITOR (F6 = save and close): %s   |   drag move, wheel or + - size, arrows nudge, Ctrl+Z undo" % what
-
-
-## The artifact / bottle boxes in slot order: [{"id": "art:0", "box": Control}, ...].
-func _edit_slots() -> Array:
-	var out: Array = []
-	var n_art := 0
-	var n_bot := 0
-	for b in _boxes:
-		if not is_instance_valid(b) or not b.has_meta("kind"):
-			continue
-		var kind := String(b.get_meta("kind"))
-		if kind == "artifact":
-			out.append({"id": "art:%d" % n_art, "box": b})
-			n_art += 1
-		elif kind == "bottle":
-			out.append({"id": "bottle:%d" % n_bot, "box": b})
-			n_bot += 1
-	return out
-
-
-## What is under the mouse: an artifact / bottle slot first, then the shelf.
-func _edit_pick(mp: Vector2) -> String:
-	var hit := ""
-	for d: Dictionary in _edit_slots():
-		if _under(d["box"], mp):
-			hit = String(d["id"])
-	if hit != "":
-		return hit
-	if _shelf != null and _shelf.get_global_rect().has_point(mp):
-		return "shelf"
-	return ""
-
-
-func _edit_push_undo() -> void:
-	_undo.append(_lay.duplicate(true))
-	if _undo.size() > 100:
-		_undo.pop_front()
-
-
-## Resize what is selected by `f` (1.04 = 4% bigger): the shelf, or every artifact / every bottle together.
-func _edit_resize(f: float) -> void:
-	if _sel == "":
-		return
-	_edit_push_undo()
-	if _sel == "shelf":
-		_lay["shelf"]["w"] = clampf(_shelf_w() * f, 200.0, 1400.0)
-		_apply_shelf()
-		_replace_items()
-	else:
-		var g := "bottle" if _sel.begins_with("bottle") else "art"
-		_lay[g]["px"] = clampf(float(_lay[g]["px"]) * f, 24.0, 400.0)
-		_refresh()  # (the boxes are built again at the new size; _stage_layout puts them on their slots)
-
-
-func _edit_nudge(d: Vector2) -> void:
-	if _sel == "":
-		return
-	_edit_push_undo()
-	_edit_move(d, _lay.duplicate(true))
-
-
-## Moves the selection by `d` px from where it is in `base` (a layout dictionary).
-func _edit_move(d: Vector2, base: Dictionary) -> void:
-	if _sel == "shelf":
-		_lay["shelf"]["cx"] = float(base["shelf"]["cx"]) + d.x
-		_lay["shelf"]["dy"] = float(base["shelf"]["dy"]) + d.y
-		_apply_shelf()
-	elif _shelf != null:
-		var g := "bottle" if _sel.begins_with("bottle") else "art"
-		var i := int(_sel.get_slice(":", 1))
-		var sp: Array = (base[g]["slots"] as Array)[i]
-		_lay[g]["slots"][i] = [float(sp[0]) + d.x / _shelf.size.x, float(sp[1]) + d.y / _shelf.size.y]
-	_replace_items()
-
-
-## The editor's own input: returns true when it used the event (nothing else sees it: no purchase, no button).
-func _edit_input(ev: InputEvent) -> bool:
-	if ev is InputEventMouseButton:
-		var mb := ev as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			if mb.pressed:
-				_edit_resize(1.04 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.04)
-				_edit_refresh_label()
-			return true
-		if mb.button_index == MOUSE_BUTTON_LEFT:
-			if mb.pressed:
-				_sel = _edit_pick(mb.position)
-				_dragging = _sel != ""
-				if _dragging:
-					_edit_push_undo()
-					_drag_mp = mb.position
-					_drag_lay = _lay.duplicate(true)
-				_edit_refresh_label()
-			else:
-				_dragging = false
-		return true
-	if ev is InputEventMouseMotion and _dragging:
-		_edit_move((ev as InputEventMouseMotion).position - _drag_mp, _drag_lay)
-		return true
-	if ev is InputEventKey and ev.pressed:
-		var k := ev as InputEventKey
-		var step := 10.0 if k.shift_pressed else 1.0
-		match k.keycode:
-			KEY_LEFT:
-				_edit_nudge(Vector2(-step, 0.0))
-			KEY_RIGHT:
-				_edit_nudge(Vector2(step, 0.0))
-			KEY_UP:
-				_edit_nudge(Vector2(0.0, -step))
-			KEY_DOWN:
-				_edit_nudge(Vector2(0.0, step))
-			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
-				_edit_resize(1.04)
-			KEY_MINUS, KEY_KP_SUBTRACT:
-				_edit_resize(1.0 / 1.04)
-			KEY_Z:
-				if k.ctrl_pressed and not _undo.is_empty():
-					_lay = _undo.pop_back()
-					_apply_shelf()
-					_refresh()
-			_:
-				return false
-		_edit_refresh_label()
-		return true
-	return false
-
-
-func _edit_follow() -> void:
-	if _edit_frame == null:
-		return
-	var r := Rect2()
-	var ok := false
-	if _sel == "shelf" and _shelf != null:
-		r = _shelf.get_global_rect()
-		ok = true
-	elif _sel != "":
-		for d: Dictionary in _edit_slots():
-			if String(d["id"]) == _sel:
-				var b: Control = d["box"]
-				var pic: Control = b.get_meta("pic") if b.has_meta("pic") else null
-				r = pic.get_global_rect() if is_instance_valid(pic) else b.get_global_rect()
-				ok = true
-	_edit_frame.visible = ok
-	if ok:
-		_edit_frame.global_position = r.position
-		_edit_frame.size = r.size
 
 
 ## A ticket was used here (TicketFlow): the prices (a Discount) or the goods (a Rehearsal) change.

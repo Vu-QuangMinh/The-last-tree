@@ -30,10 +30,6 @@ const MARBLE_PRICE := {"plain": 3, "carved": 6}
 const BAG_DISCOUNT := 0.6
 
 
-static func bag_price(normal: int) -> int:
-	return maxi(1, int(round(normal * BAG_DISCOUNT)))
-
-
 static func bottle(id: String) -> Dictionary:
 	return BOTTLES.get(id, {})
 

@@ -2787,9 +2787,6 @@ func _draw_slots(ev: Dictionary) -> Array:
 			if scr._h_hud._puppet_strips() and scr._machine != null:
 				px = FightScreen.BAG_PX
 				at = scr._stock_row.global_position + scr._machine.funnel_top_mouth()
-			elif scr._h_hud._circus_strips():
-				px = FightScreen.BAG_PX
-				at = scr._stock_row.global_position + scr._h_machine._tube_pos(k, k + 1) + Vector2(px, px) / 2.0
 			else:
 				at = scr._next_row.global_position + Vector2(k * (px + 4.0), 0) + Vector2(px, px) / 2.0
 		out.append({"body": at, "row": at, "el": els[i], "px": px})
@@ -3447,8 +3444,6 @@ func _arrow_tex() -> Texture2D:
 func _slash_point() -> Vector2:
 	var mx := maxf(1.0, scr.fight.player.max_hp)
 	var frac := clampf(scr.fight.player.hp / mx, 0.02, 0.98)
-	if scr._hp_bar is StripeHpBar:
-		return scr._hp_bar.point_at(frac)  # (the bar's window starts after the ring)
 	var r := scr._hp_bar.get_global_rect()
 	return Vector2(r.position.x + r.size.x * frac, r.position.y + r.size.y * 0.5)
 
@@ -3457,8 +3452,6 @@ func _slash_point() -> Vector2:
 func _arrow_target(dmg: float) -> Vector2:
 	var mx := maxf(1.0, scr.fight.player.max_hp)
 	var frac := clampf((clampf(scr.fight.player.hp, 0.0, mx) + dmg * 0.5) / mx, 0.03, 0.97)
-	if scr._hp_bar is StripeHpBar:
-		return scr._hp_bar.point_at(frac)  # (the bar's window starts after the ring)
 	var r := scr._hp_bar.get_global_rect()
 	return Vector2(r.position.x + r.size.x * frac, r.position.y + r.size.y * 0.5)
 

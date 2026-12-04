@@ -70,11 +70,6 @@ static func is_puppet() -> bool:
 	return theme_id() != "new"
 
 
-## The New UI HUD code path (NewUiLayout): both HUDs that are left use it.
-static func is_new_ui() -> bool:
-	return theme_id() != "new"
-
-
 ## The carnival console (CarnivalHud): the New UI HUD with its own positions and everything drawn in code.
 static func is_carnival() -> bool:
 	return theme_id() == "carnival"

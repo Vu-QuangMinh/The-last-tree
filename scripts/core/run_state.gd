@@ -86,7 +86,6 @@ var inverted: Array = []  # spell ids inverted for the run: a spell plays as an 
 var _fuse_count := 0
 var over := false
 var won := false
-var reward_bottle := ""  # (legacy: bottles no longer drop, tickets do: see reward_ticket)
 ## Tickets (2026-11-27): carnival tickets took the bottles' place. See Tickets.
 var tickets: Array = []  # ticket ids, at most Tickets.SLOTS
 var reward_ticket := ""  # a ticket the last won fight dropped: its own scene offers it ("" if none)
@@ -103,8 +102,6 @@ var card_lean := CARD_LEAN_START  # after a normal fight: the chance of a card (
 var rewards_given := 0  # normal-fight rewards so far this run (the first one is always a card)
 const MAX_BACKPACK := 5  # cards you carry outside your active row
 const SEED_MEND_PRICE := 100
-## Chance to find a bottle after winning a fight (if you have a free slot).
-const BOTTLE_DROP := {"fight": 0.25, "elite": 0.5, "boss": 1.0}
 
 
 func setup(p_db: SpellDB, p_unlocked_spells: Array, p_unlocked_artifacts: Array, p_seed := 0) -> void:
@@ -421,7 +418,6 @@ func finish_fight(f: Fight) -> void:
 	for id in f.defeated:
 		if not (id in defeated_ids):
 			defeated_ids.append(id)
-	reward_bottle = ""
 	reward_ticket = Tickets.random(rng) if "golden_ticket" in artifacts or rng.randf() < float(Tickets.DROP.get(kind, 0.25)) else ""  # (offered on its own scene: you take it or not; the Golden Ticket: always)
 	if "candy_apple" in artifacts:
 		player.heal(5.0)
@@ -468,10 +464,6 @@ func mend_seed() -> void:
 	var i := artifacts.find("broken_seed_of_life")
 	if i >= 0:
 		artifacts[i] = "seed_of_life"
-
-
-func is_boss_node() -> bool:
-	return current_node().get("type", "") == "boss"
 
 
 # ------------------------------------------------------------------ rewards

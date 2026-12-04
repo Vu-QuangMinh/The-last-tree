@@ -19,7 +19,6 @@ extends StageFight
 
 const MAX_CHANT := 10  # (the main game's chant row: ten rings, the user 2026-11-22)
 const MAX_ROW := 10  # (your storage row holds at most this many marbles; the rest wait in the bag, the user 2026-11-22)
-const FIRST_TURN_EXTRA := []  # (no free marble of each colour on the first turn any more, the user 2026-11-23)
 const SKULL := 1.5
 const WING := 1.5
 const SWORD := 3
@@ -382,14 +381,6 @@ func _cancel_intents() -> void:
 				_ev({"type": "interrupted", "foe": i, "name": String(bigs[f].b.name)})
 
 
-func targets_for(ci: int) -> Array:
-	return targets(ci)
-
-
-func has_target(ci: int) -> bool:
-	return not needs_target(ci) or not targets(ci).is_empty()
-
-
 var _lost := 0  # (the HP you lost to the last blow: a Leech Bat drinks it)
 
 
@@ -609,26 +600,6 @@ func _recount() -> void:
 
 
 var _first_wake := false
-
-
-## Where the copies of a pattern start in the chant (separate, non-overlapping, left to right: as occurrences()).
-func occurrence_starts(pattern: String) -> Array:
-	var ch := chant_letters()
-	var out := []
-	var L := pattern.length()
-	var i := 0
-	while L > 0 and i + L <= ch.size():
-		var ok := true
-		for k in L:
-			if ch[i + k] != "*" and ch[i + k] != pattern[k]:
-				ok = false
-				break
-		if ok:
-			out.append(i)
-			i += L
-		else:
-			i += 1
-	return out
 
 
 ## The words of these cards as they are at this moment (a boost line shows each card's new number as it lands).
@@ -1720,7 +1691,6 @@ func _start_turn() -> void:
 	water_casts = 0
 	cast_any = false
 	moth = null
-	no_shield = false
 	for ci in cooldown.keys():
 		cooldown[ci] = int(cooldown[ci]) - 1
 		if int(cooldown[ci]) <= 0:
@@ -1781,9 +1751,6 @@ func _start_turn() -> void:
 			_uid += 1
 			var gc: String = String(g) if String(g) in ["F", "W", "A"] else ["F", "W", "A"][run.rng.randi() % 3]
 			hand.append({"c": gc, "sym": "", "src": -1, "uid": _uid, "frozen": false, "hidden": false})
-		for c in FIRST_TURN_EXTRA:
-			_uid += 1
-			hand.append({"c": c, "sym": "", "src": -1, "uid": _uid, "frozen": false, "hidden": false})
 	for k in n:
 		if hand.size() >= MAX_ROW:
 			break  # (your row is full: the rest stay in the bag)

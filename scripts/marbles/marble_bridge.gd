@@ -63,7 +63,7 @@ func _build_loadout() -> void:
 	var seen := {}
 	for ci in mrun.cards.size():
 		var c := m.card(ci)
-		var d := MarbleCardView.spell_of(c)
+		var d := MarbleCards.spell_of(c)
 		var id := String(d.id) if String(d.id) != "" else "card"
 		while seen.has(id):
 			id += "+"

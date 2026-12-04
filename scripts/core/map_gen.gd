@@ -130,21 +130,6 @@ static func _cap_events(rows: Array) -> void:
 			most[Vector2i(f, n.col)] = before
 
 
-static func _roll(rng: RandomNumberGenerator, banned: Dictionary) -> String:
-	var total := 0.0
-	for t in WEIGHTS:
-		if not banned.has(t):
-			total += WEIGHTS[t]
-	var r := rng.randf() * total
-	for t in WEIGHTS:
-		if banned.has(t):
-			continue
-		if r < WEIGHTS[t]:
-			return t
-		r -= WEIGHTS[t]
-	return "fight"
-
-
 ## Columns you can step to on the next row (from the start: every node on floor 1).
 static func reachable(rows: Array, floor_idx: int, col: int) -> Array:
 	if floor_idx < 0:

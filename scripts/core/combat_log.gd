@@ -26,10 +26,6 @@ static func enable(path := PATH) -> void:
 		_f.flush()
 
 
-static func global_path() -> String:
-	return ProjectSettings.globalize_path(PATH)
-
-
 static func line(s: String) -> void:
 	if not on:
 		return

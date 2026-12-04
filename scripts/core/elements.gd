@@ -9,7 +9,3 @@ const COLORS := {"F": Color(1.0, 0.45, 0.2), "W": Color(0.3, 0.62, 1.0), "A": Co
 
 static func random(rng: RandomNumberGenerator) -> String:
 	return ALL[rng.randi() % ALL.size()]
-
-
-static func pattern_text(p: String) -> String:
-	return " ".join(Array(p.split("")).map(func(c): return NAMES.get(c, c)))

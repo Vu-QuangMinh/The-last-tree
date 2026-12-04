@@ -173,30 +173,6 @@ static func pattern(key: String, n: int) -> String:
 	return s
 
 
-## How hard a move is to cancel: 3, 4 or 5 marbles, by how strong it is.
-static func length_of(m: Dictionary) -> int:
-	var k := String(m.get("kind", ""))
-	var n := int(m.get("n", 1))
-	var L := 3
-	match k:
-		"attack":
-			var total := n * int(m.get("hits", 1))
-			L = 3 if total <= 4 else (4 if total <= 8 else 5)
-		"block", "heal", "thorns", "foe_dodge", "regen":
-			L = 3 if n <= 4 else 4
-		"power", "weak", "vulnerable", "expose", "burn", "freeze", "confuse", "ignite", "thorns_team", "block_team", "mirror":
-			L = 4
-		"silence", "stun", "steal_card", "summon", "summon_hedges", "heal_all", "power_all":
-			L = 5
-	if m.get("also", null) is Dictionary:
-		L = mini(5, L + 1)
-	return clampi(L, 3, 5)
-
-
-## Moves that get no anti-spell (nothing to stop, or another system's: the Wizard's spells, a Charge, the Pianist).
-const NO_CARD := ["", "hold", "charging", "invoke", "take_off", "play", "clock", "recharge"]
-
-
 ## The move's name on its card.
 static func name_of(m: Dictionary) -> String:
 	match String(m.get("kind", "")):

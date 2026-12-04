@@ -45,8 +45,6 @@ class Foe:
 	var vulnerable := 0  # it takes 50% more (Jab, Arm Bar)
 	var expose := 0  # (the Marbles mode) each hit on it deals this much more; down by 1 at the start of its turn (the user, 2026-11-28)
 	var armor := 0  # (the Marbles mode) each hit on it deals this much less (Expose's opposite)
-	var redirect := false  # (Redirect: its next attack goes at someone else)
-	var smite := 0  # (Smite: your next hit on it also gives it that many times its damage in Burn)
 	var dodge := 0  # (Dodge: your next hit on it misses, one per point; the Zephling)
 	var random_moves := false  # (its move each turn is picked at random, not in turn: ENEMY_MOVES)
 	var fly_hits := 0  # (a flyer, FLYERS: hits taken in the air; FLY_HITS of them knock it down)
@@ -88,15 +86,8 @@ var confuse_next := false  # one die face down at your next roll
 var confuse_fight := false  # (the Mirror Fairy's: every roll, the whole fight)
 var _ignite_next := {}  # card index -> true: alight from your next turn
 var dodge := 0  # Dodge: the next attack on you misses (one per point; the Wing carving)
-var ethereal := false  # yours (Flee): no attack touches you until your next turn
-var _shield_mult := 1
 var _burn_mult := 1
 var cooldown := {}  # card index -> your turns it still can't be used (Burn Burn Burn)
-var flurry := 0  # this turn: each time an enemy takes damage, it takes this much more (Flurry)
-var fire_fist := 0  # this turn: each time you damage an enemy, it gains this much Burn (Fire Fist)
-var overwhelm := 0  # this turn: each time you damage an enemy, you gain this much Shield (Overwhelm)
-var no_shield := false  # this turn: you can't gain Shield (Taunt)
-var feint := false  # until your next turn: each enemy that attacks you gains 1 Vulnerable (Feint)
 var _enemy_phase := false
 var turn := 0
 var over := false
@@ -220,7 +211,6 @@ const ENEMY_MOVES := {
 ## turns; each die of CHARGE_MAX or less you put on it takes CHARGE_CUT off (all its slots full: it's gone).
 const CHARGE_TURNS := 2
 const CHARGE_CUT := 10
-const CHARGE_MAX := 1
 ## The Yin Yang Beast at 0 HP: two Cubs, one white and one black.
 const YY_CUBS := ["white", "black"]
 
@@ -233,7 +223,6 @@ const GREENSEER_HEAL := {"kind": "heal", "n": 6, "who": ""}
 ## The Bramble Matron's summoning: a card over her, cut by a die of 6; cut, she tries again next turn.
 const MATRON_THORNS := 2  # (her hedges' Thorns, every other turn)
 const MATRON_SHIELD := 5  # (her hedges' Shield, every other turn)
-const MATRON_SPELL := {"id": "matron_call", "name": "Summon", "cut": 6, "text": "She calls a creature onto the stage.", "cast": {"kind": "summon", "ids": MATRON_CALLS, "n": 1}}
 ## The Enraged Rolling Bear gains this much Power each time you gain Shield.
 const BEAR_RAGE := 1
 
@@ -507,13 +496,9 @@ func _takes_status(f: Foe) -> bool:
 	return true
 
 
-## You gain Shield (doubled by a Blue die in the card, or the Shield carving this turn).
+## You gain Shield.
 func _shield(n: int) -> void:
-	if no_shield:  # (Taunt)
-		CombatLog.line("      you gain Shield %d: refused (Taunt: no Shield this turn)" % n)
-		return
-	CombatLog.line("      you gain Shield %d x shield multiplier %d = %d  (Shield %d -> %d)" % [n, _shield_mult, n * _shield_mult, block, block + n * _shield_mult])
-	n *= _shield_mult
+	CombatLog.line("      you gain Shield %d  (Shield %d -> %d)" % [n, block, block + n])
 	block += n
 	_ev({"type": "block", "n": n})
 	if n > 0:
@@ -521,21 +506,6 @@ func _shield(n: int) -> void:
 			if x.id == "enraged_bear":  # (every Shield you gain makes it angrier)
 				x.power += BEAR_RAGE
 				_ev({"type": "foe_power", "foe": foes.find(x), "n": BEAR_RAGE})
-
-
-## A HIT: a move of yours (or an attack you Redirected) striking an enemy for n, whether its Shield takes it or not
-## (Burn doesn't hit). Smite, Fire Fist and Overwhelm go off.
-func _on_hit(f: Foe, n: int) -> void:
-	if n <= 0:
-		return
-	if f.smite > 0 and not f.dead():
-		var sm := f.smite
-		f.smite = 0
-		_burn(f, sm * n)
-	if fire_fist > 0 and not f.dead():
-		_burn(f, fire_fist)
-	if overwhelm > 0:
-		_shield(overwhelm)
 
 
 func _on_death(f: Foe) -> void:
@@ -573,9 +543,6 @@ func end_turn() -> void:
 	_log_state("you end the turn: what the signs show")
 	CombatLog.line("--- ENEMY PHASE (turn %d) ---" % turn)
 	_enemy_phase = true
-	flurry = 0  # ("this turn": your turn is over)
-	fire_fist = 0
-	overwhelm = 0
 	if expose > 0:  # (Expose fades by 1 a turn, like Burn: the user, 2026-11-28)
 		CombatLog.line("    your Expose %d -> %d" % [expose, expose - 1])
 		expose -= 1
@@ -611,7 +578,6 @@ func end_turn() -> void:
 		else:
 			_act(f, f.intent)
 			_after_act(f)
-		f.redirect = false
 		f.weak = maxi(0, f.weak - 1)
 		if not f.dead():
 			_plan(f)
@@ -642,23 +608,15 @@ func _act(f: Foe, m: Dictionary) -> void:
 					how += " -> your Leather Armor -1 = %d" % n
 				CombatLog.line("    attack %s" % how)
 				var forced := _forced_target(f)  # (a subclass may send every attack at one enemy: the Marbles mode's Moth to Flame)
-				if f.redirect or forced != null:  # (Redirect: the blow goes at someone else: any of them, itself too)
-					var others := alive()
-					var to: Foe = forced if forced != null else others[run.rng.randi() % others.size()]
+				if forced != null:
+					var to: Foe = forced
 					var soak := mini(to.block, n)
 					CombatLog.line("    redirected onto %s: Block %d soaks %d, HP %d -> %d" % [_fname(to), to.block, soak, to.hp, maxi(0, to.hp - (n - soak))])
 					to.block -= soak
 					to.hp = maxi(0, to.hp - (n - soak))
 					_ev({"type": "redirected", "foe": i, "to": foes.find(to), "n": n - soak})
-					_on_hit(to, n)  # (it counts as your hit: Smite)
 					if to.dead():
 						_on_death(to)
-					continue
-				if feint and h == 0:  # (Feint: it attacked you, hit or not: it is Vulnerable now)
-					_vulnerable(f, 1)
-				if ethereal:  # (Flee: you are Ethereal: it passes through)
-					CombatLog.line("    -> misses: you are Ethereal")
-					_ev({"type": "dodged", "foe": i})
 					continue
 				if dodge > 0:  # (the Wing carving: this one misses)
 					CombatLog.line("    -> misses: you Dodge (Dodge %d -> %d)" % [dodge, dodge - 1])
