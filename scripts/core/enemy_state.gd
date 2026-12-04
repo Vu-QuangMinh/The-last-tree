@@ -495,7 +495,7 @@ func describe_statuses() -> Array:
 	if impervious > 0:
 		out.append("Impervious (no status can be put on it this turn)")
 	if power > 0:
-		out.append("Power %d (+%d damage per hit)" % [power, power])
+		out.append("Might %d (+%d damage per hit)" % [power, power])
 	if burn > 0:
 		out.append("Burn %d (its %d burning Essence are lost at the start of its turn, then the Burn is gone)" % [burn, burn])
 	if weak_turns > 0:

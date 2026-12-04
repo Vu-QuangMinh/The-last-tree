@@ -44,6 +44,10 @@ func _board_box(tex_name: String, m: Array, c: Array) -> StyleBoxTexture:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if book_only:
+		theme = UiTheme.get_theme()
+		_build_book()
+		return
 	if on_stage:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE  # (the Menu button of the stage, in the top left corner, stays clickable under this screen)
 	theme = UiTheme.get_theme()
@@ -139,6 +143,126 @@ func _ready() -> void:
 	_refresh()
 
 
+## The backpack (the user 2026-12-03): a small board in the middle of the screen, over everything (Main puts it on its top layer):
+## while it is open nothing else takes a click or a key; Close or Esc shuts it. Two rows of card places, the active ones (they come to the
+## fight) and the backpack, the empty places drawn as dotted outlines; the cards are drawn at BOOK_ZOOM.
+const BOOK_ZOOM := 0.66
+const BOOK_GAP := 12.0
+
+
+func _book_card_size() -> Vector2:
+	return Vector2(SpellCard.W, SpellCard.H) * BOOK_ZOOM
+
+
+func _build_book() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP  # (nothing under it takes a click while it is open)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.55)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(shade)
+	var cs := _book_card_size()
+	var row_w := cs.x * 5.0 + BOOK_GAP * 4.0
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.13, 0.08, 0.05, 0.97)
+	sb.border_color = Color(0.78, 0.6, 0.32)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(14)
+	sb.set_content_margin_all(22)
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_size = 18
+	panel.add_theme_stylebox_override("panel", sb)
+	add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	panel.add_child(v)
+	var top := HBoxContainer.new()
+	top.add_child(UiTheme.heading("Backpack", 28, Color(1.0, 0.88, 0.6)))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(sp)
+	_go = UiTheme.button("Close", func(): closed.emit(), 20)
+	_go.custom_minimum_size = Vector2(150, 44)
+	top.add_child(_go)
+	v.add_child(top)
+	var ah := HBoxContainer.new()
+	ah.add_child(UiTheme.heading("Active cards", 20, Color(1.0, 0.8, 0.45)))
+	_count = UiTheme.label("", 18, Color(0.9, 0.82, 0.7))
+	ah.add_child(_count)
+	ah.add_child(UiTheme.label("   they come with you into the fight", 15, Color(0.8, 0.72, 0.6)))
+	v.add_child(ah)
+	_active_zone = PanelContainer.new()
+	_active_zone.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	v.add_child(_active_zone)
+	_active_row = HFlowContainer.new()
+	_active_row.add_theme_constant_override("h_separation", int(BOOK_GAP))
+	_active_row.add_theme_constant_override("v_separation", int(BOOK_GAP))
+	_active_row.custom_minimum_size = Vector2(row_w, cs.y)
+	_active_zone.add_child(_active_row)
+	var hint := UiTheme.label("click a card to move it  ·  drag it onto another card to switch them  ·  Esc to close", 15, Color(0.85, 0.78, 0.66))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(hint)
+	var bh := HBoxContainer.new()
+	bh.add_child(UiTheme.heading("Backpack", 20, Color(0.75, 0.9, 0.7)))
+	_book_count = UiTheme.label("", 18, Color(0.9, 0.82, 0.7))
+	bh.add_child(_book_count)
+	bh.add_child(UiTheme.label("   cards you carry but don't fight with", 15, Color(0.8, 0.72, 0.6)))
+	v.add_child(bh)
+	_book_zone = PanelContainer.new()
+	_book_zone.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	v.add_child(_book_zone)
+	_book = HFlowContainer.new()
+	_book.add_theme_constant_override("h_separation", int(BOOK_GAP))
+	_book.add_theme_constant_override("v_separation", int(BOOK_GAP))
+	_book.custom_minimum_size = Vector2(row_w, cs.y)
+	_book_zone.add_child(_book)
+	_book_panel = panel
+	_refresh()
+
+
+var _book_count: Label
+var _book_panel: PanelContainer
+
+
+## The board as small as what it holds (a card row is measured tall before it has been laid out), in the middle of the screen.
+func _fit_book() -> void:
+	if not is_instance_valid(_book_panel):
+		return
+	await get_tree().process_frame
+	if not is_instance_valid(_book_panel):
+		return
+	_book_panel.reset_size()
+	_book_panel.size = _book_panel.get_combined_minimum_size()
+	_book_panel.position = ((Vector2(1920, 1080) - _book_panel.size) / 2.0).round()
+
+
+## An empty place for a card: a dotted outline with a faint fill.
+class _Slot extends Control:
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var r := Rect2(Vector2(3, 3), size - Vector2(6, 6))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(1, 1, 1, 0.04)
+		sb.set_corner_radius_all(10)
+		draw_style_box(sb, r)
+		var col := Color(1.0, 0.88, 0.62, 0.55)
+		var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+		for i in 4:
+			draw_dashed_line(pts[i], pts[(i + 1) % 4], col, 2.0, 9.0)
+
+
+## Esc (or the backpack's own key presses) close it; no other key reaches the screen under it.
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if not book_only:
+		return
+	if ev.is_pressed() and (ev as InputEventKey).keycode == KEY_ESCAPE:
+		closed.emit()
+	get_viewport().set_input_as_handled()
+
+
 ## Where the active cards lie on the board now: [{id, rect (global)}] (the Begin button hands them to the fight screen, where they fly to their places).
 func active_rects() -> Array:
 	var out: Array = []
@@ -210,6 +334,24 @@ func _refresh() -> void:
 		c.queue_free()
 	for c in _book.get_children():
 		c.queue_free()
+	if book_only:
+		for id in run.loadout:
+			_active_row.add_child(_card(id, true))
+		for i in run.active_slots() - run.loadout.size():
+			var slot := _Slot.new()
+			slot.custom_minimum_size = _book_card_size()
+			_active_row.add_child(slot)
+		var back := run.backpack()
+		for id in back:
+			_book.add_child(_card(id, false))
+		for i in RunState.MAX_BACKPACK - back.size():
+			var slot2 := _Slot.new()
+			slot2.custom_minimum_size = _book_card_size()
+			_book.add_child(slot2)
+		_count.text = "   %d / %d" % [run.loadout.size(), run.active_slots()]
+		_book_count.text = "   %d / %d" % [back.size(), RunState.MAX_BACKPACK]
+		_fit_book()
+		return
 	for id in run.loadout:
 		_active_row.add_child(_card(id, true))
 	for i in run.active_slots() - run.loadout.size():
@@ -239,6 +381,8 @@ func _refresh() -> void:
 ## A card in either zone: press it to drag it; let go without moving and it's a click (in or out of the row).
 func _card(id: String, active: bool) -> SpellCard:
 	var card := SpellCard.make(run.spell(id))
+	if book_only:
+		card.zoom = BOOK_ZOOM
 	card.selected = active
 	card.set_meta("spell_id", id)
 	card.mouse_default_cursor_shape = Control.CURSOR_DRAG
@@ -280,6 +424,8 @@ func _begin_drag(pointer: Vector2) -> void:
 	_float.is_zoom_copy = true  # just a picture of the card: it never takes the mouse
 	_float.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_float.selected = _press.id in run.loadout
+	if book_only:
+		_float.zoom = BOOK_ZOOM
 	_float.z_index = 50
 	_float.pivot_offset = Vector2(SpellCard.W, SpellCard.H) / 2.0
 	add_child(_float)

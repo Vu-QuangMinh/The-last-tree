@@ -37,7 +37,7 @@ func run(t: SceneTree) -> void:
 		return
 	m._show_loadout(m.run.encounter_ids())
 	for i in 56:
-		await t.create_timer(0.15).timeout
+		await t.create_timer(0.1).timeout
 		_shot(t, out, "c_%02d" % i)
 	print("current ", m.current, " overlay ", m._overlay)
 	if OS.get_environment("ARRIVE_WIN") != "":

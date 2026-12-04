@@ -43,8 +43,8 @@ static var TUBE_ROW_Y := 45.0  # the row the Essence roll along
 ## The carnival console (theme "carnival", CarnivalHud): the same HUD code path with other values (CarnivalHud.apply sets them; use(false) puts the New UI ones back).
 static var carnival := false
 static var CHANT_AT := Vector2(0.0, -92.0)  # the Chant strip's top-left, from the Bag strip's (PuppetLayout.CHANT_AT)
-static var BTN_CHANT := Rect2(620.8, 17.8, 92.5, 52.5)  # (from the Chant strip's top-left)
-static var BTN_CLEAR := Rect2(722.8, 29.0, 52.8, 30.0)
+static var BTN_CHANT := Rect2(683.6, 17.8, 92.5, 52.5)  # (Clear first, then Chant, then Pass: the user 2026-12-03)  # (from the Chant strip's top-left)
+static var BTN_CLEAR := Rect2(620.8, 29.0, 52.8, 30.0)
 static var BTN_PASS := Rect2(784.8, 29.0, 52.8, 30.0)
 static var RING_PX := 52.0  # the Chant rings' size and step (PuppetLayout's)
 static var RING_STEP := 60.1
@@ -79,8 +79,8 @@ static func use(on: bool) -> void:
 	SPELL_BOTTOM = 863.1
 	SPELL_CENTER_X = 926.25
 	CHANT_AT = Vector2(0.0, -92.0)
-	BTN_CHANT = Rect2(620.8, 17.8, 92.5, 52.5)
-	BTN_CLEAR = Rect2(722.8, 29.0, 52.8, 30.0)
+	BTN_CHANT = Rect2(683.6, 17.8, 92.5, 52.5)  # (Clear first, then Chant, then Pass: the user 2026-12-03)
+	BTN_CLEAR = Rect2(620.8, 29.0, 52.8, 30.0)
 	BTN_PASS = Rect2(784.8, 29.0, 52.8, 30.0)
 	RING_PX = 52.0
 	RING_STEP = 60.1

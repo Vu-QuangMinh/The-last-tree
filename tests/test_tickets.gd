@@ -219,7 +219,7 @@ func test_card_changes_2026_11_27() -> void:
 	assert_eq(int(MarbleCards.card("steam_gun", 2).p.dur), 3)
 	assert_eq(int(MarbleCards.card("steam_gun", 2).p.x), 1, "no more damage with upgrades")
 	assert_eq(int(MarbleCards.card("heat_wave", 2).p.burn), 3)
-	assert_eq(int(MarbleCards.card("firelance").p.burn), 2)
+	assert_eq(int(MarbleCards.card("firelance").p.burn), 3, "one more Burn (the user 2026-12-03)")
 	assert_eq(MarbleCards.rarity("a_daughters_secret"), "rare")
 	assert_true(MarbleCards.text("glass_cannon").contains("gone"))
 

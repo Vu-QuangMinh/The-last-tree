@@ -291,22 +291,25 @@ func _put(c: Control) -> void:
 
 
 func _open_spellbook() -> void:
-	if not (is_instance_valid(current) and current is FightScreen) or is_instance_valid(_book_overlay):
+	if not (is_instance_valid(current) and current is FightScreen):
 		return
+	if is_instance_valid(_book_overlay):
+		if _book_overlay.is_queued_for_deletion() or not _book_overlay.is_inside_tree():
+			_book_overlay = null  # (a stale one: open a fresh backpack)
+		else:
+			return
 	var l := LoadoutScreen.new()
 	l.setup(run, [])
 	l.on_stage = true
 	l.book_only = true
-	var under := _overlay  # (the map board or the rewards under it step aside while the book is open)
-	if is_instance_valid(under):
-		under.visible = false
+	# (the user 2026-12-03: the backpack is a small board over everything, on the top layer: a screen the stage puts up meanwhile (an event that
+	# was still loading) can't cover it any more and leave it stuck open; while it is open nothing else takes a click or a key)
 	l.closed.connect(func():
 		l.queue_free()
-		if is_instance_valid(under):
-			under.visible = true)
+		if _book_overlay == l:
+			_book_overlay = null)
 	l.codex_pressed.connect(open_codex)
-	l.z_index = PuppetStage.CEILING_Z + 3
-	current.add_child(l)
+	overlay_layer.add_child(l)
 	_book_overlay = l
 
 

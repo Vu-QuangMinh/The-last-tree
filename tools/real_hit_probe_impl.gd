@@ -50,8 +50,8 @@ func run(t: SceneTree) -> void:
 		await t.process_frame
 		if not is_instance_valid(cr):
 			break
-		if i % 3 == 0:
-			print("h%02d rowy %.1f" % [i, fs._enemy_row.position.y])
+		if i % 2 == 0:
+			print("h%03d crlocal %s holder %s offs %.1f %.1f anchors %.2f %.2f lifted %s meta %s fly %s kids %s" % [i, cr.position, v._holder.position, cr.offset_top, cr.offset_bottom, cr.anchor_top, cr.anchor_bottom, v._lifted, v.enemy.get_meta("shown_flying", "none"), v.enemy.flying, v.get_children().map(func(c): return "%s:%s:%s" % [c.get_class(), c.position, c.size]) ])
 		if i % 6 == 0:
 			root.get_texture().get_image().save_jpg("%s/h_%03d.jpg" % [out, i], 0.85)
 	await t.create_timer(2.5).timeout
@@ -65,6 +65,8 @@ func run(t: SceneTree) -> void:
 	await _cast_spark(t, fs)
 	for i in 220:
 		await t.process_frame
+		if Engine.time_scale < 0.5:
+			print("FROZEN at kill frame ", i)
 		if i % 2 == 0:
 			root.get_texture().get_image().save_jpg("%s/k_%03d.jpg" % [out, i], 0.85)
 	print("dead ", e.is_dead(), " ko ", e.has_meta("ko_done"))

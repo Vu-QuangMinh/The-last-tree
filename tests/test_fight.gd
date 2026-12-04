@@ -1203,7 +1203,7 @@ func test_hush_moth_marble_flyer() -> void:
 	r.cards = ["spark"]
 	var f := MarblesFight.new()
 	f.setup(r, ["hush_moth"])
-	assert_eq(f.foes[0].max_hp, roundi(14 * ManaHungry.HP_MULT) if MarblesFight.mana_hungry_1 else 14, "its normal HP: 20, less the Act 1 30% (and the mana hungry_1 test's +20%)")
+	assert_eq(f.foes[0].max_hp, roundi(roundi(14 * ManaHungry.HP_MULT) * MarblesFight.ACT1_HP_MULT) if MarblesFight.mana_hungry_1 else roundi(14 * MarblesFight.ACT1_HP_MULT), "its normal HP: 20, less the Act 1 30% (and the mana hungry_1 test's +20%), then Act 1's +50% (2026-12-03)")
 	assert_true(f.foes[0].es.flying, "it flies")
 	for k in StageFight.FLY_HITS:
 		f._hit(f.foes[0], 1)
@@ -1248,7 +1248,7 @@ func test_mana_hungry_big_move() -> void:
 	var bear: StageFight.Foe = f.foes[0]
 	assert_true(f.bigs.has(bear), "the Rolling Bear (hard pool) has a big move")
 	var st: Dictionary = f.bigs[bear]
-	assert_eq(String(st.b.orbs).length(), 4, "Avalanche's pattern is 4 long (the user 2026-11-29)")
+	assert_eq(String(st.b.orbs).length(), 3, "Avalanche's pattern is 3 long (an ordinary enemy: 2-3, the user 2026-12-03)")
 	assert_eq(int(st.left), int(st.b.turns), "it is charging from the start")
 	assert_eq(f.snap().foes[0].anti.size(), 1, "one card: its big move")
 	assert_eq(String(bear.intent.kind), "hold", "charging, it has no other intent")
@@ -1298,9 +1298,9 @@ func test_mana_hungry_slimelord() -> void:
 	var f := MarblesFight.new()
 	f.setup(r, ["greenseer"])
 	var lord: StageFight.Foe = f.foes[0]
-	assert_eq(lord.max_hp, 30)
+	assert_eq(lord.max_hp, roundi(30 * MarblesFight.ACT1_HP_MULT), "his 30 HP, then Act 1's +50% (2026-12-03)")
 	var st: Dictionary = f.bigs[lord]
-	assert_eq(String(st.b.orbs).length(), 5, "his first call: 5 marbles")
+	assert_eq(String(st.b.orbs).length(), 3, "his first call: 3 marbles (an ordinary enemy, the user 2026-12-03)")
 	for k in 2:
 		f.end_turn()
 	assert_true(f.alive().any(func(x): return x.id in ManaHungry.SLIMES), "a slime comes")
@@ -1311,7 +1311,7 @@ func test_mana_hungry_slimelord() -> void:
 		if x.id in ManaHungry.SLIMES:
 			x.hp = 0
 	f.end_turn()
-	assert_eq(String(st.b.orbs).length(), 4, "his next call is a marble shorter")
+	assert_eq(String(st.b.orbs).length(), 2, "his next call is a marble shorter")
 
 
 ## The Bramble Matron's Overgrowth (test mana hungry_1): 2 of your cards locked; a lock breaks when the chant holds its
@@ -2201,7 +2201,7 @@ func test_bramble_matron_walls() -> void:
 	f._do_move(e, {"kind": "sing"})
 	assert_eq(e.dmg_bonus, bonus + 1)
 	assert_eq(e.power, 1)
-	assert_true(e.describe_statuses().any(func(t): return t.begins_with("Power 1")), "Power shows as a status")
+	assert_true(e.describe_statuses().any(func(t): return t.begins_with("Might 1")), "Might (was Power) shows as a status")
 	# each standing wall attacks
 	f.player.hp = 99
 	f.player.shield = 0

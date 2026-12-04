@@ -234,7 +234,7 @@ func _refresh() -> void:
 			nd.status.text = String(nd.status.text) + ("  " if String(nd.status.text) != "" else "") + "  ".join(more)
 	var you := []
 	if mfight.power_now() > 0:
-		you.append("💪 Power %d" % mfight.power_now())
+		you.append("💪 Might %d" % mfight.power_now())
 	if mfight.my_thorns > 0:
 		you.append("🌵 Thorns %d" % mfight.my_thorns)
 	for id in mfight.powers:

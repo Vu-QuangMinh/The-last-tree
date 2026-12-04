@@ -2167,6 +2167,8 @@ func _spell_fly(ev: Dictionary) -> void:
 		if not gm.is_empty():
 			info["chant"] = gm
 	var on_foes := not targets.is_empty()
+	if targets.any(func(e): return e.is_dead()):  # (a killing blow: none of its effects freeze the game, see _shot_break)
+		_no_stop_until = Time.get_ticks_msec() + 2500
 	var spots := [Vector3(from.x, from.y, 190.0)]
 	for d: Dictionary in dests:
 		spots.append(Vector3(d.body.x, d.body.y, 200.0 if on_foes else 280.0))
@@ -2183,7 +2185,10 @@ func _spell_fly(ev: Dictionary) -> void:
 			info)  # (how many hits the cast makes, the marbles you own, your chant's marbles: Cyclone, Implosion, Glass Cannon)
 		if cid == "thunderstorm":
 			_storm_cloud()
-		_after_cast(cw, dests, Color(CardFx.light_of(cid)), on_foes, big, dims)
+		var wet := String(CardFx.CARDS.get(cid, ["", "", ""])[1]) == "water"
+		if wet:
+			_wet_until = Time.get_ticks_msec() + int((cw + 1.2) * 1000.0)  # (its hit lands as water too: _hit_juice)
+		_after_cast(cw, dests, Color(CardFx.light_of(cid)), on_foes, big, dims, wet)
 		if cw > 0.0:
 			await _wait(cw)
 		return
@@ -2194,17 +2199,18 @@ func _spell_fly(ev: Dictionary) -> void:
 
 
 ## The lights stay down until the spell has landed and settled; where it lands gets _impact_light.
-func _after_cast(wait: float, dests: Array, col: Color, on_foes: bool, big: bool, dims := false) -> void:
+func _after_cast(wait: float, dests: Array, col: Color, on_foes: bool, big: bool, dims := false, wet := false) -> void:  # (wet: water lands as water, no light: the user 2026-12-04)
 	if dims and scr.stage_light != null and is_instance_valid(scr.stage_light):
 		scr.stage_light.hold(wait + 0.9)
 	if dests.is_empty():
 		return
 	if wait <= 0.0:
-		_impact_light(dests, col, on_foes, big)
-		ShowFx.impact(scr, dests, col, on_foes, dims)
+		if not wet:
+			_impact_light(dests, col, on_foes, big)
+			ShowFx.impact(scr, dests, col, on_foes, dims)
 		return
 	scr.get_tree().create_timer(wait).timeout.connect(func() -> void:
-		if is_instance_valid(scr):
+		if is_instance_valid(scr) and not wet:
 			_impact_light(dests, col, on_foes, big)
 			ShowFx.impact(scr, dests, col, on_foes, dims))
 
@@ -3323,7 +3329,10 @@ func _foe_strike(v: EnemyView, ev: Dictionary, target: Vector2) -> void:
 		fx.sigil(at + Vector2(0, r * 0.9), r * 1.5, Color(1.0, 0.3, 0.25, 0.8), wind + 0.4, 6, 0.0, 0.3, 2.0)
 		_quake(wind, 3.0 + 4.0 * heavy)
 	Audio.play("spell_glow", -10.0, 0.7)
+	var path := AttackPath.make(scr._fx, body - scr._fx.global_position, target - scr._fx.global_position, col.lerp(Color(1.0, 0.3, 0.25), 0.4), wind * 0.9)  # (its way to you draws itself while it winds up, the user 2026-12-02)
 	await _wait(wind)
+	if is_instance_valid(path):
+		path.fire()
 	if not is_instance_valid(c):
 		return
 	# the strike
@@ -3856,7 +3865,7 @@ func _foe_self(v: EnemyView, kind: String) -> void:
 	var self_word := {"block": "Shield", "armor": "Armor", "guard": "Guard", "heal": "Heal", "mend": "Heal", "regen": "Regen",
 		"regrow": "Regrow", "revive": "Revive", "resurrect": "Revive", "thorns": "Thorns", "thorns_team": "Thorns", "grow_thorns": "Thorns",
 		"cleanse_self": "Cleanse", "cleanse": "Cleanse", "foe_dodge": "Dodge", "ethereal": "Ethereal", "mirror": "Mirror",
-		"power": "Power", "empower": "Power", "charge": "Charge", "charging": "Charging", "summon": "Summon", "summon_clock": "Summon"}
+		"power": "Might", "empower": "Might", "charge": "Charge", "charging": "Charging", "summon": "Summon", "summon_clock": "Summon"}
 	if self_word.has(kind):  # (its word rises off it, in its keyword's colour: 2026-11-30)
 		pop_word(String(self_word[kind]), body + Vector2(0, -r * 0.9), 0.25)
 	if op != "":
@@ -3922,8 +3931,11 @@ var _stop_id := 0  # the latest hit-stop: only its own timer may end it
 
 
 ## Hit-stop: the game all but freezes for `sec` on a heavy impact. Overlapping stops don't add up: the later end wins.
+var _no_stop_until := 0  # (ticks msec: no hit-stop until then; a killing blow keeps its motion, the user 2026-12-03)
+
+
 func _hitstop(sec: float) -> void:
-	if not scr.is_inside_tree():
+	if not scr.is_inside_tree() or Time.get_ticks_msec() < _no_stop_until:
 		return
 	var until := Time.get_ticks_msec() + int(sec * 1000.0)
 	if until <= _stop_until:
@@ -4166,12 +4178,24 @@ func _pop_number(text: String, at: Vector2, col: Color, big := 0.0, outline := C
 ## A hit lands on an enemy: a white-hot core, a swelling red-gold glow, a ring, sparks flying off and a few slower
 ## embers; the creature jolts (harder for bigger hits); the damage pops over it; and from 8 damage on a short hit-stop
 ## and a shake, bigger with the blow.
+var _wet_until := 0  # (ticks msec: a water spell is landing; its hits show water, not light)
+
+
 func _hit_juice(v: EnemyView, n: int) -> void:
 	if not is_instance_valid(v) or not is_instance_valid(v.creature):
 		return
 	var k := clampf(float(n) / 20.0, 0.0, 1.0)
 	var at := v.creature.global_position + v.creature.size * Vector2(0.5, 0.45) - scr._fx.global_position
 	var fx := Vfx.make(scr._fx, 82)
+	if Time.get_ticks_msec() < _wet_until:  # (a water hit: no flash, no glow, a splash; the swing, the number and the shake as always)
+		fx.splash(at, Vector2(signf(v.creature.hit_side) if v.creature.hit_side != 0.0 else 1.0, -0.2), Color(0.35, 0.7, 1.0), 0.8 + k)
+		if n > 0:
+			v.creature.hit(lerpf(0.7, 2.0, k))
+		_shake(lerpf(4.0, 11.0, k))
+		ShowFx.big_number(scr, v, n)
+		if v.enemy != null and _breakable(v.enemy) and not v.creature.has_meta("shattered"):
+			_shot_break(v, at + scr._fx.global_position)
+		return
 	fx.glow(at, lerpf(60.0, 130.0, k), Color(1, 1, 1, 1.0), 0.1)
 	fx.glow(at, lerpf(120.0, 260.0, k), Color(1.0, 0.55, 0.3), 0.32)
 	fx.ring(at, 10.0, lerpf(70.0, 170.0, k), Color(1.0, 0.85, 0.6), 0.28, lerpf(5.0, 10.0, k))
@@ -4208,9 +4232,14 @@ func _shot_break(v: EnemyView, impact: Vector2) -> void:
 	var fx := Vfx.make(scr._fx, 84)
 	fx.glow(at, 160.0, Color(1, 1, 1, 1.0), 0.12)
 	fx.burst(at, 26, Color(1.0, 0.8, 0.5), Vector2(400, 1000), Vector2(0.2, 0.45), Vector2(3, 7), Vfx.SPARK, 0.0, 1.1, dir.angle())
-	fx.burst(at, 12, Color(0.55, 0.38, 0.22), Vector2(200, 600), Vector2(0.4, 0.8), Vector2(5, 10), Vfx.SHARD, 0.0, 1.0, dir.angle())
-	_hitstop(0.09)
-	_shake(13.0)
+	fx.burst(at, 26, Color(0.55, 0.38, 0.22), Vector2(450, 1250), Vector2(0.5, 0.95), Vector2(5, 11), Vfx.SHARD, 0.0, 1.2, dir.angle())  # (splinters: more, faster)
+	fx.burst(at, 14, Color(0.4, 0.27, 0.15), Vector2(250, 700), Vector2(0.6, 1.1), Vector2(8, 14), Vfx.SHARD, 0.03, 1.6, (dir + Vector2.UP).angle())
+	# (the user 2026-12-03: no freeze on a kill, it stopped the blow's momentum: a hard shake instead, and any freeze running ends now)
+	_no_stop_until = Time.get_ticks_msec() + 400
+	_stop_until = 0
+	_stop_id += 1
+	Engine.time_scale = 1.0
+	_shake(18.0)
 
 
 ## Something good lands on you (heal, Shield, Power...): light at your HP, particles of its kind, a big number.

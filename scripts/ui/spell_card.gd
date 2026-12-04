@@ -68,6 +68,8 @@ var _orbit: OrbitSpark  # pending: the chant you're building will wake this spel
 var _flame: CardBadge  # Ignite
 var _curse_marks: _CurseMarks
 var _cracks: CrackOverlay
+var _edge: _Edge
+var _tilt := 0.0  # the lean toward the mouse added to its rotation (taken off again before it changes)
 
 
 func _z(x: float) -> float:
@@ -298,6 +300,10 @@ func _ready() -> void:
 	_cracks.margins = _orbit.margins
 	_cracks.visible = false
 	add_child(_cracks)
+	_edge = _Edge.new()  # (the hard bright edge of a card held or aimed: the user 2026-12-02)
+	_edge.zoom = zoom
+	_edge.margins = _orbit.margins
+	add_child(_edge)
 	_state = UiTheme.label("", _zi(20), Color.WHITE)
 	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_state.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -783,7 +789,7 @@ func _process(d: float) -> void:
 		# stay inside their slot)
 		pivot_offset = size / 2.0 if base_scale >= 0.999 else Vector2.ZERO
 		_t += d
-		rotation = sin(_t * 6.0) * (0.02 if not aiming else 0.0)
+		rotation = sin(_t * 6.0) * (0.02 if not aiming else 0.0) + _tilt  # (the lean, _lean, rides on top)
 		var s := (1.06 if aiming else 1.0 + 0.02 * sin(_t * 3.0)) * base_scale
 		scale = Vector2(s, s)
 		self_modulate = Color(1, 1, 1).lerp(Color(1.18, 1.12, 0.9), 0.5 + 0.5 * sin(_t * 4.0))
@@ -791,13 +797,34 @@ func _process(d: float) -> void:
 		_box.shadow_color = Color(1.0, 0.82, 0.2, 0.55 + 0.35 * glow)
 		_box.shadow_size = _zi(10 + 8 * glow)
 	elif _t != 0.0:
-		rotation = 0.0
+		rotation = _tilt
 		scale = Vector2(base_scale, base_scale)
 		self_modulate = Color.WHITE
 		pivot_offset = Vector2.ZERO
 		_t = 0.0
 		_box.shadow_color = Color(0, 0, 0, 0.45)
 		_box.shadow_size = _zi(4)
+	_lean(d)
+
+
+## A card held up (the magnified copy under the mouse) or aimed (its arrow out) gets a hard bright edge and leans toward the mouse, as if
+## lifted off the table (the user 2026-12-02, after the Canrholt trailer). Its own rotation (the alive wobble) is kept: the lean is added.
+func _lean(d: float) -> void:
+	var held := (is_zoom_copy or aiming or (_hover and not is_instance_valid(_zoom))) and is_visible_in_tree() and state == ""  # (a card with no magnified copy, the fight's: it is held where it lies)
+	var want := 0.0
+	if held:
+		var m := get_global_mouse_position()
+		if aiming:
+			var c := get_global_rect().get_center()
+			want = clampf((m.x - c.x) / 600.0, -1.0, 1.0) * 0.09
+		else:
+			var local := get_global_transform().affine_inverse() * m
+			want = clampf((local.x / maxf(1.0, size.x) - 0.5) * 2.0, -1.0, 1.0) * 0.06
+	var now := lerpf(_tilt, want, 1.0 - exp(-d * 12.0))
+	rotation += now - _tilt
+	_tilt = now
+	if _edge != null:
+		_edge.on = move_toward(_edge.on, 1.0 if held else 0.0, d * 8.0)
 
 
 ## The pattern orbs still needed (not sealed), left to right: the ones a matching chant lights up.
@@ -1015,6 +1042,34 @@ class RarityCorners extends Control:
 
 
 ## The red burning sigils of the curses on this spell, in a row from the top right corner inwards (one per curse).
+## The edge of a held card: a hard bright line round its frame, a thin dark line outside it so it reads on anything.
+class _Edge extends Control:
+	var margins := [6.0, 7.0, 6.0, 5.0]
+	var zoom := 1.0
+	var on := 0.0:
+		set(v):
+			if v != on:
+				on = v
+				visible = on > 0.0
+				queue_redraw()
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func _draw() -> void:
+		var frame := Rect2(Vector2(-margins[0], -margins[1]), size + Vector2(margins[0] + margins[2], margins[1] + margins[3]))
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = false
+		sb.set_corner_radius_all(int(10 * zoom))
+		sb.border_color = Color(0.05, 0.03, 0.02, 0.8 * on)
+		sb.set_border_width_all(int(ceil(7.0 * zoom)))
+		draw_style_box(sb, frame.grow(4.0 * zoom))
+		sb.border_color = Color(1.0, 0.94, 0.62, on)
+		sb.set_border_width_all(int(ceil(3.5 * zoom)))
+		draw_style_box(sb, frame.grow(2.0 * zoom))
+
+
 class _CurseMarks extends Control:
 	var kinds: Array = []
 	var margins := [6.0, 7.0, 6.0, 5.0]

@@ -771,23 +771,18 @@ func _update_hover_info(d: float, m := Vector2(-1, -1)) -> void:
 				anchor = chip.get_global_rect()
 				avoid = v.puppet_global_rect()
 				break
-			# its HP: every status on it explained (Power, Burn, armour, passives...)
+			# its HP: only the statuses on it, each explained (nothing when it has none: the user 2026-12-03)
 			if v.hp_hovered(m):
 				key = "hp:%d" % v.get_instance_id()
-				text = v.info_text()
+				text = v.status_text()
 				anchor = Rect2(m - Vector2(20, 20), Vector2(40, 40))
 				avoid = v.puppet_global_rect()
 				break
-			# the sprite itself: everything about the enemy, and under it what it is about to do (the same words as its intent bubble)
+			# the puppet itself: the same small box of its statuses (its intent is explained on its own bubble)
 			var body_r := v.puppet_global_rect()
 			if body_r.has_point(m) and not v.enemy.is_dead():
 				key = "body:%d" % v.get_instance_id()
-				text = v.info_text()
-				var said: String = chip.get_meta("info", "") if chip != null else ""
-				if said != "":
-					text += "
-
-" + said
+				text = v.status_text()
 				anchor = Rect2(m - Vector2(20, 20), Vector2(40, 40))
 				avoid = body_r
 				break

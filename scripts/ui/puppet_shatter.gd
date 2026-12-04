@@ -6,6 +6,7 @@ extends Node2D
 ## little, lie there a moment and fade away.
 
 const PIECES := 10
+var pieces := PIECES  # (how many this break makes)
 const GRAVITY := 2000.0
 const EDGE := Color(0.2, 0.11, 0.05)
 
@@ -184,6 +185,7 @@ static func spawn_shot(host: Node, creature: Creature, dir: Vector2, impact: Vec
 	var fx := PuppetShatter.new()
 	fx.z_index = 2
 	host.add_child(fx)
+	fx.pieces = 20  # (twice the pieces of a plain break: the user 2026-12-03)
 	fx.setup(tex, creature.puppet_art_rect(), creature.global_position.y + creature.size.y)
 	var xf := creature.swing_xf()
 	var ang := xf.get_rotation()
@@ -205,9 +207,9 @@ static func spawn_shot(host: Node, creature: Creature, dir: Vector2, impact: Vec
 			continue
 		var near := clampf(1.0 - n.position.distance_to(impact) / 320.0, 0.0, 1.0)  # (the bits by the impact go fastest)
 		var aim := dir.rotated(randf_range(-0.6, 0.6))
-		var speed := randf_range(650.0, 1100.0) * (0.75 + 0.6 * near)
-		pc.v = aim * speed + Vector2(0.0, -randf_range(150.0, 420.0))
-		pc.w = signf(dir.x if absf(dir.x) > 0.1 else 1.0) * randf_range(6.0, 16.0) + randf_range(-3.0, 3.0)
+		var speed := randf_range(950.0, 1650.0) * (0.75 + 0.6 * near)  # (faster and higher: the user 2026-12-03)
+		pc.v = aim * speed + Vector2(0.0, -randf_range(380.0, 820.0))
+		pc.w = signf(dir.x if absf(dir.x) > 0.1 else 1.0) * randf_range(9.0, 22.0) + randf_range(-4.0, 4.0)
 	if not hang.is_empty():
 		var n: Node2D = hang.node
 		var top := Vector2(hang_at.x, RopeRig.TOP_Y)
@@ -247,7 +249,7 @@ func setup(tex: Texture2D, art: Rect2, feet_y: float) -> void:
 	var cells: Array = []
 	for attempt in 8:  # (cells that hold no paint are dropped; try again until there are enough)
 		cells = _cells(box, img, art, k)
-		if cells.size() >= PIECES - 1:
+		if cells.size() >= pieces - 1:
 			break
 	for cell in cells:
 		_add_piece(cell, tex, art, centre, feet_y)
@@ -258,7 +260,7 @@ func _cells(box: Rect2, img: Image, art: Rect2, k: float) -> Array:
 	var seeds: Array = []
 	var weights: Array = []
 	var diag2 := box.size.length_squared()
-	for i in PIECES + 4:
+	for i in pieces + 4:
 		seeds.append(box.position + Vector2(randf(), randf()) * box.size)
 		weights.append(randf_range(-0.05, 0.12) * diag2)  # (a big weight makes a big cell)
 	var out: Array = []
@@ -274,7 +276,7 @@ func _cells(box: Rect2, img: Image, art: Rect2, k: float) -> Array:
 		if poly.size() >= 3 and _has_paint(poly, img, art, k):
 			out.append(poly)
 	out.shuffle()
-	return out.slice(0, PIECES)
+	return out.slice(0, pieces)
 
 
 static func _clip(poly: PackedVector2Array, n: Vector2, c: float) -> PackedVector2Array:
@@ -369,11 +371,15 @@ func _process(d: float) -> void:
 			n.rotation = float(hg.rot) - a
 			(hg.rope as Line2D).points = PackedVector2Array([hg.top, tie])
 			pc.age += d
-			if pc.age > 2.2:
-				var fade := maxf(0.0, 1.0 - (pc.age - 2.2) / 0.7)
-				n.modulate.a = fade
-				(hg.rope as Line2D).modulate.a = fade
-			alive = alive or n.modulate.a > 0.0
+			if pc.age > 1.3:  # (the user 2026-12-03: then the string pulls what is left of it up, out of sight; it does not just vanish)
+				var up := float(pc.age) - 1.3
+				hg.len = maxf(0.0, float(hg.len) - (300.0 + 1800.0 * up) * d)
+				hg.w = float(hg.w) * (1.0 - 2.0 * d)  # (pulled up, the swing calms)
+			var gone := float(hg.len) <= 0.0  # (up behind the valance)
+			if gone:
+				n.visible = false
+				(hg.rope as Line2D).visible = false
+			alive = alive or not gone
 			continue
 		if pc.bounces >= 0:  # in the air or bouncing
 			pc.v.y += GRAVITY * d

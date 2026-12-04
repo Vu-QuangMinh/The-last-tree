@@ -715,12 +715,13 @@ func is_clear() -> bool:
 ## from the flies on strings, at the same moment as the enemies on theirs (DROP_AT: FightHud._arrive lets the enemies down then), bobs
 ## on them as they do, and then the strings are pulled back up and leave it standing. A short one pops up from its feet like the
 ## cut-out of a pop-up book. Going away is the same backwards: the strings come down and lift it out, or it folds back down.
-const DROP_AT := 1.2
-const DROP_FALL := 1.1  # (FightScreen.ENEMY_LET_DOWN / ENEMY_SPEED: the same fall as the enemies)
+const DROP_AT := 0.5  # (the user 2026-12-03: the props pop up first; half a second later the drops and the HUD begin together)
+const DROP_FALL := 0.8  # (seconds; the enemies fall as long: FightHud._arrive)
+const FALL_PUSH := 0.45  # (the fall starts already moving: from just above the screen it shows at once)
 const DROP_BOB := 1.1
 const ROPE_UP := 0.5
 const POP_MAX_H := 190.0  # (shorter than this: it pops up; taller: it is let down)
-const LEAVE_TIME := 1.8
+const LEAVE_TIME := 1.3
 var _ropes: _RopeLines
 
 
@@ -730,13 +731,14 @@ func _drops(e: Dictionary) -> bool:
 
 ## How far above its place a prop hangs while it is out of sight (above the top of the screen).
 func _up_off(e: Dictionary) -> float:
-	return -(float(e["y"]) + SCENE_DY + float(e["h"]) + 120.0)
+	var hide_y := (_ceiling.texture.get_height() * 0.8) if _ceiling != null and _ceiling.texture != null else 0.0
+	return minf(0.0, hide_y - (float(e["y"]) + SCENE_DY))  # (its feet just behind the valance at the top: it comes out from under it at once)
 
 
 static func _fall(t: float, from: float) -> float:
 	if t < DROP_FALL:
 		var u := t / DROP_FALL
-		return from * (1.0 - u * u)  # (gravity: slow at first, fast at the end)
+		return from * (1.0 - (FALL_PUSH * u + (1.0 - FALL_PUSH) * u * u))  # (gravity, with a push at the start)
 	var b := t - DROP_FALL
 	return 16.0 * exp(-4.5 * b) * sin(TAU * 1.8 * b)  # (the strings stretch: a dip below its place, a bob back)
 
@@ -757,7 +759,7 @@ func _come_in(entries: Array, total: float) -> Tween:
 	var drop_at := DROP_AT if total >= BRING_TIME else 0.2
 	var pops: Array = entries.filter(func(e: Dictionary) -> bool: return e.has("y") and not _drops(e))
 	pops.shuffle()
-	var window := minf(1.4, total * 0.3)
+	var window := minf(0.9, total * 0.3)
 	for i in pops.size():
 		var e: Dictionary = pops[i]
 		e["off"] = 0.0

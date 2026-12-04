@@ -6,8 +6,8 @@ extends RefCounted
 ## - Enemies deal 20% less damage per hit (at least 1) and have 20% more HP.
 ## - (2026-11-29, first version: every enemy move was an anti-spell; the user then kept them for the big moves only.
 ##   length_of / NO_CARD are from it, unused now.)
-## - Significant enemies (elites, bosses, and the hard pool's own enemies) also charge one big move: a 5-marble
-##   pattern, as an anti-spell card as big as yours on top of its head, its intention spelled out, going off after 2-3
+## - Significant enemies (elites, bosses, and the hard pool's own enemies) also charge one big move: a pattern of 3
+##   marbles (4 for bosses and mini bosses, the user 2026-12-03), as an anti-spell card as big as yours on top of its head, its intention spelled out, going off after 2-3
 ##   of their turns (the card counts down). Chant it before then and it is cancelled (the same marbles still wake your
 ##   own cards); it
 ##   starts again after BIG_REST of their turns. While it charges the enemy does nothing else.
@@ -23,26 +23,26 @@ const LETTERS := ["F", "W", "A"]
 const SLIMES := ["purple_slime", "green_slime", "yellow_slime"]
 const ENEMY := {
 	"purple_slime": {"moves": [{"kind": "attack", "n": 3, "hits": 1}],
-		"big": {"name": "Gloom Ooze", "turns": 2, "len": 4, "do": {"kind": "weak", "n": 3}}},
+		"big": {"name": "Gloom Ooze", "turns": 2, "len": 3, "do": {"kind": "weak", "n": 3}}},
 	"green_slime": {"moves": [{"kind": "attack", "n": 3, "hits": 1}],
-		"big": {"name": "Soothing Gel", "turns": 2, "len": 4, "do": {"kind": "heal", "n": 6, "who": ""}}},
+		"big": {"name": "Soothing Gel", "turns": 2, "len": 3, "do": {"kind": "heal", "n": 6, "who": ""}}},
 	"yellow_slime": {"moves": [{"kind": "attack", "n": 3, "hits": 1}],
-		"big": {"name": "Corroding Ooze", "turns": 2, "len": 4, "do": {"kind": "vulnerable", "n": 3}}},
+		"big": {"name": "Corroding Ooze", "turns": 2, "len": 3, "do": {"kind": "vulnerable", "n": 3}}},
 	"bramble_back": {"hp": 30, "moves": [{"kind": "attack", "n": 1, "hits": 1, "also": {"kind": "thorns", "n": 1}}],
-		"big": {"name": "Briar Wall", "turns": 2, "len": 5, "do": {"kind": "block", "n": 5, "also": {"kind": "thorns", "n": 4}}}},
+		"big": {"name": "Briar Wall", "turns": 2, "len": 3, "do": {"kind": "block", "n": 5, "also": {"kind": "thorns", "n": 4}}}},
 	"mirror_fairy": {"moves": [{"kind": "attack", "n": 3, "hits": 1}],
-		"big": {"name": "Bewitching Glare", "turns": 2, "len": 4, "do": {"kind": "confuse", "also": {"kind": "burn", "n": 4}}}},
+		"big": {"name": "Bewitching Glare", "turns": 2, "len": 3, "do": {"kind": "confuse", "also": {"kind": "burn", "n": 4}}}},
 	"greenseer": {"hp": 30, "moves": [{"kind": "attack", "n": 3, "hits": 1}, {"kind": "heal", "n": 3, "who": ""}],
-		"big": {"name": "Call the Slimes", "turns": 2, "len": 5, "do": {"kind": "summon_slime"}}},  # (only with no slime about; each try 1 marble shorter, down to 2)
-	"rolling_bear": {"big": {"name": "Avalanche", "turns": 2, "len": 4, "do": {"kind": "attack", "n": 1, "hits": 5}}},
+		"big": {"name": "Call the Slimes", "turns": 2, "len": 3, "do": {"kind": "summon_slime"}}},  # (only with no slime about; each try 1 marble shorter, down to 2)
+	"rolling_bear": {"big": {"name": "Avalanche", "turns": 2, "len": 3, "do": {"kind": "attack", "n": 1, "hits": 5}}},
 	"winged_tortoise": {"moves": [{"kind": "block", "n": 3}, {"kind": "attack", "n": 1, "hits": 3}],
-		"big": {"name": "Power Up", "turns": 2, "len": 4, "do": {"kind": "power", "n": 2, "who": ""}}},
+		"big": {"name": "Might Up", "turns": 2, "len": 4, "do": {"kind": "power", "n": 2, "who": ""}}},
 	"bramble_matron": {"big": {"name": "Overgrowth", "turns": 1, "len": 3, "do": {"kind": "lock_cards", "n": 2}}},
 	"triplet_fire": {"moves": [{"kind": "attack", "n": 3, "hits": 1}, {"kind": "power", "n": 2, "who": ""}],
 		"big": {"name": "Incinerate", "turns": 3, "len": 4, "do": {"kind": "burn", "n": 5}}},
 	"triplet_water": {"moves": [{"kind": "heal", "n": 2, "who": ""}, {"kind": "attack", "n": 1, "hits": 1}],
-		"big": {"name": "Tidal Wave", "turns": 3, "len": 5, "wait": 1, "do": {"kind": "block_all", "n": 8}}},
-	"triplet_air": {"big": {"name": "Gale Force", "turns": 2, "len": 5, "wait": 2, "do": {"kind": "expose", "n": 3, "also": {"kind": "weak", "n": 3}}}},
+		"big": {"name": "Tidal Wave", "turns": 3, "len": 4, "wait": 1, "do": {"kind": "block_all", "n": 8}}},
+	"triplet_air": {"big": {"name": "Gale Force", "turns": 2, "len": 4, "wait": 2, "do": {"kind": "expose", "n": 3, "also": {"kind": "weak", "n": 3}}}},
 }
 ## No big move: the Wizard (his spells are his anti-spells: 2 a turn, 3 from half HP, 3 marbles each).
 const NO_BIG := ["invoker"]
@@ -92,8 +92,24 @@ static func big_of(id: String, moves: Array) -> Dictionary:
 				top = maxi(top, int(m.n) * int(m.get("hits", 1)))
 		b = {"name": "Crushing Blow", "turns": 3, "do": {"kind": "attack", "n": maxi(10, roundi(top * 2.5)), "hits": 1}}
 	b = b.duplicate(true)
-	b["orbs"] = pattern_for(id + "|big", b["do"], int(b.get("len", 5)))
+	var cap := 4 if is_major(id) else 3  # (the user 2026-12-03: an enemy's big move takes 2 or 3 marbles, a slime's 3; 4 only for bosses and mini bosses)
+	b["len"] = mini(int(b.get("len", cap)), cap)
+	b["orbs"] = pattern_for(id + "|big", b["do"], int(b.len))
 	return b
+
+
+## A boss or a mini boss (an elite, or one of an elite group), in any act.
+static func is_major(id: String) -> bool:
+	var d := EnemyDefs.get_def(id)
+	if d.get("elite", false) or d.get("boss", false):
+		return true
+	for act in [1, 2, 3]:
+		if id in EnemyDefs.BOSSES.get(act, []):
+			return true
+		for e in EnemyDefs.elites(act):
+			if id in EnemyDefs.ids_of(e):
+				return true
+	return false
 
 
 ## What a move is made of (the user, 2026-11-29): damage and burning are Fire, healing and shielding Water, and the
@@ -195,7 +211,7 @@ static func name_of(m: Dictionary) -> String:
 		"lock_cards":
 			return "Overgrowth"
 		"power", "power_all":
-			return "Empower"
+			return "Might"
 		"weak":
 			return "Enfeeble"
 		"vulnerable":
@@ -243,9 +259,9 @@ static func words(m: Dictionary, power := 0, weak := false) -> String:
 		"regen":
 			s = "It heals %d HP at the start of its next %d turns." % [n, int(m.get("turns", 1))]
 		"power":
-			s = "It gains %d Power." % n
+			s = "It gains %d Might." % n
 		"power_all":
-			s = "Every enemy gains %d Power." % n
+			s = "Every enemy gains %d Might." % n
 		"weak", "vulnerable", "expose", "burn":  # ("Apply 3 Expose and 3 Weakened.": the user 2026-11-29)
 			var parts := [_applied(m)]
 			var nx = m.get("also", null)

@@ -152,7 +152,7 @@ static func _status_list(d: Dictionary) -> Array:
 static func _status_words(d: Dictionary) -> Array:
 	var out := []
 	for pair in [["burn", "Burn %d"], ["weak", "Weakened %d"], ["vulnerable", "Vulnerable %d"], ["expose", "Expose %d"],
-			["armor", "Armor %d"], ["thorns", "Thorns %d"], ["power", "Power %d"], ["dodge", "Dodge %d"]]:
+			["armor", "Armor %d"], ["thorns", "Thorns %d"], ["power", "Might %d"], ["dodge", "Dodge %d"]]:
 		if int(d.get(pair[0], 0)) > 0:
 			out.append(String(pair[1]) % int(d[pair[0]]))
 	if int(d.get("fly", 0)) > 0:

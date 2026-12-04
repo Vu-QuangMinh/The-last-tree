@@ -1822,7 +1822,7 @@ func _items_tick(mp: Vector2, now: int) -> void:
 			continue
 		var hot: bool = _intro_done and (not _true_cart or _zoomed) and b.visible and (_under(b, mp) or int(b.get_meta("hold", 0)) > now)
 		if hot and b.has_meta("tip") and (_hover_info.is_empty() or _under(b, mp)):  # (a clicked item stays on the board for a while; the one under the mouse wins)
-			_hover_info = {"key": "%s%d" % [String(b.get_meta("kind")), b.get_instance_id()], "text": String(b.get_meta("tip")), "tex": b.get_meta("tip_tex", null)}
+			_hover_info = {"key": "%s%d" % [String(b.get_meta("kind")), b.get_instance_id()], "text": String(b.get_meta("tip")), "tex": b.get_meta("tip_tex") if b.has_meta("tip_tex") else null}
 		pic.scale = pic.scale.lerp(Vector2.ONE * ((TC_HOVER_BIG if _true_cart else ITEM_BIG) if hot else 1.0), 0.3)
 		b.z_index = 8 if hot and _true_cart else (20 if hot else (2 if _true_cart else 0))
 
@@ -2128,11 +2128,16 @@ func _cam_target() -> Array:
 func _cam_apply(e: float) -> void:
 	_cam_e = e
 	if _stage_rest.is_empty() and _stage != null:
-		_stage_rest = {"s": _stage.scale, "p": _stage.position}
+		# (the stage's real resting place is kept on the stage itself: a shop built again while the last one still had it zoomed in (back from
+		# a card choice, the wax seal, making room) took the zoomed stage for its rest, and zooming out left the stage zoomed, 2026-12-03)
+		if not _stage.has_meta("cam_rest"):
+			_stage.set_meta("cam_rest", {"s": _stage.scale, "p": _stage.position})
+		_stage_rest = _stage.get_meta("cam_rest")
 	var t := _cam_target()
 	var z: float = lerpf(1.0, float(t[0]), e)
 	var pos: Vector2 = (t[1] as Vector2) * e
 	if _stage != null and is_instance_valid(_stage):
+		_stage.set_meta("cam_owner", get_instance_id())  # (the shop that moves the stage now: only it puts it back when it goes)
 		_stage.pivot_offset = Vector2.ZERO
 		_stage.scale = (_stage_rest["s"] as Vector2) * z
 		_stage.position = (_stage_rest["p"] as Vector2) + pos
@@ -2233,7 +2238,7 @@ func _zoom_out() -> void:
 func _exit_tree() -> void:
 	if _true_cart:
 		SpellCard.hover_off = false
-		if _stage != null and is_instance_valid(_stage) and not _stage_rest.is_empty():
+		if _stage != null and is_instance_valid(_stage) and not _stage_rest.is_empty() and int(_stage.get_meta("cam_owner", get_instance_id())) == get_instance_id():  # (not when the next shop, built while this one was still here, has taken it over)
 			_stage.scale = _stage_rest["s"]
 			_stage.position = _stage_rest["p"]
 

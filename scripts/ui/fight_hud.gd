@@ -150,9 +150,13 @@ func _arrive() -> void:
 	if scr._stage.is_clearing():
 		await scr._stage.cleared
 	var tw := scr._stage.bring_props()
-	await FightWait.seconds(scr, 1.2)  # (the enemies are let down after the first props: the props walk on, the puppets hang from their ropes)
-	_let_enemies_down()
-	await FightWait.seconds(scr, PuppetStage.BRING_TIME - 1.2 - 1.0)
+	await FightWait.seconds(scr, PuppetStage.DROP_AT)  # (the pop-ups alone for a moment: then the drops and the HUD, together)
+	_set_enemy_drop(-(_enemy_rest_y() + maxf(scr._enemy_row.size.y, 480.0) + 30.0))  # (the user 2026-12-03: they start just above the top of the screen, not far up in the flies: they show at once)
+	_let_enemies_down(PuppetStage.DROP_FALL)  # (the user 2026-12-03: the props popping up, the props and the enemies let down, and the HUD coming up all begin together)
+	var hud_early := not scr.hold_hud and not scr._talk_pending
+	if hud_early:
+		_hud_up(0.8, false)  # (no clicks yet: they are freed once the enemies hang still, below)
+	await FightWait.seconds(scr, 1.6)
 	_prepare_on = false
 	for p in _prepare_players:
 		Audio.stop_held(p, 0.4)
@@ -173,7 +177,11 @@ func _arrive() -> void:
 		await scr._h_talk._talk()
 		scr._h_anim._reveal_intents()  # (then the enemies come up with what they'll do)
 		return
-	_hud_up()
+	if hud_early:
+		scr.busy = false
+		_fit_enemy_lift()
+	else:
+		_hud_up()
 	if tw.is_running():
 		await tw.finished
 	scr._h_talk._pianist_start()
@@ -192,20 +200,26 @@ func _set_enemy_drop(off: float) -> void:
 
 ## The enemies are let down on their ropes: straight down onto their places (the ropes' tops stay put, the rivets drag them), a short fall, then a
 ## few bobs on the stretched ropes. (The props walk on from the side; the puppets do not.)
-func _let_enemies_down() -> void:
+## Where the enemy row stands when they are in their places (screen y of its top).
+func _enemy_rest_y() -> float:
+	return scr._stage.floor_center_y() - FightScreen.ENEMY_FEET_DY - FightScreen.ENEMY_LIFT - scr._extra_lift
+
+
+func _let_enemies_down(fall_secs := -1.0) -> void:
 	_dropping = true
 	var from := scr._enemy_drop
+	var fall := FightScreen.ENEMY_LET_DOWN if fall_secs <= 0.0 else fall_secs * FightScreen.ENEMY_SPEED  # (in seconds at normal speed)
 	var tw := scr.create_tween()
 	tw.tween_method(func(t: float):
 		var off := 0.0
 		# (t is in seconds at normal speed)
-		if t < FightScreen.ENEMY_LET_DOWN:
-			var u := t / FightScreen.ENEMY_LET_DOWN
-			off = from * (1.0 - u * u)  # gravity: slow at first, fast at the end
+		if t < fall:
+			var u := t / fall
+			off = from * (1.0 - (PuppetStage.FALL_PUSH * u + (1.0 - PuppetStage.FALL_PUSH) * u * u))  # gravity, with a push at the start: it shows at once
 		else:
-			var s := t - FightScreen.ENEMY_LET_DOWN
+			var s := t - fall
 			off = 20.0 * exp(-4.5 * s) * sin(TAU * 1.8 * s)  # the rope stretches: a dip below the place, a bob back
-		_set_enemy_drop(off), 0.0, FightScreen.ENEMY_LET_DOWN + FightScreen.ENEMY_SPRING, (FightScreen.ENEMY_LET_DOWN + FightScreen.ENEMY_SPRING) / FightScreen.ENEMY_SPEED)
+		_set_enemy_drop(off), 0.0, fall + FightScreen.ENEMY_SPRING, (fall + FightScreen.ENEMY_SPRING) / FightScreen.ENEMY_SPEED)
 	await tw.finished
 	_set_enemy_drop(0.0)
 	_dropping = false
@@ -1567,7 +1581,8 @@ func _status_badges() -> Array:
 	if not p.silenced.is_empty():
 		out.append(["🤐 Silenced", Color(0.8, 0.45, 1.0), "silence"])
 	if int(p.get_meta("power", 0)) > 0:  # (the new fight: your Power, 2026-11-27)
-		out.append(["💪 Power %d" % int(p.get_meta("power", 0)), Color(1.0, 0.6, 0.3), "power"])
+		var mt := int(p.get_meta("power", 0))  # (your Power is called Might now: the user 2026-12-03)
+		out.append(["💪 Might %d" % mt, Color(1.0, 0.6, 0.3), "might", Keywords.tooltip("Might %d" % mt, "+%d damage on every hit, and +%d Shield from your cards. It lasts the whole fight." % [mt, mt])])
 	# every Power you've cast this fight: a badge for the rest of it (hover: what it does)
 	for id in p.used_powers:
 		var sp := scr.fight._find_spell(id)

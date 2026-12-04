@@ -7,7 +7,7 @@ extends Control
 ## crystals and thorns are drawn normally underneath it.
 
 enum { GLOW, SPARK, DOT, SHARD, SMOKE, FLAKE, CRYSTAL, BUBBLE, CROSS, STAR, RUNE, CHEVRON, THORN, DROP, SHIELD }
-const SOLID := [SHARD, SMOKE, CRYSTAL, THORN]
+const SOLID := [SHARD, SMOKE, CRYSTAL, THORN, DROP]  # (a drop of water or blood is matter, not light: drawn normally, 2026-12-03)
 
 
 class Item:
@@ -51,6 +51,7 @@ class Item:
 	var jag := 0.0
 	var wave := 0.0
 	var head := 0.0
+	var on_die: Callable  # (a particle: called with (Vfx, its last position) when it ends: a drop's little splat)
 	var accel := false
 	var swoop := false  # (a mover: shoots out fast, slows at the bend of its curve, speeds up again into the target)
 	var dir := Vector2.RIGHT
@@ -209,6 +210,53 @@ func burst(at: Vector2, n: int, col: Color, speed: Vector2, life: Vector2, sz: V
 			it.drag = 4.0
 		out.append(it)
 	return out
+
+
+## A splash of liquid (water, blood) where something hit (2026-12-03, after how premium 2D games do it): never even and round.
+## A crown of thick drops thrown up and on the way the blow was going (`dir`), a spray of drops of every size (a few big, many
+## small, each its own speed, each a moment later than the last), a fine mist, a squashed ripple; drops that come down splash
+## again, small (`splats`). `power` scales it all.
+func splash(at: Vector2, dir: Vector2, col: Color, power := 1.0, delay := 0.0, splats := true) -> void:
+	dir = dir.normalized() if dir.length() > 0.01 else Vector2.UP
+	var up := (Vector2.UP * 0.7 + dir * 0.55).normalized()
+	var k := sqrt(power)
+	var land := func(vv: Vfx, p: Vector2) -> void:
+		vv._splat(p, col, 0.45)
+	for i in int(round(6.0 * power)):  # (the crown: thick drops thrown high)
+		var a := up.rotated(randf_range(-0.75, 0.75))
+		var it := part(at + Vector2(randf_range(-10, 10), randf_range(-6, 6)), a * randf_range(380.0, 780.0) * k, col.lerp(Color.WHITE, randf() * 0.2),
+			randf_range(0.55, 0.95), randf_range(6.0, 10.0) * k, DROP, delay + randf() * 0.05)
+		it.grav = Vector2(0, 1600)
+		it.drag = 0.5
+		it.size1 = it.size0 * 0.55
+		it.col1 = Color(col, 0.7)
+		if splats:
+			it.on_die = land
+	for i in int(round(18.0 * power)):  # (the spray: sizes from a few big ones to many small, the small ones faster)
+		var sz := lerpf(2.2, 8.5, pow(randf(), 2.6)) * k
+		var a := dir.rotated(randf_range(-1.2, 1.2)).lerp(Vector2.UP, randf() * 0.55).normalized()
+		var it := part(at + Vector2(randf_range(-14, 14), randf_range(-10, 10)), a * randf_range(260.0, 820.0) * (1.25 - sz / (12.0 * k)) * k, col,
+			randf_range(0.35, 0.8), sz, DROP, delay + randf() * 0.09)
+		it.grav = Vector2(0, 1400)
+		it.drag = 1.2
+		it.size1 = sz * 0.4
+		it.col1 = Color(col, 0.0)
+		if splats and sz > 5.0:
+			it.on_die = land
+	for i in int(round(22.0 * power)):  # (the mist: a fine, fast spray that thins out at once)
+		var it := part(at, dir.rotated(randf_range(-1.4, 1.4)) * randf_range(350.0, 1100.0) * k, Color(col.lightened(0.35), 0.55),
+			randf_range(0.18, 0.4), randf_range(1.2, 2.6), DOT, delay + randf() * 0.04)
+		it.drag = 3.5
+		it.grav = Vector2(0, 500)
+	ring(at + Vector2(0, 8), 6.0, 95.0 * k, Color(col.lightened(0.45), 0.55), 0.38, 4.0, delay, 0.32)
+
+
+## A drop that came down: a small flattened splat and two or three tiny droplets bouncing off it.
+func _splat(at: Vector2, col: Color, power: float) -> void:
+	ring(at, 2.0, 10.0 + 16.0 * power, Color(col.lightened(0.3), 0.6), 0.25, 2.5, 0.0, 0.3)
+	for i in randi_range(2, 3):
+		var b := part(at, Vector2(randf_range(-160, 160), -randf_range(120, 260)), col, randf_range(0.25, 0.4), randf_range(1.6, 3.0), DROP)
+		b.grav = Vector2(0, 1400)
 
 
 ## A still bloom of light that swells a little and fades.
@@ -385,6 +433,8 @@ func _process(d: float) -> void:
 					it.on_arrive.call(self, it.b)
 		if it.age < it.life or (it.kind == "mover" and not it.arrived):
 			live.append(it)
+		elif it.kind == "p" and it.on_die.is_valid():
+			it.on_die.call(self, it.pos)
 	_items = live + _items  # anything spawned this frame goes on top
 	if _items.is_empty():
 		queue_free()
@@ -529,12 +579,28 @@ func _draw_particle(L: Control, it: Item) -> void:
 			var pts := PackedVector2Array([p + n, p + d * s, p - n])
 			L.draw_colored_polygon(pts, c)
 			L.draw_line(p, p + d * s, Color(c.lightened(0.5), c.a), 1.5, true)
-		DROP:
-			var d := it.vel.normalized() if it.vel.length() > 1.0 else Vector2.DOWN
-			var n := d.orthogonal() * s * 0.42
-			_soft(L, p, s * 1.7, Color(c, c.a * 0.4))
-			L.draw_colored_polygon(PackedVector2Array([p + n, p - d * s * 1.5, p - n]), c)
-			L.draw_circle(p, s * 0.45, c)
+		DROP:  # (2026-12-03: a drop of liquid, not a light: an egg whose back stretches out along its flight the faster it goes, each
+			# drop its own shape (it.phase), a darker rim, its colour inside and a bright glint; a slow one is nearly round)
+			var sp := it.vel.length()
+			var d := it.vel / sp if sp > 1.0 else Vector2.DOWN
+			var n := d.orthogonal()
+			var own := fposmod(it.phase, 1.0)
+			var st := 1.0 + clampf(sp / 420.0, 0.0, 2.2) * (0.6 + 0.8 * own)
+			var wide := 0.82 + 0.3 * fposmod(it.phase * 3.7, 1.0)
+			var tip := lerpf(1.0, 0.45, clampf((st - 1.0) / 2.2, 0.0, 1.0))
+			var pts := PackedVector2Array()
+			var inner := PackedVector2Array()
+			for k in 16:
+				var a := TAU * k / 16.0
+				var ca := cos(a)
+				var along := ca * (s if ca > 0.0 else s * st)
+				var across := sin(a) * s * wide * (1.0 if ca > 0.0 else lerpf(1.0, tip, -ca))
+				var q := d * along + n * across
+				pts.append(p + q)
+				inner.append(p + q * lerpf(0.72, 0.9, clampf((s - 10.0) / 60.0, 0.0, 1.0)) + d * s * 0.08)  # (a big drop: a thinner rim)
+			L.draw_colored_polygon(pts, Color(c.darkened(0.4), c.a))
+			L.draw_colored_polygon(inner, c)
+			L.draw_circle(p + d * s * 0.3 - n * s * 0.32 * (1.0 if own > 0.5 else -1.0), maxf(1.0, s * 0.24), Color(1, 1, 1, 0.75 * c.a))
 
 
 func _draw_ring(L: Control, it: Item) -> void:

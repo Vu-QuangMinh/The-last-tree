@@ -18,7 +18,8 @@ func _init(p_fs: FightScreen) -> void:
 	focus_mode = Control.FOCUS_NONE
 	tooltip_text = "Backpack: rearrange your cards."
 	flat = true
-	z_index = PuppetStage.CEILING_Z + 1
+	z_index = PuppetStage.CEILING_Z + 3  # (over the screen laid on the stage, an event's or a choice's (CEILING_Z + 2), which ate its clicks; the open
+	# backpack (also CEILING_Z + 3, added later) still covers it)
 	visible = false
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pressed.connect(func() -> void: fs.spellbook_pressed.emit())
@@ -30,6 +31,13 @@ func _process(_d: float) -> void:
 	var want := fs.stage_flow and fs.get_stage() != null and (fs.map_mode or fs.fight.over) and fs._hud_hidden()
 	if want != visible:
 		visible = want
+	# (a click goes to the LAST of the screen's children under the mouse, whatever their z: a screen laid over the stage after it, an event's
+	# or a choice's, ate its clicks. It stays after them; only the open backpack goes over it.)
+	var par := get_parent()
+	if visible and par != null:
+		var last := par.get_child(par.get_child_count() - 1)
+		if last != self and not (last is LoadoutScreen):
+			par.move_child(self, -1)
 
 
 func _draw() -> void:
