@@ -6,7 +6,7 @@ Cuts, at the game's scale (S: the PDF's 62.3 pt balls become 52 px), into assets
                                                  the word itself: it changes, "Chant" / "Release", "Clear" / "Undo"); hover / disabled are
                                                  made from the normal one
   essence/essence_{fire,water,wind}.png          the balls, 128 px
-and writes scripts/ui/puppet_layout.gd (PuppetLayout): where the rings, balls and buttons sit, in px from the top-left of their bar.
+and writes scripts/ui/theme/puppet_layout.gd (PuppetLayout): where the rings, balls and buttons sit, in px from the top-left of their bar.
 The PDF mixes vector bars with raster pieces (rings, buttons, balls) that sit on top of them. A piece is rendered alone by turning every
 other paint / image operator of the page stream into a no-op (see render). The stamped words are separate form XObjects ("Fm"), left out.
 Run:  python tools/export_puppet_bars.py   (needs pymupdf, numpy, pillow)

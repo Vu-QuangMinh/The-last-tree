@@ -3,7 +3,7 @@
 For each group "fx_<group>": POST /api/generate (4 variants of one prompt), pick the best variant by a few simple measures (_score), clean it up (polish: trim silence, fades,
 loudness matched to the game's own sounds, peak limited) and write it to  assets/Puppet/SFX/Spell SFX/spellfx_<group>.wav.  All 4 variants are kept in
 assets/Puppet/SFX/_Candidates/fx_<group>_<n>.wav (a .gdignore keeps Godot from importing them) and their polished copies in _Candidates/polished/, so another variant
-can be chosen later without generating again. The SFX Test screen of the game (scripts/ui/sfx_test_screen.gd) plays the polished candidates and makes the clicked one the
+can be chosen later without generating again. The SFX Test screen of the game (scripts/ui/dev/sfx_test_screen.gd) plays the polished candidates and makes the clicked one the
 official sound; it reads and writes _Candidates/chosen.json (key -> number of the chosen candidate, -1 = to redo, 9 = the sound the game already had).
 FightScreen.EFFECT_FX says which effect of a card plays which group.
 

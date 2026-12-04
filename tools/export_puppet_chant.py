@@ -6,7 +6,7 @@ Cuts, at the game's scale (S = 1100 / 576 px per PDF point), into assets/Puppet/
   box_front.png                    the red box under the globe: chute window, front panel, legs (Essence hide behind it)
   tube_front.png                   the launcher tube's glass and brass bands (Essence ride behind it)
   pipe_front.png                   the elbow pipe a spell's Essence rolls down into the box
-and writes scripts/ui/puppet_layout.gd (PuppetLayout): where each piece goes, in px from the top-left of the Bag strip.
+and writes scripts/ui/theme/puppet_layout.gd (PuppetLayout): where each piece goes, in px from the top-left of the Bag strip.
 The PDF is all plain fills, so every paint operator is one entry of page.get_drawings(); a piece is a range of operators of the page
 stream, rendered alone by turning every other operator into a no-op (see lib below). The isolated master copies at the bottom of the
 page (balls, globe, box, tube, pipe) are matched to the assembled picture at the top by path coordinates to find their positions.

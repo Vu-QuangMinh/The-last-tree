@@ -1,3 +1,4 @@
+class_name FpsCounter
 extends CanvasLayer
 ## "Show FPS" (Settings): the frame rate in the top-right corner, over every screen (only the wooden pointer is above it).
 

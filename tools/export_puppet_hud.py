@@ -1,5 +1,5 @@
 """Puppet Stage theme: the whole bottom HUD of assets/Puppet/_Source/Chant UI for puppet.pdf (a 1920 x 1080 page, 1 pt = 1 design px).
-Cuts into assets/Puppet/UI/Panels, Buttons and writes scripts/ui/puppet_layout.gd (PuppetLayout):
+Cuts into assets/Puppet/UI/Panels, Buttons and writes scripts/ui/theme/puppet_layout.gd (PuppetLayout):
   panels/chant_frame, bag_frame, bottles_frame, artifacts_frame   3-slice frames (a cap at each end, a plain middle)
   panels/chant_slot_empty                                          one empty ring of the chant
   panels/hp_bar_full + hp_fill_mask                                the HP bar frame and the shape the fills are clipped to

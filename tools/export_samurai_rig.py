@@ -13,7 +13,7 @@ Output (never into samurai/: that folder is the user's own):
   assets/Puppet/Enemies/Act2/samurai.png                     the idle pose assembled (codex / menus / shadow)
   assets/Puppet/Enemies/Act2/samurai_retainer*.png           idle (the bottle in his hand), gong, gong2, yield: finished pictures, square canvases
   assets/Puppet/Enemies/Act2/samurai_bottle.png              the bottle he throws (and the Bottle intent's icon)
-  scripts/ui/samurai_layout.gd, scripts/ui/retainer_layout.gd   generated
+  scripts/ui/rigs/samurai_layout.gd, scripts/ui/rigs/retainer_layout.gd   generated
 Run with a python that has pymupdf, numpy and Pillow:  C:/Users/sonvt/AppData/Local/Programs/Python/Python312/python.exe tools/export_samurai_rig.py
 (then Godot --headless --editor --quit once)."""
 import itertools

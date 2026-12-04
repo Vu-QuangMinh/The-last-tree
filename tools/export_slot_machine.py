@@ -1,6 +1,6 @@
 """Puppet Stage: the new Essence machine ("slot machine") of assets/Puppet/_Source/Slot_machine.pdf.
 The page is 1920 x 1080 pt = the screen, so every position written here is a screen position (the game subtracts the Bag strip's corner).
-Cuts the pieces to assets/Puppet/UI/SlotMachine/*.png (rendered at 2 x: the game draws them at half their size) and writes scripts/ui/puppet_slot_machine.gd.
+Cuts the pieces to assets/Puppet/UI/SlotMachine/*.png (rendered at 2 x: the game draws them at half their size) and writes scripts/ui/fight/puppet_slot_machine.gd.
 Where each piece comes from (see tools/slot_pdf.py for how a page is taken apart):
   the finished machine at the bottom right of the page gives the cabinet (the window well is painted dark), the two funnels, the glass tube and its clamps;
   the loose pieces on the left give the reel drum, the lever, the lamps on / off; the lever's turned (pulled) place is read off the pulled machine at the top;

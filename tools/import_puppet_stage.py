@@ -55,7 +55,7 @@ def save(im, name, size=None):
 
 # The three walls unfolded in one picture (All side*.png, the newest): left wall | back wall | right wall, as much width as the perspective needs.
 # Units are the back wall's own pixels (the back plane, scale 1) from the stage's perspective points (default_verts in
-# scripts/ui/puppet_stage.gd): the back wall is as wide and as high as its quad; a side wall is as deep as the floor, which is what the floor
+# scripts/ui/stage/puppet_stage.gd): the back wall is as wide and as high as its quad; a side wall is as deep as the floor, which is what the floor
 # picture says (its aspect applied to the back wall's width). The back wall takes the picture's whole height; every piece has the same scale,
 # so nothing is enlarged or squeezed, and the three keep one horizon. The width the picture has beyond what is needed is trimmed equally from
 # both ends.

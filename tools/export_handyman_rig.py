@@ -5,7 +5,7 @@ sockets). The dots and the labels are NOT art and are never exported.
 Each arm is cut at its elbow into an upper arm (the shoulder side) and a lower arm (elbow, hand, tool). Written (px of the art, R px per PDF point):
   assets/Puppet/Enemies/Act1/handyman.png            the body (square canvas, feet on the bottom edge, like every puppet)
   assets/Puppet/Enemies/Act1/handyman/arm_<name>_upper.png / _lower.png
-  scripts/ui/handyman_rig.gd                          (HandymanRig) where every pivot, piece and socket is
+  scripts/ui/rigs/handyman_rig.gd                          (HandymanRig) where every pivot, piece and socket is
 The page is replayed operator by operator (page.get_drawings() index == paint operator index), so overlapping arms stay clean.
 Run: python tools/export_handyman_rig.py   (then Godot --headless --editor --quit once so it imports the new files)"""
 import io

@@ -357,7 +357,7 @@ func _enemy_attack(ev: Dictionary) -> void:
 		tw.parallel().tween_property(hedge, "squash", 1.0, 0.2)
 		await scr._h_anim._wait(0.2)
 	elif v and String(ev.get("throw", "")) != "":
-		target = await FightScreen.ThrowFx.throw_item(scr, v.creature.global_position + Vector2(v.creature.size.x * 0.5, 40.0), target, String(ev.throw))  # (the hit shows where it lands)
+		target = await OrphanFx.throw_item(scr, v.creature.global_position + Vector2(v.creature.size.x * 0.5, 40.0), target, String(ev.throw))  # (the hit shows where it lands)
 	elif v and v.creature.has_rig() and ev.enemy.id == "hand_spear":
 		target = await _spear_stab(v, float(ev.n))  # (the spear thrusts up into your HP bar: the hit lands there)
 	elif v and v.creature.has_rig() and ev.enemy.id == "hand_sword":

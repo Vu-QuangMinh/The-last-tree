@@ -1,3 +1,4 @@
+class_name Toasts
 extends VBoxContainer
 ## Short messages under the timer that fade out.
 

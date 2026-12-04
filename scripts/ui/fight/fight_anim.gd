@@ -1221,7 +1221,7 @@ func _anim_event(ev: Dictionary) -> void:
 				Audio.play("sfx_head_scream")
 				await FightWait.seconds(scr, 0.55)  # (he screams first, then it flies)
 				head_v.creature.head_gone = true  # (the picture with the empty hand and no pumpkin, from the moment it leaves him)
-				await FightScreen.ThrowFx.throw_item(scr, head_v.creature.global_position + Vector2(head_v.creature.size.x * 0.5, 40.0), _attack_point(), "head")
+				await OrphanFx.throw_item(scr, head_v.creature.global_position + Vector2(head_v.creature.size.x * 0.5, 40.0), _attack_point(), "head")
 			Audio.play("sfx_silence_apply")
 			scr._h_hud._refresh_all()
 			await _wait(0.15)

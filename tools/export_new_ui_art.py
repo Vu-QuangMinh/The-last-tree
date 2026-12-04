@@ -1,5 +1,5 @@
 """New UI theme: the HUD pieces painted in page 2 of assets/Puppet/_Source/Chant UI for puppet.pdf -> assets/Puppet/UI/NewUi/*.png (and the straight tube of the machine).
-The page is 1920 x 1080 pt = the screen, so a piece's place on the page is its place on the screen (written in scripts/ui/new_ui_layout.gd; the positions printed here are
+The page is 1920 x 1080 pt = the screen, so a piece's place on the page is its place on the screen (written in scripts/ui/theme/new_ui_layout.gd; the positions printed here are
 what is there). Pictures are taken straight from the PDF (page.get_image_info / extract_image, with their soft masks); the glass HP tube is vector art in the page's legend
 ("HP Bar") and the straight tube is the legend's "Tube bong lan": both are rendered alone on a transparent background.
 Run: python tools/export_new_ui_art.py   (then Godot --headless --editor --quit once so it imports the new files)"""

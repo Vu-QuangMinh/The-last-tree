@@ -270,7 +270,7 @@ pics = {}  # name -> RGBA image (4 px per point) with only that object's pixels
 # The demo page shows where each object goes and in what order they are stacked. Each loose object's drawings are found
 # again in the demo (same path, shifted): that gives its position and its z. What the demo draws that no object owns (sky,
 # ground...) is replayed from the demo's own content stream as background layers. Everything is written at 1 px per game
-# pixel (the stage is 16:9, 1920 x 1080) and described in scripts/ui/campfire_layout.gd.
+# pixel (the stage is 16:9, 1920 x 1080) and described in scripts/ui/screens/campfire_layout.gd.
 CF_STAGE = pymupdf.Rect(28, 22, 580, 330)  # the demo picture, in points
 CF_K = 1080 / CF_STAGE.height  # px per point
 CF_SHIFT = (CF_STAGE.width * CF_K - 1920) / 2.0  # the demo is a hair wider than 16:9: trim both sides

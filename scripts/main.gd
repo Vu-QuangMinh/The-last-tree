@@ -51,10 +51,10 @@ func _ready() -> void:
 	wood_cursor.get_screen = func(): return current
 	cur.add_child(wood_cursor)
 	add_child(cur)
-	add_child(load("res://scripts/ui/fps_counter.gd").new())  # (Settings > Show FPS: top right, over every screen)
+	add_child(FpsCounter.new())  # (Settings > Show FPS: top right, over every screen)
 	var tl := CanvasLayer.new()
 	tl.layer = 10
-	var toasts: VBoxContainer = load("res://scripts/ui/toasts.gd").new()
+	var toasts := Toasts.new()
 	tl.add_child(toasts)
 	add_child(tl)
 	_back_layer.layer = 9

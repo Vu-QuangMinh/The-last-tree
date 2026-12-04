@@ -1166,7 +1166,6 @@ signal _wild_painted(got: Array)
 var _reforming := {}  # EnemyState -> PuppetShatter: a boss pulling itself back together (see "reform")
 
 
-const ThrowFx := preload("res://scripts/ui/orphan_fx.gd")
 @warning_ignore("unused_private_class_variable")
 var _slot_w := {}  # EnemyState -> the width of its place
 const EXTENSION_NAMES := ["Extension!", "Double Extension!", "Triple Extension!", "Quadruple Extension!", "Quintuple Extension!", "Sextuple Extension!", "Septuple Extension!", "Octuple Extension!"]  # (at most 8: one slam per spell an Extension wakes, and the active row holds 8 at most)

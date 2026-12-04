@@ -1,4 +1,4 @@
-"""Measures the wooden alphabet in assets/Puppet/Fonts/Letters (full-size cut pictures upper_A.png / lower_a.png) and writes scripts/ui/letter_metrics.gd.
+"""Measures the wooden alphabet in assets/Puppet/Fonts/Letters (full-size cut pictures upper_A.png / lower_a.png) and writes scripts/ui/theme/letter_metrics.gd.
 The pictures are never resized: UiSkin.letters() scales them in the game. Every glyph was drawn on its own, so each one gets a scale (file pixels -> units
 where a capital letter is 1.0 tall) that evens out the drawing differences inside its class, plus a descent (how far below the baseline it hangs).
     "D:/GitHub Projects/Tachnen/.venv/Scripts/python.exe" tools/make_letter_metrics.py"""

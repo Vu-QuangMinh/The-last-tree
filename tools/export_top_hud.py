@@ -4,7 +4,7 @@ Cut here (every piece is a 3-slice made of the three template pieces drawn under
   UI/Panels/hud_frame.png            the big frame   (margins: left cap, right cap)
   UI/Panels/bottle_board.png         the 9-slice frame of the bottles / of the artifacts (and the boards of the encounter screen)
   UI/Panels/artifact_hover_board.png the 9-slice board behind an artifact's hover panel (3 x 3 pieces side by side, no gaps)
-Written: scripts/ui/puppet_top_hud.gd (PuppetTopHud): where everything stands.
+Written: scripts/ui/theme/puppet_top_hud.gd (PuppetTopHud): where everything stands.
 The pieces are found by their place on the page (the paint operator groups of page.get_drawings(), see tools/slot_pdf.py).
 Run: python tools/export_top_hud.py   (needs pymupdf, pillow)"""
 import os

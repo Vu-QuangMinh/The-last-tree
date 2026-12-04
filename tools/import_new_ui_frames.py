@@ -1,6 +1,6 @@
 """New UI theme: ImageSet's raw frames (tools/make_new_ui_frames.py) -> the game-ready PNGs in assets/Puppet/UI/NewUi/ (lookup names nu_*).
 The white background is cut by flood fill from the picture's border, the picture is trimmed, round pieces get a clean circle edge, and everything is scaled to the size
-scripts/ui/new_ui_layout.gd expects (the 9-slice margins there are in pixels of THESE sizes). The raw pictures are copied to assets/Puppet/UI/_Source/NewUi/.
+scripts/ui/theme/new_ui_layout.gd expects (the 9-slice margins there are in pixels of THESE sizes). The raw pictures are copied to assets/Puppet/UI/_Source/NewUi/.
 The wide block has Gemini's sparkle mark in its bottom right corner: that corner is replaced by the mirrored bottom left one (the corners are identical by design).
 Run: python tools/import_new_ui_frames.py   (then Godot --headless --editor --quit once)"""
 import glob

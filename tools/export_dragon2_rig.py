@@ -1,5 +1,5 @@
 """Winter Wyvern rig (2026-10-28), from the user's Dragon2/Dragon.pdf (frost dragon drawn as separate pieces: head, jaw, throat, neck, body, open wing,
-closed wing, 3 tail segments) -> assets/Puppet/Enemies/Act3/dragon_rig/<piece>.png (full size, as placed in the PDF) + scripts/ui/dragon_layout.gd (generated)
+closed wing, 3 tail segments) -> assets/Puppet/Enemies/Act3/dragon_rig/<piece>.png (full size, as placed in the PDF) + scripts/ui/rigs/dragon_layout.gd (generated)
 + assets/Puppet/Enemies/Act3/winter_wyvern.png (the idle pose assembled: menus / codex / shadow).
 The PDF shows the dragon in four poses (idle, breathing fire, wing covering the front, wing covering the back) built from the same pictures, each
 placed with its own matrix. The joints of the head / neck chain are found from them: a joint is the one point that the parent and the child carry

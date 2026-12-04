@@ -10,29 +10,25 @@ Open the folder in Godot 4.6 and press F5, or:
 "C:\Program Files\Godot\Godot.exe" --path .
 ```
 
-New? Main menu → **Tutorial**. Rules: main menu "How to play · Wiki" or **F1** anywhere.
-
 ### The loop (the settled rules: see CLAUDE.md before changing any of them)
-1. Build a chant (up to 8 elements) and press **Chant**. Every active spell whose pattern appears in the chant wakes up, one charge per separate match, never more than its pattern's length.
-2. **No spell casts itself.** Click each awake spell to cast it (targeted spells ask for a target). Right-click / Esc puts back a *selected* spell before it is cast; a cast spell cannot be taken back.
-3. When every spell is cast the **Release** button pulses: press it (E). Every enemy loses the longest start of its HP row found in the chant, element by element. Then the enemies act.
+1. Draw marbles (Fire, Water, Wind, plain or carved) into your bag, build a chant (up to 10 slots), and press **Chant**. Every active card whose pattern appears in the chant wakes up.
+2. **No spell casts itself.** Click each awake card to cast it (targeted cards ask for a target). Right-click / Esc puts back a *selected* card before it is cast; a cast card cannot be taken back.
+3. When all awake cards are cast — or when you press **Pass** (`E`) — the enemies act.
 
-Cards are Common, Rare or Legendary. Campfires heal or fuse two spells. Elites give artifacts, bosses give Legendaries and talk before the fight.
-
-## Numbers
-214 spells in `data/spells.json` (the only source of spell data), 87 enemies in `scripts/core/enemy_defs.gd`, 7 bosses over 3 acts.
+Cards are Common, Rare, or Legendary (with level 0/1/2 upgrades and campfire fusion). Elites drop artifacts, fights drop Carnival Tickets and marbles/cards, and bosses drop Legendary cards & relics and talk before the fight.
 
 ## Project layout
 | Path | What |
 |---|---|
-| `scripts/core/` | Rules only, no UI (RefCounted): `fight.gd`, `chant.gd`, `run_state.gd`, `enemy_defs.gd`, `enemy_state.gd`, `player_state.gd`, `spell_db.gd`, `artifacts.gd`, `bottles.gd`, `map_gen.gd`, `map_events.gd`, `boss_talk.gd`, `fuse_rules.gd` |
-| `scripts/ui/` | Screens and widgets, all built in code (`scenes/main.tscn` is the only scene). `fight_screen.gd` is the fight; `ui_skin.gd` finds art by name; `ui_theme.gd` fonts and boards |
+| `scripts/core/` | Pure rules, no UI (`RefCounted`): `fight.gd`, `chant.gd`, `run_state.gd` (`run_fusions/events/curses`), `enemy_defs.gd` (`enemy_move_text.gd`), `enemy_state.gd`, `player_state.gd`, `spell_db.gd`, `artifacts.gd`, `bottles.gd`, `tickets.gd`, `map_gen.gd`, `map_events.gd`, `boss_talk.gd`, `matador_lore.gd`, `fuse_rules.gd`, `combat_log.gd` |
+| `scripts/marbles/` | Marbles combat & progression mode (`marbles_run.gd`, `stage_fight.gd`, `marbles_fight.gd`, `marble_card_fx.gd`, `marble_damage.gd`, `marble_cards.gd`, `marble_items.gd`, `marble_bridge.gd`, `marble_view.gd`, `mana_hungry.gd`) |
+| `scripts/ui/` | Built in code (`scenes/main.tscn` is the only scene), organized into 10 subfolders: `theme/`, `fight/`, `screens/`, `events/`, `stage/`, `rigs/`, `cards/`, `fx/`, `widgets/`, `dev/` |
 | `scripts/autoload/` | `Events` (signal bus), `GameData` (spell DB), `SaveManager` (`user://save.json` + `save_run.txt`), `Audio` |
-| `data/` | `spells.json`; the user's hand-placed layouts (`enemy_ropes.json`, `event_layout_overrides.json`, `shop_layout_overrides.json`): never delete |
+| `data/` | `HP_spell_new.json`, `spells.json`, `pianist_notes.json`, `fusion_names.json`, plus hand-placed layouts (`enemy_ropes.json`, `event_layout_overrides.json`, `shop_layout_overrides.json`, `shop_cart_layout.json`): never delete |
 | `assets/` | `Global/` shared, `New/` and `Puppet/` per theme, same shape inside: see `assets/README.md` |
-| `tools/` | Godot test/screenshot scripts (`*_impl.gd` + 5-line wrapper) and Python art/sound pipelines: see `tools/README.md` |
-| `tests/` | Headless unit tests of the core |
-| `docs/` | `art_progress.md` (what is still to do), `changelog/` (what was done, by month), design notes, audit and plans |
+| `tools/` | Active Godot verification/QA scripts (`check_scripts.gd`, `smoke_flow.gd`, `perf_probe.gd`, etc.) and Python asset/import pipelines (`optimize_imports.py`, `export_*.py`); historical one-off scripts live in `tools/_archive/` |
+| `tests/` | Headless unit tests (`tests/run_tests.gd`, 261 tests) |
+| `docs/` | `art_progress.md`, `changelog/`, design notes, and archived legacy data (`docs/_archive/`) |
 
 ## Verify a change (cheapest first)
 ```
@@ -40,12 +36,12 @@ Cards are Common, Rare or Legendary. Campfires heal or fuse two spells. Elites g
 "C:\Program Files\Godot\Godot.exe" --headless --path . --script res://tools/check_scripts.gd
 # unit tests (-- filter narrows to tests whose "file:name" contains it)
 "C:\Program Files\Godot\Godot.exe" --headless --path . --script res://tests/run_tests.gd
-# smoke: a keepsake -> map -> fight -> win -> rewards -> map run on every theme (windowed off screen, no sound; ~2 min)
-"C:\Program Files\Godot\Godot.exe" --path . --position 6000,0 --no-focus --audio-driver Dummy --script res://tools/smoke_flow.gd
-# balance sim, headless
-"C:\Program Files\Godot\Godot.exe" --headless --path . --script res://tools/sim.gd -- 60 new
-# screenshots of every screen (windowed, off screen, no sound): SHOT_THEME=new|puppet
-"C:\Program Files\Godot\Godot.exe" --path . --position 6000,0 --no-focus --audio-driver Dummy --script res://tools/shots.gd -- <out_dir>
+# smoke: keepsake -> map -> fight -> win -> rewards -> map on both active themes (new_ui, carnival)
+"C:\Program Files\Godot\Godot.exe" --headless --path . --script res://tools/smoke_flow.gd
+# performance benchmark (fight idle, card cast, enemy attack, map)
+"C:\Program Files\Godot\Godot.exe" --headless --path . --script res://tools/perf_probe.gd
+# texture import optimizer (mipmaps, VRAM compression, size_limit, orphan pruning)
+python tools/optimize_imports.py --dry-run
 ```
 After adding a `class_name` file or new art, run the editor once headless so Godot imports it: `--headless --editor --quit`.
 

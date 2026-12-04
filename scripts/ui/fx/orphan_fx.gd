@@ -1,3 +1,4 @@
+class_name OrphanFx
 extends RefCounted
 ## Something thrown at you from the stage (the Headless Horseman's head): a picture named throw_<item> when it exists,
 ## otherwise an emoji. (The file is named after the Orphans, who are gone: they threw things first.)

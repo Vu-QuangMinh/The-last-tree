@@ -12,7 +12,11 @@ Python deps: `tools/requirements.txt` (nothing is installed by the repo; use the
 ## Decision: the ~120 Godot wrappers are not merged into one
 The `_impl` scripts read `OS.get_cmdline_user_args()[0]` as their output path; one shared wrapper would have to pass parameters and every impl would change. Not worth it.
 
-## Index
+## Layout (updated 2026-12-05)
+- `tools/` holds active verification scripts (`check_scripts.gd`, `smoke_flow.gd`, `perf_probe.gd`, `perf_baseline.gd`, `shots.gd`, `shop_cart_flow.gd`, `shop_hover_perf.gd`, `stage_flow_test.gd`, `ui_playtest.gd`, `real_hit_probe.gd`, `combat_audit.gd`, `art_check.gd`, `asset_paths_check.gd`, `dump_*.gd`, `rope_set_audit.gd`) and active Python asset/import pipelines (`optimize_imports.py`, `paths.py`, `asset_paths.py`, `clean_pink.py`, `alpha_bleed.py`, `defringe_edge.py`, `gemini_star.py`, `loudness.py`, `export_*.py`, `import_new_ui_frames.py`, `import_puppet_stage.py`, `make_letter_metrics.py`, `spell_*.py`, `new_cards_sheet.py`, `convert_spells_hp.py`).
+- `tools/_archive/` (with `.gdignore`) holds historical one-off screenshot, probe, and generation batch scripts for reference without cluttering Godot's script scan or `tools/`.
+
+## Index (historical reference)
 `kind`: `lib` = imported by other tools, `pipeline` = named in CLAUDE.md / assets/README.md / art_progress / changelog as a way to rebuild art, `one-off` = a batch that already ran (kept for reference), `check` = Godot script. `status`: `hard-coded paths` = still has a machine path in its code (older than 2026-11-01 ones were not moved to `paths.py`).
 
 | file | kind | what it does | status |

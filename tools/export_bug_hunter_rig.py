@@ -5,7 +5,7 @@ the PDF keeps at one point of the Bell in every frame: solved here by least squa
 Output:
   assets/Puppet/Enemies/Act2/bug_hunter_rig/{bell,eye,hand}.png   the pieces, copied as they are
   assets/Puppet/Enemies/Act2/bug_hunter.png                       Idle A assembled (codex / shadow), trimmed, on a square canvas, feet on the bottom edge
-  scripts/ui/bug_hunter_layout.gd                                 generated constants
+  scripts/ui/rigs/bug_hunter_layout.gd                                 generated constants
 Run:  python tools/export_bug_hunter_rig.py   (needs pymupdf, numpy, Pillow; then Godot --headless --editor --quit once)"""
 import math
 import os

@@ -98,7 +98,7 @@ static func _element_pic(el: String, px: int) -> String:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null or not tree.root.has_node("SaveManager"):
 		return ""
-	return load("res://scripts/ui/ui_skin.gd").inline(ELEMENT_ART[el], "", px)
+	return load("res://scripts/ui/theme/ui_skin.gd").inline(ELEMENT_ART[el], "", px)
 
 
 ## Does a capitalised word follow (so the element name is part of a name, like "Fire Ball")?
