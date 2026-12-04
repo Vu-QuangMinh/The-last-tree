@@ -74,7 +74,7 @@ const INFO := {
 	"bottle": ["Bottle", "Cleanses the Samurai, and he is Impervious for a turn: no status can be put on him."],
 	"block": ["Shield", "It gains Shield: your damage goes into the Shield first. It is gone at the start of its next turn."],
 	"heal": ["Heal", "It heals."],
-	"power": ["Power", "It gains Power: +1 damage per hit for each."],
+	"power": ["Might", "It gains Might: +1 damage per hit for each."],
 	"foe_dodge": ["Dodge", "It gains Dodge: your next hit on it misses."],
 	"thorns": ["Thorns", "It gains Thorns: each card that damages it hurts you this much."],
 	"thorns_team": ["Thorns", "Every enemy gains Thorns."],
@@ -104,7 +104,7 @@ const INFO := {
 	"recharge": ["Recharging", "It stuns itself for a turn, then starts over."],
 	"dormant": ["Dormant", "It does nothing until it is down to 12 Essence, or for 3 turns."],
 	"glow": ["Shining brighter", "Its clock runs down. At 0 it stuns you, then starts over."],
-	"empower": ["Empower", "Its attacks deal more damage from now on."],
+	"empower": ["Might", "Its attacks deal more damage from now on."],
 	"summon": ["Summon", "Calls more enemies into the fight."],
 	"toll": ["Burden", "Your next chant holds at most 5 Essence: the slots after them are stone."],
 	

@@ -49,7 +49,9 @@ static func pop(holder: Control, at: Vector2, lost: int) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.z_index = 60
 	holder.add_child(l)
-	l.position = at - Vector2(40, 30)
+	l.top_level = true  # (the user 2026-12-03: it floats over the enemy. The view is a layout box: as a plain child the number took a row in it and pushed
+	# the puppet up 76 px until it faded, every hit; "it retracts when it takes damage")
+	l.position = holder.get_global_transform() * at - Vector2(40, 30)
 	l.pivot_offset = Vector2(40, 20)
 	l.scale = Vector2.ONE * (1.6 + 0.6 * k)
 	var tw := l.create_tween().set_parallel()

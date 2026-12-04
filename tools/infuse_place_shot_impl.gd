@@ -29,6 +29,7 @@ func run(t: SceneTree) -> void:
 	await t.create_timer(1.6).timeout
 	root.get_texture().get_image().save_jpg(out + "/i1_waiting.jpg", 0.9)
 	fs._chant_done.emit(0)
-	await t.create_timer(1.0).timeout
-	root.get_texture().get_image().save_jpg(out + "/i2_placed.jpg", 0.9)
+	for k in 16:  # (the chant sung again: a frame every 0.15 s)
+		await t.create_timer(0.15).timeout
+		root.get_texture().get_image().save_jpg(out + "/i2_placed_%02d.jpg" % k, 0.9)
 	print("INFUSE chant=", "".join(mf.chant_letters()), " pending=", mf.pending_place.size())

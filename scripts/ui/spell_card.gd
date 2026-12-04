@@ -16,6 +16,11 @@ const PARCHMENT := Color(0.93, 0.87, 0.72)
 const RARITY_COLORS := {"common": Color(0.35, 0.3, 0.25), "rare": Color(0.1, 0.35, 0.75), "legendary": Color(0.75, 0.45, 0.0), "unique": Color(0.55, 0.1, 0.55)}
 const INK := Color(0.1, 0.08, 0.06)
 const H := 196.0
+## Portrait (the carnival console, 2026-11-30): a playing card's shape (about 2.5 : 3.5), the frame drawn in code (parchment, a dark wooden edge, a thin
+## inner line) and the name on a flat banner; everything else is laid out as on the landscape card.
+const PW := 180.0
+const PH := 252.0
+var portrait := false
 
 var spell: Dictionary
 var fires := 0  # preview: how many times the current chant would charge it
@@ -63,10 +68,21 @@ var _orbit: OrbitSpark  # pending: the chant you're building will wake this spel
 var _flame: CardBadge  # Ignite
 var _curse_marks: _CurseMarks
 var _cracks: CrackOverlay
+var _edge: _Edge
+var _tilt := 0.0  # the lean toward the mouse added to its rotation (taken off again before it changes)
 
 
 func _z(x: float) -> float:
 	return x * zoom
+
+
+## The card's own width and height (unzoomed): landscape, or portrait.
+func _w() -> float:
+	return PW if portrait else W
+
+
+func _h() -> float:
+	return PH if portrait else H
 
 
 func _zi(x: float) -> int:
@@ -81,7 +97,7 @@ static func make(p_spell: Dictionary, p_compact := false) -> SpellCard:
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(W, 120.0 if compact else H) * zoom
+	custom_minimum_size = Vector2(_w(), 120.0 if compact else _h()) * zoom
 	# the magnified copy must never catch the mouse, or the real card loses its hover and its clicks
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if is_zoom_copy else Control.MOUSE_FILTER_STOP
 	if not is_zoom_copy:
@@ -98,8 +114,17 @@ func _ready() -> void:
 	_box.content_margin_bottom = _z(5)
 	_box.shadow_color = Color(0, 0, 0, 0.45)
 	_box.shadow_size = _zi(4)
+	if portrait:  # (drawn in code: the parchment with a dark wooden edge)
+		_box.bg_color = Color(0.945, 0.89, 0.76)
+		_box.border_color = Color(0.36, 0.23, 0.12)
+		_box.set_border_width_all(_zi(3))
+		_box.set_corner_radius_all(_zi(9))
+		_box.content_margin_left = _z(9)
+		_box.content_margin_right = _z(9)
+		_box.content_margin_top = _z(11)
+		_box.content_margin_bottom = _z(8)
 	add_theme_stylebox_override("panel", _box)
-	_art = _frame_art()
+	_art = null if portrait else _frame_art()
 	if _art != null:
 		add_theme_stylebox_override("panel", _art)
 		_box.content_margin_left = _art.content_margin_left  # (the code below that lays things out reads the margins from _box)
@@ -116,7 +141,7 @@ func _ready() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(top)
 	var nb := PanelContainer.new()
-	var plaque := _name_plaque()  # (2026-11-11: the user's painted red / blue / yellow plaque; a fused spell keeps the flat plum banner)
+	var plaque: ScaledBox = null if portrait else _name_plaque()  # (2026-11-11: the user's painted red / blue / yellow plaque; a fused spell keeps the flat plum banner)
 	var nbs := StyleBoxFlat.new()
 	nbs.bg_color = name_col
 	nbs.border_color = Color(1, 0.85, 0.3) if spell.get("upgraded", false) else name_col.darkened(0.45)
@@ -275,6 +300,10 @@ func _ready() -> void:
 	_cracks.margins = _orbit.margins
 	_cracks.visible = false
 	add_child(_cracks)
+	_edge = _Edge.new()  # (the hard bright edge of a card held or aimed: the user 2026-12-02)
+	_edge.zoom = zoom
+	_edge.margins = _orbit.margins
+	add_child(_edge)
 	_state = UiTheme.label("", _zi(20), Color.WHITE)
 	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_state.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -371,6 +400,8 @@ func _frame_art() -> StyleBoxTexture:
 
 
 func _rw() -> float:
+	if portrait:
+		return PW - 22.0
 	return RULES_W - (_art_pad_x() if _art != null else 0.0)
 
 
@@ -388,7 +419,7 @@ func _fit_text() -> void:
 	# the name: fits the card's width, leaving a little room in the corners for the ×N counter
 	var font := _name_l.get_theme_font("font")
 	var name_fs := 22
-	while name_fs > 15 and font.get_string_size(spell.name, HORIZONTAL_ALIGNMENT_LEFT, -1, _zi(name_fs)).x > _z(W - 12 - 16 - 2 * 20 - (_art_pad_x() if _art != null else 0.0)):
+	while name_fs > 15 and font.get_string_size(spell.name, HORIZONTAL_ALIGNMENT_LEFT, -1, _zi(name_fs)).x > _z(_w() - 12 - 16 - (16 if portrait else 2 * 20) - (_art_pad_x() if _art != null else 0.0)):
 		name_fs -= 1
 	_name_l.add_theme_font_size_override("font_size", _zi(name_fs))
 	if _rules == null:
@@ -396,7 +427,7 @@ func _fit_text() -> void:
 	# the rules: the height left once the card's frame, name, orbs and tag line are counted
 	var used := _z(7 + 5 + (_art_pad_y() if _art != null else 0.0)) + _name_l.get_combined_minimum_size().y + _z(2) + _pat.get_combined_minimum_size().y \
 		+ (_tag_l.get_combined_minimum_size().y + _z(SEP) if _tag_l.visible else 0.0) + _z(SEP) * 2
-	var room := _z(H) - used
+	var room := _z(_h()) - used
 	# measured on the real text box (coloured keywords and line spacing included), at the card's text width
 	_rules.size = Vector2(_z(_rw()), 0)
 	var fs := 21
@@ -448,6 +479,7 @@ static func _hover_target(shown: float) -> float:
 func _new_zoom(target: float, zsize: Vector2) -> SpellCard:
 	var z := SpellCard.make(spell, compact)
 	z.is_zoom_copy = true
+	z.portrait = portrait
 	z.zoom = target
 	z.fit_from = true  # same text and orb sizes as this card, so it wraps exactly the same
 	z.fit_name_fs = fit_name_fs
@@ -757,7 +789,7 @@ func _process(d: float) -> void:
 		# stay inside their slot)
 		pivot_offset = size / 2.0 if base_scale >= 0.999 else Vector2.ZERO
 		_t += d
-		rotation = sin(_t * 6.0) * (0.02 if not aiming else 0.0)
+		rotation = sin(_t * 6.0) * (0.02 if not aiming else 0.0) + _tilt  # (the lean, _lean, rides on top)
 		var s := (1.06 if aiming else 1.0 + 0.02 * sin(_t * 3.0)) * base_scale
 		scale = Vector2(s, s)
 		self_modulate = Color(1, 1, 1).lerp(Color(1.18, 1.12, 0.9), 0.5 + 0.5 * sin(_t * 4.0))
@@ -765,13 +797,34 @@ func _process(d: float) -> void:
 		_box.shadow_color = Color(1.0, 0.82, 0.2, 0.55 + 0.35 * glow)
 		_box.shadow_size = _zi(10 + 8 * glow)
 	elif _t != 0.0:
-		rotation = 0.0
+		rotation = _tilt
 		scale = Vector2(base_scale, base_scale)
 		self_modulate = Color.WHITE
 		pivot_offset = Vector2.ZERO
 		_t = 0.0
 		_box.shadow_color = Color(0, 0, 0, 0.45)
 		_box.shadow_size = _zi(4)
+	_lean(d)
+
+
+## A card held up (the magnified copy under the mouse) or aimed (its arrow out) gets a hard bright edge and leans toward the mouse, as if
+## lifted off the table (the user 2026-12-02, after the Canrholt trailer). Its own rotation (the alive wobble) is kept: the lean is added.
+func _lean(d: float) -> void:
+	var held := (is_zoom_copy or aiming or (_hover and not is_instance_valid(_zoom))) and is_visible_in_tree() and state == ""  # (a card with no magnified copy, the fight's: it is held where it lies)
+	var want := 0.0
+	if held:
+		var m := get_global_mouse_position()
+		if aiming:
+			var c := get_global_rect().get_center()
+			want = clampf((m.x - c.x) / 600.0, -1.0, 1.0) * 0.09
+		else:
+			var local := get_global_transform().affine_inverse() * m
+			want = clampf((local.x / maxf(1.0, size.x) - 0.5) * 2.0, -1.0, 1.0) * 0.06
+	var now := lerpf(_tilt, want, 1.0 - exp(-d * 12.0))
+	rotation += now - _tilt
+	_tilt = now
+	if _edge != null:
+		_edge.on = move_toward(_edge.on, 1.0 if held else 0.0, d * 8.0)
 
 
 ## The pattern orbs still needed (not sealed), left to right: the ones a matching chant lights up.
@@ -989,6 +1042,34 @@ class RarityCorners extends Control:
 
 
 ## The red burning sigils of the curses on this spell, in a row from the top right corner inwards (one per curse).
+## The edge of a held card: a hard bright line round its frame, a thin dark line outside it so it reads on anything.
+class _Edge extends Control:
+	var margins := [6.0, 7.0, 6.0, 5.0]
+	var zoom := 1.0
+	var on := 0.0:
+		set(v):
+			if v != on:
+				on = v
+				visible = on > 0.0
+				queue_redraw()
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func _draw() -> void:
+		var frame := Rect2(Vector2(-margins[0], -margins[1]), size + Vector2(margins[0] + margins[2], margins[1] + margins[3]))
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = false
+		sb.set_corner_radius_all(int(10 * zoom))
+		sb.border_color = Color(0.05, 0.03, 0.02, 0.8 * on)
+		sb.set_border_width_all(int(ceil(7.0 * zoom)))
+		draw_style_box(sb, frame.grow(4.0 * zoom))
+		sb.border_color = Color(1.0, 0.94, 0.62, on)
+		sb.set_border_width_all(int(ceil(3.5 * zoom)))
+		draw_style_box(sb, frame.grow(2.0 * zoom))
+
+
 class _CurseMarks extends Control:
 	var kinds: Array = []
 	var margins := [6.0, 7.0, 6.0, 5.0]

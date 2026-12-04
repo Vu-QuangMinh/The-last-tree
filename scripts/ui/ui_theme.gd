@@ -520,10 +520,6 @@ static func kind_for(text: String) -> String:
 static func family_box(kind: String, state: String) -> StyleBox:
 	if state == "focus":
 		return StyleBoxEmpty.new() if UiSkin.tex("btn_" + kind) != null else null
-	var big := UiSkin.scaled_box(["btn_" + kind], 0.28, [16, 3, 16, 5])  # (NewUI Ver2: the user's own buttons, Btn/*.png, one picture each: hover = lighter, pressed = darker)
-	if big != null:
-		big.modulate_color = {"hover": Color(1.25, 1.22, 1.15), "pressed": Color(0.62, 0.6, 0.58), "disabled": Color(0.5, 0.5, 0.5)}.get(state, Color.WHITE)
-		return big
 	var b := UiSkin.box("btn_" + kind, [20, 14, 20, 14], [16, 3, 16, 5])
 	if b == null:
 		return null
@@ -544,8 +540,6 @@ static func skin_button(b: Button, kind: String, size := 0) -> void:
 	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(state, family_box(kind, state))
 	var texts: Dictionary = FAMILY_TEXT
-	if UiSkin.path_of("btn_" + kind).contains("/NewUiV2/"):  # (NewUI Ver2: every button takes cream words; primary is the teal one since 2026-11-11)
-		texts = {}
 	var ink: Color = texts.get(kind, Color(0.98, 0.93, 0.8))
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, ink)
@@ -636,23 +630,9 @@ static func use_play_style(b: Button, always := false) -> void:
 
 
 ## Puppet Stage: the wooden button of the Chant strip (kind "chant", "clear" or "pass"; Undo uses "clear"), blank: the word is the button's text.
-static func puppet_button_styles(kind: String, art := true) -> Dictionary:
+static func puppet_button_styles(kind: String, _art := true) -> Dictionary:
 	var out := {}
-	if art and UiSkin.is_minhhud() and kind != "clear":  # (MinhHUD: the round Chant / Pass button is one picture drawn by Hud2Layout; these Buttons only take the clicks)
-		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-			out[state] = StyleBoxEmpty.new()
-		return out
-	if art and (UiSkin.is_hud2() or UiSkin.is_minhhud()) and UiSkin.tex("hud2_btn_" + kind) != null:  # (Puppet HUD ver 2: the user's own painted buttons from the PDF, the word is in the picture; hover = the same picture lit, pressed = its own pressed picture)
-		var pressed := "hud2_btn_%s_pressed" % kind
-		for state in ["normal", "hover", "pressed", "disabled"]:
-			var b := UiSkin.box(pressed if state == "pressed" and UiSkin.tex(pressed) != null else "hud2_btn_" + kind)
-			b.modulate_color = Hud2Layout.tint_of(state)
-			out[state] = b
-		out["focus"] = StyleBoxEmpty.new()
-		return out
 	var m := [14, 12, 14, 12] if kind == "chant" else [10, 8, 10, 8]
-	if UiSkin.is_newui2():
-		m = [0, 0, 0, 0]  # (NewUI Ver2: the pictures are full size and not cut in nine: the whole picture is stretched to the button, they have its shape)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		out[state] = UiSkin.box("button_%s_%s" % [kind, state], m, [4, 2, 4, 4])
 	return out
@@ -663,14 +643,13 @@ static func style_puppet_button(b: Button, kind: String, size: int, art := true)
 	var st := puppet_button_styles(kind, art)
 	for k in st:
 		b.add_theme_stylebox_override(k, st[k])
-	if art and (UiSkin.is_hud2() or UiSkin.is_minhhud() or UiSkin.is_newui2()):
-		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # (the painted pictures are big and drawn small: mipmaps keep them smooth)
 	b.add_theme_font_size_override("font_size", size)
-	var ink := Color(1.0, 0.93, 0.78) if (UiSkin.is_hud2() or UiSkin.is_minhhud()) and art else Color(0.96, 0.72, 0.42)  # (HUD ver 2: cream words on the lighter wood)
+	var gold_plate := UiSkin.is_carnival() and kind == "chant"  # (the carnival console's Chant is a gold plate: dark red letters on it)
+	var ink := Color(0.42, 0.05, 0.05) if gold_plate else Color(0.96, 0.72, 0.42)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, ink)
 	b.add_theme_color_override("font_disabled_color", Color(0.62, 0.55, 0.48))
-	b.add_theme_color_override("font_outline_color", Color(0.17, 0.09, 0.05))
+	b.add_theme_color_override("font_outline_color", Color(1.0, 0.9, 0.62) if gold_plate else Color(0.17, 0.09, 0.05))
 	b.add_theme_constant_override("outline_size", 3)
 
 
@@ -690,10 +669,6 @@ static func chant_button_styles() -> Dictionary:
 
 
 static func panel_box(alpha := 0.88, radius := 12) -> StyleBox:
-	var big := UiSkin.scaled_box(["board_pause_menu", "panel_square", "panel_wood_frame", "panel_banner"], 0.14, [26, 22, 26, 22])  # (NewUI Ver2: the HUD's own panels, the one nearest to the box's proportions)
-	if big != null:
-		big.modulate_color = Color(1, 1, 1, clampf(alpha + 0.1, 0.0, 1.0))
-		return big
 	var art := UiSkin.box("panel_wood_frame", [34, 34, 34, 34] if UiSkin.is_puppet() else [30, 30, 30, 30], [26, 22, 26, 22] if UiSkin.is_puppet() else [18, 14, 18, 14])  # (the Puppet panel has a carved rim and corner pieces)
 	if art != null:
 		art.modulate_color = Color(1, 1, 1, clampf(alpha + 0.1, 0.0, 1.0))

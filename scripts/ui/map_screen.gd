@@ -65,6 +65,12 @@ var _base := {}  # Vector2i(floor, col) -> the room button's own place
 ## The board (2026-11-30, MapBoard): on the stage the map is a wooden board drawn on in charcoal, under a lamp.
 var _board: ColorRect
 var _ink: Control  # (the charcoal paths: drawn once, again only when something changes; over the board, under the rooms)
+## Performance (2026-11-30): the wood and the charcoal paths are drawn ONCE into a picture (_bake, a SubViewport that
+## renders only when asked), and the board shows that picture: one quad a frame instead of a heavy wood shader and
+## some 1900 strokes. _board_rect is where the board is in the content; _ropes draws its two ropes (outside the picture).
+var _bake: SubViewport
+var _board_rect := Rect2()
+var _ropes: Control
 var _rings: Control  # (the rings scribbled round the rooms you can go to: they breathe, so this small layer is redrawn every frame)
 var _lamp: Array = []  # [dark, light] layers
 var _lamp_at := Vector2(960, 560)
@@ -112,13 +118,32 @@ func _ready() -> void:
 		_world.add_child(_content)
 		if not testing:  # the board, and the charcoal layer on it
 			var bw := (MapGen.COLS - 1) * _col_w + MapBoard.BOARD_PAD * 2.0
-			_board = MapBoard.make_board(Vector2(_cx - bw / 2.0, 30.0), Vector2(bw, rows * ROW_H + 150.0))
-			_content.add_child(_board)
+			_board_rect = Rect2(Vector2(_cx - bw / 2.0, 30.0), Vector2(bw, rows * ROW_H + 150.0))
+			_bake = SubViewport.new()
+			_bake.size = Vector2i(_board_rect.size.ceil())
+			_bake.transparent_bg = false
+			_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+			_bake.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+			add_child(_bake)
+			_board = MapBoard.make_board(Vector2.ZERO, _board_rect.size)
+			_bake.add_child(_board)
 			_ink = Control.new()
 			_ink.size = _content.size
+			_ink.position = -_board_rect.position  # (drawn in the content's coordinates)
 			_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_ink.draw.connect(_draw_paths)
-			_content.add_child(_ink)
+			_bake.add_child(_ink)
+			var pic := TextureRect.new()
+			pic.texture = _bake.get_texture()
+			pic.position = _board_rect.position
+			pic.size = _board_rect.size
+			pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_content.add_child(pic)
+			_ropes = Control.new()
+			_ropes.size = _content.size
+			_ropes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_ropes.draw.connect(_draw_board_ropes)
+			_content.add_child(_ropes)
 			_rings = Control.new()
 			_rings.size = _content.size
 			_rings.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -651,6 +676,8 @@ func _draw_paths() -> void:
 func _redraw() -> void:
 	if _ink != null:
 		_ink.queue_redraw()
+		if _bake != null:
+			_bake.render_target_update_mode = SubViewport.UPDATE_ONCE  # (the picture is drawn again, once)
 	else:
 		_content.queue_redraw()
 
@@ -747,10 +774,6 @@ func _board_button(f: int, n: Dictionary, choices: Array) -> Control:
 ## and the board's two ropes going up into the flies.
 func _draw_board() -> void:
 	var ci := _ink
-	var bx0 := _board.position.x + 70.0
-	var bx1 := _board.position.x + _board.size.x - 70.0
-	for x: float in [bx0, bx1]:
-		MapRope.draw_between(ci, Vector2(x, _board.position.y + 8.0), Vector2(x, _board.position.y - ROPE_UP), 0.0, Color.WHITE, 9.0)
 	for f in run.map.size() - 1:
 		for n in run.map[f]:
 			if n == null:
@@ -766,6 +789,12 @@ func _draw_board() -> void:
 				var pts := MapBoard.hand_line(a + dir * ra * 0.85, b - dir * rb * 0.85, f * 1000 + n.col * 17 + c * 3, 14.0)
 				var inkc := Color(MapBoard.INK, 0.22 if behind else (0.95 if from_here else 0.6))
 				MapBoard.stroke(ci, pts, 4.6 if from_here else 3.0, inkc, f * 77 + n.col * 5 + c, 0.0 if from_here else 16.0)
+
+
+## The board's two ropes, going up into the flies (outside the board's picture).
+func _draw_board_ropes() -> void:
+	for x: float in [_board_rect.position.x + 70.0, _board_rect.end.x - 70.0]:
+		MapRope.draw_between(_ropes, Vector2(x, _board_rect.position.y + 8.0), Vector2(x, _board_rect.position.y - ROPE_UP), 0.0, Color.WHITE, 9.0)
 
 
 ## The rings round the rooms you can go to: scribbled in one after another as the board arrives, breathing, thicker

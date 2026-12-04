@@ -112,14 +112,7 @@ signal arrival_ready
 signal hud_released
 const HUD_DOWN := 660.0  # how far the HUD sinks (the spell row stands highest, at about y 560)
 var _hud_shift := 0.0
-@warning_ignore("unused_private_class_variable")
-var _heart: TextureRect
 signal spellbook_pressed
-@warning_ignore("unused_private_class_variable")
-var _bottles_frame: NinePatchRect  # Puppet Stage: the painted frames of the bottles and of the artifacts (they follow their contents)
-@warning_ignore("unused_private_class_variable")
-var _arts_frame: NinePatchRect
-var _puppet_hud := false  # Puppet Stage: the HUD of the Chant UI PDF (statuses as icons, artifacts in a row)
 var _drag: ChantDrag  # the live, draggable chant while you place or rearrange elements
 # building a chant by drag and drop: a press becomes a drag once the mouse moves a little, else it's a click
 const DRAG_START := 8.0
@@ -159,8 +152,6 @@ var _talking := false  # talking to a boss before the fight (BossTalk): only the
 var _prompt: Label
 var _info: Label
 var _hp_bar: HpBar
-@warning_ignore("unused_private_class_variable")
-var _minh_disc: MinhParts.Disc  # MinhHUD: the round Chant / Pass button (flips into Release)
 var _hp_label: Label
 var _shield_box: HBoxContainer  # the Shield (and Lasting) amount, beside your HP
 var _shield_label: Label
@@ -272,9 +263,7 @@ func setup(p_run: RunState, p_fight: Fight) -> void:
 
 func _ready() -> void:
 	add_to_group("fight_screen")  # (the bars of the screens laid over it leave the artifacts to this one)
-	_nu_ui = UiSkin.is_new_ui()
-	if _nu_ui:
-		NewUiLayout.use(UiSkin.is_hud2() or UiSkin.is_minhhud(), UiSkin.is_minhhud(), UiSkin.is_newui2())  # (Puppet HUD ver 2 and MinhHUD are the same HUD code with other numbers)
+	NewUiLayout.use(UiSkin.is_carnival())  # (the carnival console is the same HUD code with other numbers)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiTheme.get_theme()
 	_backdrop = Backdrop.new()
@@ -290,7 +279,10 @@ func _ready() -> void:
 		else:
 			_stage = PuppetStage.new(run.act)
 			add_child(_stage)
-			_stage.add_default_props()
+			if stage_flow:
+				_stage.start_empty()  # (the user 2026-12-01: the stage is bare between fights; a fight brings its props in, a win takes them away)
+			else:
+				_stage.add_default_props()
 		_stage.fit(get_viewport_rect().size.x)
 		get_viewport().size_changed.connect(func() -> void: _stage.fit(get_viewport_rect().size.x))
 		var lights := StageLights.new()  # (a spotlight over every enemy)
@@ -301,16 +293,6 @@ func _ready() -> void:
 	add_child(_info)
 	_arts = _h_hud._make_arts()
 	add_child(_arts)
-	if UiSkin.is_puppet():  # Puppet Stage: the Act / Floor / Turn line is written on the hanging sign (see _rebuild_character_panel)
-		_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_info.size = PuppetTopHud.ACT_TEXT.size
-		_info.add_theme_font_size_override("font_size", PuppetTopHud.ACT_PX)
-		_info.add_theme_color_override("font_color", Color(0.30, 0.17, 0.07))
-		var bold := UiTheme.cut("bold")
-		if bold != null:
-			_info.add_theme_font_override("font", bold)
 	# top-right: coming next
 	var np := PanelContainer.new()
 	np.add_theme_stylebox_override("panel", UiTheme.panel_box(0.85, 10))
@@ -455,6 +437,7 @@ func _ready() -> void:
 	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fx)
+	add_child(ShowFx.new(self))  # (the clip effects lab: F8, see show_fx.gd)
 	_danger = DangerVignette.new()
 	_danger.z_index = 85
 	add_child(_danger)
@@ -476,23 +459,20 @@ func _ready() -> void:
 		_menu_btn = menu_btn
 	UiTheme.use_menu_style(menu_btn)
 	UiTheme.use_heading_font(menu_btn)
-	if _nu_ui:
-		_h_hud._style_nu_menu(menu_btn)
-		if NewUiLayout.hud2 or NewUiLayout.v2:  # (NewUI Ver2: the Menu picture has its word too)
-			_h_hud._style_hud2_menu(menu_btn)
-		_top_layer.add_child(menu_btn)  # (it is part of the HUD: it sinks with it between fights, where the map has its own Menu button)
-	else:
-		add_child(menu_btn)
-	if _nu_ui:  # (the HUD's own Menu sinks with it: between fights, on the map and the encounter screen, this plate stands where Puppet's does)
-		_menu_low = UiTheme.button("Menu", _h_input._open_pause_menu, 18)
-		_menu_low.custom_minimum_size = PuppetTopHud.MENU.size
-		_menu_low.size = PuppetTopHud.MENU.size
-		_menu_low.position = MENU_TOP_AT
-		_menu_low.z_index = PuppetStage.CEILING_Z + 1
-		UiTheme.use_menu_style(_menu_low)
-		UiTheme.use_heading_font(_menu_low)
-		_menu_low.visible = false
-		add_child(_menu_low)
+	_h_hud._style_nu_menu(menu_btn)
+	_top_layer.add_child(menu_btn)  # (it is part of the HUD: it sinks with it between fights, where the map has its own Menu button)
+	# the HUD's own Menu sinks with it: between fights, on the map and the encounter screen, this plate stands top left
+	_menu_low = UiTheme.button("Menu", _h_input._open_pause_menu, 18)
+	_menu_low.custom_minimum_size = PuppetTopHud.MENU.size
+	_menu_low.size = PuppetTopHud.MENU.size
+	_menu_low.position = MENU_TOP_AT
+	_menu_low.z_index = PuppetStage.CEILING_Z + 1
+	UiTheme.use_menu_style(_menu_low)
+	UiTheme.use_heading_font(_menu_low)
+	_menu_low.visible = false
+	add_child(_menu_low)
+	if UiSkin.is_puppet():
+		add_child(BackpackButton.new(self))  # (on the map, in the shop and in events: your cards, to rearrange)
 	_h_hud._build_spells()
 	_h_hud._sync_views()
 	_h_hud._refresh_all()
@@ -512,7 +492,6 @@ func _ready() -> void:
 		_h_hud._build_spellbook_button()
 		_h_hud._start_down.call_deferred()
 	else:
-		_h_hud._show_act_sign.call_deferred(true)  # (a fight that simply starts: the sign drops now and goes up after 10 s)
 		if fight.talk_id == "" or help_override.is_valid():
 			_h_anim._reveal_intents.call_deferred()  # (the enemies come up with what they'll do, one by one)
 
@@ -557,8 +536,6 @@ func peek_hud(on: bool) -> void:
 	_peek_tw = create_tween().set_parallel(true)
 	# (relative to where the HUD is now: the same distance the game itself sinks it by, whatever the window's size does to its place)
 	_peek_tw.tween_property(_top_layer, "position:y", -HUD_DOWN if on else HUD_DOWN, 0.45).as_relative().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if _menu_btn != null and not _nu_ui:
-		_peek_tw.tween_property(_menu_btn, "position", _h_hud._menu_rest().position if on else MENU_TOP_AT, 0.45)
 
 
 ## The Act / Floor / Turn line is as tall as the 19 px text it replaced (capital letters of that font are about 14 px).
@@ -599,8 +576,7 @@ func wait_arrival() -> void:
 
 func release_hud() -> void:
 	hold_hud = false
-	if _puppet_hud:
-		_h_hud._fit_hud_frames()
+	_h_hud._fit_hud_frames()
 	hud_released.emit()
 
 
@@ -703,9 +679,6 @@ var _resort := false  # (set while the sorted order is being walked into: its ba
 var _resort_wait := false  # a launch just ended: the balls wait a moment before they swap into their types
 @warning_ignore("unused_private_class_variable")
 var _machine: SlotMachine  # Puppet Stage: the slot machine
-var _nu_ui := false  # the New UI theme (NewUiLayout): the Puppet look, a HUD laid out as page 2 of the Chant UI PDF, no machine (fixed when the fight is built)
-@warning_ignore("unused_private_class_variable")
-var _cast_kind := "chant"  # Puppet HUD ver 2: which painted picture the main button wears
 @warning_ignore("unused_private_class_variable")
 var _nu_back: NewUiLayout.Back  # New UI: the dark blocks, the slots and the debuff circles
 var _spawned_once := false  # the first launch of a fight counts as a spawn: the lever is pulled for it
@@ -751,11 +724,7 @@ const ART_ROW_GAP := 2.0
 const BOTTLE_STEP := 50.2  # the bottles' slots: five fit the frame
 var _menu_btn: Button
 var _menu_low: Button  # New UI: the Menu button of the screens between fights (the HUD, and its Menu, are down)
-@warning_ignore("unused_private_class_variable")
-var _debuff_board: NinePatchRect  # Puppet Stage: the red board at the top left that holds the debuffs (it stretches to fit their icons)
 var _top_layer: Control  # holds everything of the char panel (HP, bottles, artifacts): it sinks with the HUD between fights
-@warning_ignore("unused_private_class_variable")
-var _act_sign: Control  # Puppet Stage: the hanging sign with the Act / Floor / Turn line: it drops at the start of a fight and goes back up after a while
 const STATUS_CHIP := 52.0  # as tall as an orb of the Bag
 const STATUS_GAP := 4
 const DEBUFF_PAD := 22.0
@@ -769,8 +738,6 @@ const PUPPET_RING_PX := 52.0
 ## the bottom funnel, goes down the glass tube and comes up out of the port in the Bag strip, and rolls to its place. A bonus Essence (a spell, a bottle, an artifact,
 ## a refund, the ones of a spawn beyond the third) does not touch the reels: it flies from its source into the top funnel, falls through the machine, and takes the same
 ## way out. An Essence that a spell gives for NEXT turn materializes in the tray on top of the machine and lies there; at the next spawn it goes down with the others.
-const SLOT_TUBE_SPEED := 470.0  # px/s of an Essence inside the machine and the tube
-const NU_EMERGE_T := 0.14  # (NewUI Ver2: how long an Essence takes to come up out of the hole)
 const NU_TUBE_SPEED := 620.0  # (New UI: the Essence run on along the Bag tray at this speed, see _nu_roll)
 const SLOT_BALL_SCALE := 0.92  # an Essence is drawn this big inside the glass
 
@@ -780,11 +747,6 @@ const SLOT_BALL_SCALE := 0.92  # an Essence is drawn this big inside the glass
 const TRAY_SCALE := 0.72  # an Essence lying in the tray is drawn this big
 
 
-const HUD2_HOLD := 0.4  # how long a ball that has come to rest waits before it is let go
-const HUD2_GAP := 0.12  # at least this long between one ball being let go and the next
-const HUD2_G := 2600.0  # px/s^2 falling down the tube
-const HUD2_ACC := 3500.0  # px/s^2 getting up to speed on the way out
-const HUD2_DT := 1.0 / 60.0
 
 
 const NU_ROLL_SPEED := 820.0  # px/s of a rolling orb
@@ -1461,9 +1423,9 @@ func _on_end_turn() -> void:
 
 ## Where your tickets stand in a fight: the bottles' place in the HUD (it goes up and down with the HUD). Empty: no HUD.
 func ticket_spot() -> Rect2:
-	if not _puppet_hud or not is_inside_tree():
+	if _top_layer == null or not is_inside_tree():
 		return Rect2()
-	var r: Rect2 = Rect2(NewUiLayout.BOTTLE_AT, Vector2(NewUiLayout.BOTTLE_CELL.x * NewUiLayout.BOTTLE_MAX, NewUiLayout.BOTTLE_CELL.y)) if _nu_ui else PuppetTopHud.BOTTLES
+	var r: Rect2 = Rect2(NewUiLayout.BOTTLE_AT, Vector2(NewUiLayout.BOTTLE_CELL.x * NewUiLayout.BOTTLE_MAX, NewUiLayout.BOTTLE_CELL.y))
 	r.position.y += _hud_shift
 	return get_global_transform() * r
 

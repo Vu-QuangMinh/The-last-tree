@@ -23,6 +23,10 @@ const SWING_DAMP := 1.1  # the air: a push dies down over a few swings
 const SWING_HIT := 0.8  # a hit knocks it back this hard (enough to see it register, not a big swing)
 const SWING_MAX := 0.5  # (room for a hit to swing it visibly sideways, the user 2026-11-28)
 const SWING_PUSH := 2.6  # a hit on a puppet: the sideways push on its rope (times the hit's strength)
+const SWING_V_MAX := 1.3  # (the hardest push a hit gives: its swing stays inside SWING_MAX, so a hit never pins the puppet against the
+# limit, held there as if pulled back on its string: the user 2026-11-30 "they retract when hit")
+var _art_hook := Vector2.ZERO  # where its rope hangs from, in this Control (the swing turns about it)
+var hit_dir := Vector2.ZERO  # the way the last blow was travelling as it landed, on the screen (set by the fight screen; zero: unknown)
 var hit_side := 0.0  # which way the last blow was travelling: +1 rightwards, -1 leftwards (set by the fight screen; 0: away from the middle)
 const ROPE_SWING := 0.3  # the swing, seen from the ceiling: the rope only moves a little, the puppet swings at its end
 var _shake := 0.0  # pixels of jolt, decaying
@@ -303,6 +307,12 @@ func kick(push: float) -> void:
 		_swing_v += push
 
 
+## The puppet's picture as drawn now: from its unswung place on the screen (puppet_art_rect) to where the swing has put it.
+func swing_xf() -> Transform2D:
+	var rest := Transform2D(0.0, global_position + Vector2(size.x / 2.0, size.y))
+	return get_global_transform() * _art_xf * rest.affine_inverse()
+
+
 ## Whether this is a dragon / wyvern part with its own drawn moves (dragon_fx, its fireball).
 func is_dragon() -> bool:
 	return _dragon != null
@@ -315,7 +325,7 @@ func hit(strength := 1.0) -> void:
 	hurt = HURT_TIME
 	if _puppet:  # (a puppet swings sideways on its rope, the way the blow was going: no jolt in place, the user 2026-11-28)
 		var side := hit_side if hit_side != 0.0 else (1.0 if global_position.x + size.x / 2.0 > 960.0 else -1.0)
-		var want := -side * SWING_PUSH * clampf(strength, 0.6, 1.8)  # (a negative angle swings it to the right)
+		var want := -side * SWING_V_MAX * tanh(SWING_PUSH * clampf(strength, 0.6, 1.8) / SWING_V_MAX)  # (a negative angle swings it to the right; bigger hits push harder, up to SWING_V_MAX)
 		if signf(_swing_v) != signf(want) or absf(_swing_v) < absf(want):
 			_swing_v = want  # (two calls for one blow don't add up)
 		_shake = maxf(_shake, 1.5)
@@ -393,7 +403,11 @@ func _process(d: float) -> void:
 		var t := Time.get_ticks_msec() / 1000.0
 		var breeze := 0.018 * sin(t * 0.8 + bob) + 0.01 * sin(t * 1.9 + bob * 1.7)
 		_swing_v += (-SWING_K * (_swing_a - breeze) - SWING_DAMP * _swing_v) * d
-		_swing_a = clampf(_swing_a + _swing_v * d, -SWING_MAX, SWING_MAX)
+		_swing_a += _swing_v * d
+		if absf(_swing_a) > SWING_MAX:  # (at the limit it turns back at once: never held there)
+			_swing_a = signf(_swing_a) * SWING_MAX
+			if signf(_swing_v) == signf(_swing_a):
+				_swing_v = 0.0
 	hurt = maxf(0.0, hurt - d)
 	_sad_t = maxf(0.0, _sad_t - d)
 	_shake = maxf(0.0, _shake - d * 30.0)
@@ -1371,6 +1385,7 @@ func _draw_art(blink_on: bool) -> void:
 		var tie := _rope_local(_pivot_frac(), side)
 		var org := Vector2(c.x, size.y) + fly
 		var hook := Vector2(org.x + tie.x, (get_global_transform().affine_inverse() * Vector2(0.0, RopeRig.TOP_Y)).y)
+		_art_hook = hook
 		tip *= ROPE_SWING
 		_art_tip = tip
 		_art_xf = Transform2D(tip, hook) * Transform2D(0.0, org - hook)  # (the rope's anchor rides along with a flyer's drift)

@@ -22,7 +22,7 @@ const WIZARD_SPELLS := [
 	{"id": "ice_wall", "name": "Ice Wall", "cut": 3, "text": "He gains 9 Block.", "cast": {"kind": "block", "n": 9}},
 	{"id": "emp", "name": "EMP", "cut": 4, "text": "3 damage to you, and Silence 1 of your cards.", "cast": {"kind": "attack", "n": 3, "hits": 1, "also": {"kind": "silence", "n": 1, "turns": 1}}},
 	{"id": "tornado", "name": "Tornado", "cut": 3, "text": "Freeze 1 of your dice, and 3 damage to you.", "cast": {"kind": "freeze", "also": {"kind": "attack", "n": 3, "hits": 1}}},
-	{"id": "alacrity", "name": "Alacrity", "cut": 2, "text": "He and his Forge Spirits gain 2 Power.", "cast": {"kind": "power", "n": 2, "who": "wizard_team"}},
+	{"id": "alacrity", "name": "Alacrity", "cut": 2, "text": "He and his Forge Spirits gain 2 Might.", "cast": {"kind": "power", "n": 2, "who": "wizard_team"}},
 	{"id": "sun_strike", "name": "Sun Strike", "cut": 6, "text": "10 damage to you.", "cast": {"kind": "attack", "n": 10, "hits": 1}},
 	{"id": "forge_spirit", "name": "Forge Spirit", "cut": 5, "text": "He summons a Forge Spirit.", "cast": {"kind": "summon", "ids": ["forge_spirit"], "n": 1}},
 	{"id": "chaos_meteor", "name": "Chaos Meteor", "cut": 6, "text": "1 damage to you 5 times, and apply 5 Burn to you.", "cast": {"kind": "attack", "n": 1, "hits": 5, "also": {"kind": "burn", "n": 5}}},
@@ -633,7 +633,7 @@ func _act(f: Foe, m: Dictionary) -> void:
 		"attack":
 			for h in int(m.get("hits", 1)):
 				var n: int = int(m.n) + f.power
-				var how := "hit %d/%d: base %d + its Power %d = %d" % [h + 1, int(m.get("hits", 1)), int(m.n), f.power, n]
+				var how := "hit %d/%d: base %d + its Might %d = %d" % [h + 1, int(m.get("hits", 1)), int(m.n), f.power, n]
 				if f.weak > 0:
 					n = n / 2
 					how += " -> it is Weakened (%d): halved = %d" % [f.weak, n]

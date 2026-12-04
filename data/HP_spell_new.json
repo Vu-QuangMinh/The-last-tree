@@ -85,10 +85,10 @@
    "id": "firelance",
    "name": "Firelance",
    "pattern": "FA",
-   "text": "Apply 2 Burn.",
+   "text": "Apply 3 Burn.",
    "upgrades": [
-    "Apply 3 Burn.",
-    "Apply 4 Burn."
+    "Apply 4 Burn.",
+    "Apply 5 Burn."
    ],
    "text_user": "Apply 3 burn",
    "upgrades_user": [
@@ -339,10 +339,10 @@
    "id": "alcohol",
    "name": "Alcohol",
    "pattern": "WFF",
-   "text": "Gain 1 Power. Gain 3 Burn.",
+   "text": "Gain 1 Might. Gain 3 Burn.",
    "upgrades": [
-    "Gain 1 Power. Gain 2 Burn.",
-    "Gain 1 Power."
+    "Gain 1 Might. Gain 2 Burn.",
+    "Gain 1 Might."
    ],
    "text_user": "Gain 1 power. Self burn 3",
    "upgrades_user": [
@@ -354,10 +354,10 @@
    "id": "cyclone",
    "name": "Cyclone",
    "pattern": "WFW",
-   "text": "For each card with Water you cast this turn: deal 2 damage and gain 2 Shield.",
+   "text": "For each card with Water you cast this turn: deal 1 damage and gain 1 Shield.",
    "upgrades": [
-    "For each card with Water you cast this turn: deal 3 damage and gain 3 Shield.",
-    "For each card with Water you cast this turn: deal 4 damage and gain 4 Shield."
+    "For each card with Water you cast this turn: deal 2 damage and gain 2 Shield.",
+    "For each card with Water you cast this turn: deal 3 damage and gain 3 Shield."
    ],
    "text_user": "Gain 2 shield and deal 2 damage for each (water) contained card you casted this turn",
    "upgrades_user": [
@@ -459,10 +459,10 @@
    "id": "hail",
    "name": "Hail",
    "pattern": "WAA",
-   "text": "Deal 3 damage. Your Power, the enemy's Expose and Vulnerable, and your carved marbles count double for it.",
+   "text": "Deal 3 damage. Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it.",
    "upgrades": [
-    "Deal 5 damage. Your Power, the enemy's Expose and Vulnerable, and your carved marbles count double for it.",
-    "Deal 7 damage. Your Power, the enemy's Expose and Vulnerable, and your carved marbles count double for it."
+    "Deal 5 damage. Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it.",
+    "Deal 7 damage. Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it."
    ],
    "text_user": "Deal 3 damage. This gain double effect from power, exposed,  vulnerable and carving",
    "upgrades_user": [
@@ -690,10 +690,10 @@
    "id": "adam_s_awakening",
    "name": "Adam's Awakening",
    "pattern": "FFAW",
-   "text": "Power: your Power adds to the Burn you apply.",
+   "text": "Power: your Might adds to the Burn you apply.",
    "upgrades": [
-    "Power: your Power adds to the Burn you apply. Each turn, apply 1 Burn to a random enemy.",
-    "Power: your Power adds to the Burn you apply. Each turn, apply 1 Burn to a random enemy and gain 1 Power."
+    "Power: your Might adds to the Burn you apply. Each turn, apply 1 Burn to a random enemy.",
+    "Power: your Might adds to the Burn you apply. Each turn, apply 1 Burn to a random enemy and gain 1 Might."
    ],
    "text_user": "Power: Your burn benefit from your power",
    "upgrades_user": [
@@ -1410,10 +1410,10 @@
   {
    "marbles": "Water, Wind",
    "name": "Nila's Quickstep",
-   "text": "Gain 1 Dodge and 1 Power. Durability 1.",
+   "text": "Gain 1 Dodge and 1 Might. Durability 1.",
    "upgrades": [
-    "Gain 1 Dodge and 2 Power. Durability 1.",
-    "Gain 2 Dodge and 2 Power. Durability 2."
+    "Gain 1 Dodge and 2 Might. Durability 1.",
+    "Gain 2 Dodge and 2 Might. Durability 2."
    ],
    "notes": "Rare",
    "text_user": "Gain 1 dodge and 1 power. Durability 1",
@@ -1512,10 +1512,10 @@
   {
    "marbles": "Fire, Water, Fire",
    "name": "Might of the First Apostle",
-   "text": "Apply 3 Burn. If it is your first spell this turn, gain 1 Power.",
+   "text": "Apply 3 Burn. If it is your first spell this turn, gain 1 Might.",
    "upgrades": [
-    "Apply 4 Burn. If it is your first spell this turn, gain 1 Power.",
-    "Apply 5 Burn. If it is your first spell this turn, gain 1 Power."
+    "Apply 4 Burn. If it is your first spell this turn, gain 1 Might.",
+    "Apply 5 Burn. If it is your first spell this turn, gain 1 Might."
    ],
    "notes": "Rare",
    "text_user": "Apply 3 burn. If this is the first spell you cast this turn, also gain 1 power",
@@ -1527,10 +1527,10 @@
   {
    "marbles": "Fire, Water, Water",
    "name": "Hot Blood",
-   "text": "Power: gain 1 Power for every 20% of your HP that is missing.",
+   "text": "Power: gain 1 Might for every 20% of your HP that is missing.",
    "upgrades": [
-    "Power: gain 1 Power for every 15% of your HP that is missing.",
-    "Power: gain 1 Power for every 10% of your HP that is missing."
+    "Power: gain 1 Might for every 15% of your HP that is missing.",
+    "Power: gain 1 Might for every 10% of your HP that is missing."
    ],
    "notes": "",
    "text_user": "Power: every 20% HP missing give you 1 power",
@@ -1557,10 +1557,10 @@
   {
    "marbles": "Fire, Wind, Fire",
    "name": "Ludwig's Inspiration",
-   "text": "Carve 2 random marbles in your chant, for good. Durability 1.",
+   "text": "Permanently carve 2 random marbles in your chant. Ephemeral.",
    "upgrades": [
-    "Carve 4 random marbles in your chant, for good. Durability 1.",
-    "Carve 4 random marbles in your chant, for good. Durability 2."
+    "Permanently carve 3 random marbles in your chant. Ephemeral.",
+    "Permanently carve 4 random marbles in your chant. Ephemeral."
    ],
    "notes": "",
    "text_user": "Carve 2 random marble in your current chant. Durability 1",
@@ -1632,10 +1632,10 @@
   {
    "marbles": "Water, Fire, Wind",
    "name": "Random Things Go!",
-   "text": "Power: gain 1 Power for each Extension. Self-replace.",
+   "text": "Power: gain 1 Might for each Extension. Self-replace.",
    "upgrades": [
-    "Power: gain 2 Power for each Extension. Self-replace.",
-    "Power: gain 3 Power for each Extension. Self-replace."
+    "Power: gain 2 Might for each Extension. Self-replace.",
+    "Power: gain 3 Might for each Extension. Self-replace."
    ],
    "notes": "",
    "text_user": "Power: Gain 1 power per extention. Self replace",
@@ -1687,12 +1687,12 @@
    ]
   },
   {
-   "marbles": "Water, Wind, Fire",
+   "marbles": "Water, Fire",
    "name": "Hemomancy",
-   "text": "Take 2 damage. Gain 6 Shield.",
+   "text": "Lose 2 HP. Gain 6 Shield.",
    "upgrades": [
-    "Take 2 damage. Gain 9 Shield.",
-    "Take 2 damage. Gain 12 Shield."
+    "Lose 2 HP. Gain 9 Shield.",
+    "Lose 2 HP. Gain 12 Shield."
    ],
    "notes": "",
    "text_user": "Deal 2 shelf damage, gain 6 shield",
@@ -1734,10 +1734,10 @@
   {
    "marbles": "Wind, Fire, Fire",
    "name": "Flagellum of the First Apostle",
-   "text": "Power: your Power adds to your Thorns.",
+   "text": "Power: your Might adds to your Thorns.",
    "upgrades": [
-    "Power: your Power adds to your Thorns. Gain 1 Thorns each turn.",
-    "Power: your Power adds to your Thorns. Gain 1 Thorns and 1 Power each turn."
+    "Power: your Might adds to your Thorns. Gain 1 Thorns each turn.",
+    "Power: your Might adds to your Thorns. Gain 1 Thorns and 1 Might each turn."
    ],
    "notes": "Rare",
    "text_user": "Power: Your thorn benefits from power",
@@ -1868,10 +1868,10 @@
   {
    "marbles": "Fire",
    "name": "Adam's Resolve",
-   "text": "Power: each time you damage yourself, gain 1 Power.",
+   "text": "Power: each time you damage yourself, gain 1 Might.",
    "upgrades": [
-    "Power: each time you damage yourself, gain 1 Power and heal 1.",
-    "Power: each time you damage yourself, gain 2 Power and heal 2."
+    "Power: each time you damage yourself, gain 1 Might and heal 1.",
+    "Power: each time you damage yourself, gain 2 Might and heal 2."
    ],
    "notes": "",
    "text_user": "Power: Each time you deal damage to yourself, gain 1 power",

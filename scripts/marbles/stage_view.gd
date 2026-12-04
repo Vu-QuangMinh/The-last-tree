@@ -389,7 +389,7 @@ func _play_events() -> void:
 				_refresh_bars()
 				await _wait(0.3)
 			"foe_power":
-				_float(_foe_center(int(ev.foe)), "+%d Power" % int(ev.n), Color(1.0, 0.6, 0.3))
+				_float(_foe_center(int(ev.foe)), "+%d Might" % int(ev.n), Color(1.0, 0.6, 0.3))
 				_power_hop(int(ev.foe))
 				await _wait(0.45)
 			"foe_regen":

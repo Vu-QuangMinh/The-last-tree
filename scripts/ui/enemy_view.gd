@@ -424,7 +424,7 @@ func refresh(preview: Dictionary) -> void:
 		var bar := EnemyHpBar.make(now_hp, int(e.get_meta("max_hp", now_hp)), int(e.get_meta("shield", 0)))
 		_hp_row.add_child(bar)
 		if _bar_hp >= 0 and now_hp < _bar_hp:
-			EnemyHpBar.pop(self, Vector2(size.x / 2.0, _hp_row.position.y), _bar_hp - now_hp)
+			EnemyHpBar.pop(self, get_global_transform().affine_inverse() * Vector2(_hp_row.get_global_rect().get_center().x, _hp_row.global_position.y), _bar_hp - now_hp)  # (at its HP row, wherever the layout put it)
 		_bar_hp = now_hp
 	var k: int = preview.get("removed", {}).get(e, 0)
 	var ghosts := {}
@@ -978,6 +978,22 @@ class LinkedRows extends VBoxContainer:
 		if pts.size() >= 2:
 			draw_polyline(pts, Color(0.1, 0.06, 0.03, 0.55), 4.0, true)
 			draw_polyline(pts, Color(0.95, 0.88, 0.7, 0.75), 1.6, true)
+
+## What hovering its puppet or its HP shows (the user 2026-12-03): only the statuses it has, each with what it does, in a small box;
+## "" when it has none (then no box). Its intent has a box of its own, on its bubble.
+func status_text() -> String:
+	var blocks := []
+	if enemy.has_meta("status_list"):
+		for pair in enemy.get_meta("status_list"):
+			blocks.append(StatusInfo.tip(String(pair[0]), int(pair[1])).replace("[font_size=25]", "[font_size=20]"))
+	else:
+		for s in enemy.describe_statuses():
+			blocks.append(Keywords.colorize(s))
+	for p in enemy.def.get("passives", []):
+		if p in EnemyDefs.SHOWN_PASSIVES:
+			blocks.append(Keywords.colorize(EnemyDefs.PASSIVE_TEXT[p]))
+	return "\n\n".join(blocks)
+
 
 func info_text() -> String:
 	var e := enemy

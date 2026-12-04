@@ -17,7 +17,7 @@ const CARDS := {
 	"fire_storm": ["storm", "flame", ""], "geyser": ["geyser", "water", "big"], "hot_spring": ["healstream", "steam", ""],
 	"elemental_core": ["elemcore", "prism", ""], "pressure_cooker": ["bolt", "steam", "big"], "chosen_one": ["smite", "light", "big"],
 	"updraft": ["accent", "wind", ""], "alcohol": ["alcohol", "flame", ""], "cyclone": ["iceshards", "ice", ""],
-	"heat_armor": ["aura", "ember", ""], "water_gun": ["bolt", "water", "line"], "ocean": ["aura", "water", "big"],
+	"heat_armor": ["aura", "ember", ""], "water_gun": ["cannon", "water", "line"], "ocean": ["aura", "water", "big"],
 	"rain": ["shower", "water", ""], "set_fire_to_the_rain": ["firerain", "ember", ""], "mist": ["sweep", "steam", ""],
 	"hail": ["fall", "ice", ""], "forest_fire": ["forest", "flame", ""], "circle_of_life": ["storm", "blood", "big"],
 	"backdraft": ["implode", "flame", "big"], "heed_my_call": ["p_heed", "rune", ""], "stream": ["bolt", "water", "line"],
@@ -389,6 +389,7 @@ static func play(layer: Control, id: String, from: Vector2, dests: Array, player
 		"aura": t = fx.water_aura(from, player) if id == "splash" else fx.aura(from, you)
 		"shower": t = fx.shower(from, you)
 		"flashbang": t = fx.flashbang(from, foes)
+		"cannon": t = fx.water_cannon(from, foes)
 		"fist": t = fx.fire_fist(from, foes)
 		"charging": t = fx.charging(from)
 		"hemomancy": t = fx.hemomancy(from, player)
@@ -624,6 +625,8 @@ class _Fx:
 			for i in n(int(5 * scale) + 1):
 				soot(at + Vector2(randf_range(-90, 90), randf_range(-70, 10)), Vector2(randf_range(-60, 60) + dir.x * 40.0, -randf_range(40, 110)), randf_range(80, 120) * kk, randf_range(1.2, 1.8), 0.1 + randf() * 0.15, true, 0.75)
 		floor_hit(feet, 190 * kk)
+		if String(kit.get("after", "")) == "drips":  # (water, blood: a real splash, thrown on the way the blow went, 2026-12-03)
+			v.splash(at, dir, Color(kit.tint), kk * 1.2)
 		kafter(at, dir, int(18 * scale) + 2, 0.05)
 		v.hitstop((0.06 + 0.02 * kk) * (0.5 if quick or scale < 1.0 else 1.0))
 		v.shake((7.0 + 4.0 * kk) * (0.6 if quick else 1.0) * clampf(scale, 0.5, 1.0))
@@ -653,6 +656,86 @@ class _Fx:
 			mv.bend = bend
 			mv.swoop = true
 		return t0 + dur
+
+	## WATER GUN (the user 2026-12-03): water gathers on the card, drawn in from all round into a ball that swells and wobbles; then
+	## the ball is shot like a cannonball, high up and down onto the enemy, stretching as it flies and shedding drops, and
+	## bursts there in a splash (Vfx.splash: a crown of drops, a spray of every size, mist, drops splashing where they fall).
+	func water_cannon(from: Vector2, foes: Array) -> float:
+		var wcol: Color = kit.tint
+		var gather := 0.5 * slow()
+		var ball_at := from + Vector2(0, -90)  # (the ball sits above the card, not over it)
+		for i in n(28):  # (the water drawn in from all round)
+			var ang := randf() * TAU
+			var r := randf_range(120.0, 220.0)
+			var dl := randf() * gather * 0.6
+			var life := gather - dl + 0.02
+			var d := v.part(ball_at + Vector2.from_angle(ang) * r, -Vector2.from_angle(ang) * r / life, wcol.lerp(Color.WHITE, randf() * 0.25), life, randf_range(3.0, 6.5), Vfx.DROP, dl)
+			d.size1 = 2.0
+			d.col1 = Color(wcol, 0.9)
+		var ball := v.part(ball_at, Vector2.ZERO, wcol, gather, 4.0, Vfx.DROP)  # (the ball swelling on the card)
+		ball.size1 = 50.0  # (the user 2026-12-04: 3x, then half of that)
+		ball.col1 = wcol
+		ball.wobble = 18.0
+		v.glow(ball_at, 170.0, Color(lit(), 0.35), gather)
+		var dur := 0.85 * slow()
+		for f in foes:
+			var at: Vector2 = f.at
+			var feet: Vector2 = f.feet
+			var dist := ball_at.distance_to(at)
+			var bend := Vector2(0.0, -(dist * 0.75 + 420.0))  # (a high lob, like a cannonball, its top under the curtain)
+			var land_dir := (at - ((ball_at + at) / 2.0 + bend)).normalized()
+			var mv := v.move(ball_at, at, dur, 0.0, wcol, 0.0, gather,
+				func(vv: Vfx, it: Vfx.Item, d: float) -> void:
+					# (the ball: one frame of it. It wobbles like jelly as it flies, the user 2026-12-04: its size pulses, and the way it is
+					# stretched swings to and fro and grows and shrinks, each on a beat of its own)
+					var wob_sz := 50.0 * (1.0 + 0.12 * sin(it.age * 21.0))
+					var wob_dir := it.dir.rotated(0.55 * sin(it.age * 14.0))
+					var b := vv.part(it.pos, wob_dir * (180.0 + 160.0 * (0.5 + 0.5 * sin(it.age * 17.0 + 1.3))), wcol, d * 1.05, wob_sz, Vfx.DROP)  # (one frame only: never two balls at once)
+					b.size1 = wob_sz
+					b.phase = 0.5  # (the same shape every frame: only the wobble changes it)
+					b.col1 = wcol
+					if randf() < 0.6:  # (it sheds drops as it flies)
+						var s := vv.part(it.pos + SpellFx._jit(30), -it.dir * randf_range(40, 140) + Vector2(randf_range(-50, 50), -randf_range(0, 60)), wcol, randf_range(0.35, 0.6), randf_range(2.5, 5.0), Vfx.DROP)
+						s.grav = Vector2(0, 1100)
+						s.size1 = 1.5
+					if randf() < 0.3:
+						vv.part(it.pos, Vector2.ZERO, Color(wcol.lightened(0.4), 0.35), 0.2, 6.0, Vfx.DOT),
+				func(_vv: Vfx, p: Vector2) -> void: water_impact(p, feet, land_dir))
+			mv.bend = bend
+		return gather + dur
+
+	## The water ball lands (the user 2026-12-04: water, not light): no flash, no glow, no freeze. It smashes: two heavy
+	## halves thrown out sideways, a big splash (Vfx.splash), heavy chunks thrown up that fall and splash again where
+	## they land, water running down the enemy, a wave spreading on the floor, and a shake.
+	func water_impact(at: Vector2, feet: Vector2, dir: Vector2) -> void:
+		var wcol: Color = kit.tint
+		var deep := wcol.darkened(0.15)
+		var land := func(vv: Vfx, p: Vector2) -> void:
+			vv._splat(p, wcol, 1.0)
+		for sgn in [-1.0, 1.0]:  # (the ball smashed flat: its two halves thrown out sideways)
+			var h := v.part(at, Vector2(sgn * randf_range(420.0, 580.0), -randf_range(80.0, 180.0)), wcol, 0.5, 44.0, Vfx.DROP)
+			h.grav = Vector2(0, 1500)
+			h.drag = 1.0
+			h.size1 = 12.0
+			h.col1 = Color(wcol, 0.8)
+			h.on_die = land
+		v.splash(at, dir, wcol, 2.6)
+		for i in 10:  # (heavy chunks thrown up and out)
+			var c := v.part(at + SpellFx._jit(40), Vector2.from_angle(-PI / 2.0 + randf_range(-1.3, 1.3)) * randf_range(350.0, 780.0), deep,
+				randf_range(0.6, 1.0), randf_range(11.0, 20.0), Vfx.DROP, randf() * 0.06)
+			c.grav = Vector2(0, 1600)
+			c.drag = 0.4
+			c.size1 = c.size0 * 0.5
+			c.col1 = Color(deep, 0.8)
+			c.on_die = land
+		for i in 12:  # (water running down it)
+			var r := v.part(at + Vector2(randf_range(-80.0, 80.0), randf_range(-50.0, 40.0)), Vector2(randf_range(-15.0, 15.0), randf_range(40.0, 120.0)), wcol,
+				randf_range(0.7, 1.2), randf_range(3.0, 6.0), Vfx.DROP, 0.15 + randf() * 0.5)
+			r.grav = Vector2(0, 500)
+			r.size1 = 1.5
+		v.ring(feet, 10.0, 170.0, Color(wcol.lightened(0.25), 0.55), 0.7, 5.0, 0.12, 0.25)  # (the wave on the floor)
+		v.ring(feet, 6.0, 110.0, Color(wcol.lightened(0.4), 0.45), 0.55, 3.0, 0.25, 0.25)
+		v.shake(12.0)
 
 	## Every attack's projectile curves round before it hits (the user, 2026-11-27): it swings out upward, on the
 	## side AWAY from where it is heading (the longer way round), then comes in on the target. The control point

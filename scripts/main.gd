@@ -15,6 +15,7 @@ var _test_mode := false  # Dev Mode "Room Test": a throwaway run, nothing is sav
 var _back_layer := CanvasLayer.new()  # the "Back to room map" button of a test room
 var _rope_active := false  # Room Test, F5: the rope mode is up (see RopeEditor)
 func _ready() -> void:
+	Vfx.preload_all()  # (the effects' textures are read in the background now, not in the middle of the first spell)
 	BossTalk.store = SaveManager  # (the core never looks the save up itself)
 	RunState.default_store = SaveManager
 	# the game starts full screen (F11 toggles it); a test or tool run keeps its own small window
@@ -290,22 +291,25 @@ func _put(c: Control) -> void:
 
 
 func _open_spellbook() -> void:
-	if not (is_instance_valid(current) and current is FightScreen) or is_instance_valid(_book_overlay):
+	if not (is_instance_valid(current) and current is FightScreen):
 		return
+	if is_instance_valid(_book_overlay):
+		if _book_overlay.is_queued_for_deletion() or not _book_overlay.is_inside_tree():
+			_book_overlay = null  # (a stale one: open a fresh backpack)
+		else:
+			return
 	var l := LoadoutScreen.new()
 	l.setup(run, [])
 	l.on_stage = true
 	l.book_only = true
-	var under := _overlay  # (the map board or the rewards under it step aside while the book is open)
-	if is_instance_valid(under):
-		under.visible = false
+	# (the user 2026-12-03: the backpack is a small board over everything, on the top layer: a screen the stage puts up meanwhile (an event that
+	# was still loading) can't cover it any more and leave it stuck open; while it is open nothing else takes a click or a key)
 	l.closed.connect(func():
 		l.queue_free()
-		if is_instance_valid(under):
-			under.visible = true)
+		if _book_overlay == l:
+			_book_overlay = null)
 	l.codex_pressed.connect(open_codex)
-	l.z_index = PuppetStage.CEILING_Z + 3
-	current.add_child(l)
+	overlay_layer.add_child(l)
 	_book_overlay = l
 
 
@@ -620,15 +624,27 @@ func _show_loadout(ids: Array) -> void:
 		base.map_mode = true
 		_swap(base)
 	_checkpoint("fight", ids)
+	# (the user 2026-11-30: no board before a fight any more; your cards are arranged in the backpack, on the map, in the shop and in
+	# events. Test mode keeps the board in boss and elite rooms, for its pick of any boss / mini boss.)
+	var picker := _test_mode and run.current_kind() in ["boss", "elite"]
+	if _on_stage() and current.get_stage() != null:
+		if not picker:
+			_stage_encounter(ids, null)
+			return
+		var sl := LoadoutScreen.new()
+		sl.setup(run, ids)
+		sl.codex_pressed.connect(open_codex)
+		_add_encounter_picker(sl, ids)
+		_stage_encounter(ids, sl)
+		return
+	if not picker:
+		_start_fight(ids)
+		return
 	var l := LoadoutScreen.new()
 	l.setup(run, ids)
 	l.codex_pressed.connect(open_codex)
-	if _on_stage() and current.get_stage() != null:
-		_stage_encounter(ids, l)
-		return
 	l.confirmed.connect(func(): _start_fight(ids))
-	if _test_mode and run.current_kind() in ["boss", "elite"]:
-		_add_encounter_picker(l, ids)
+	_add_encounter_picker(l, ids)
 	_put(l)
 
 
@@ -666,7 +682,7 @@ func _add_encounter_picker(l: LoadoutScreen, ids: Array) -> void:
 
 ## Puppet Stage: the fight is built as soon as the encounter board comes up. The old set of props is cleared away and the new one brought in, and the
 ## enemies walk on, behind the board while you choose your spells; "Begin the fight" only sends the chosen cards to their places and lifts the HUD.
-func _stage_encounter(ids: Array, l: LoadoutScreen) -> void:
+func _stage_encounter(ids: Array, l: LoadoutScreen) -> void:  # (l null: no board, the fight just begins)
 	var fight_kind := run.current_kind()
 	_room_bg = "elite_arena" if fight_kind == "elite" else (BOSS_BG[clampi(run.act, 1, 3)] if fight_kind == "boss" else "")
 	_last_ids = ids.duplicate()
@@ -676,9 +692,12 @@ func _stage_encounter(ids: Array, l: LoadoutScreen) -> void:
 	var stage: PuppetStage = current.get_stage()
 	fs.stage_in = stage
 	fs.arrive = true
-	fs.hold_hud = true
+	fs.hold_hud = l != null
 	stage.clear_props()
 	_swap(fs)
+	if l == null:
+		Audio.play_music(_fight_music(ids))
+		return
 	l.on_stage = true
 	l.confirmed.connect(func(): _begin_stage_fight(fs, f, ids, l))
 	_set_overlay(l)

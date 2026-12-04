@@ -11,12 +11,14 @@ extends Control
 const MAX_SPOTS := 8
 const LINGER := 0.5  # (a spotlight left behind stays on this long, then fades: the user 2026-11-30)
 const DIM := 0.66  # (how dark the stage gets: 0..1)
+static var dim_boost := 0.0  # (ShowFx "Deeper night": added to DIM and to the vignette)
 const WARM := Color(1.0, 0.9, 0.72)  # (the spotlights' colour on your turn)
 const DANGER := Color(1.0, 0.5, 0.42)  # (and on the enemies': a hot red)
 
 const _COMMON := """
 uniform vec2 size = vec2(1920.0, 1080.0);
 uniform float dim = 0.0;
+uniform float edge = 0.18;
 uniform vec4 spots[8];
 uniform int count = 0;
 uniform float t = 0.0;
@@ -85,7 +87,7 @@ void fragment() {
 	float a = dim * (1.0 - l.x);
 	// a vignette: the edges go darker still
 	vec2 e = (UV - 0.5) * vec2(1.0, 1.25);
-	a = clamp(a + dim * 0.18 * smoothstep(0.35, 0.8, length(e)), 0.0, 0.92);
+	a = clamp(a + dim * edge * smoothstep(0.35, 0.8, length(e)), 0.0, 0.92);
 	COLOR = vec4(0.025, 0.02, 0.07, a);
 }
 """
@@ -207,7 +209,8 @@ func _process(d: float) -> void:
 	for r in [_veil, _light]:
 		var m := (r as ColorRect).material as ShaderMaterial
 		m.set_shader_parameter("size", size)
-		m.set_shader_parameter("dim", _dim * flicker if r == _light else _dim * DIM)
+		m.set_shader_parameter("dim", _dim * flicker if r == _light else _dim * (DIM + dim_boost))
+		m.set_shader_parameter("edge", 0.18 + dim_boost * 1.5)
 		m.set_shader_parameter("spots", arr)
 		m.set_shader_parameter("count", _spots.size())
 		m.set_shader_parameter("t", _time)

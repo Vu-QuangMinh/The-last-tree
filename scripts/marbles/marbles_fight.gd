@@ -191,6 +191,9 @@ static func _nerf_move(mv: Dictionary) -> void:
 		_nerf_move(mv.also)
 
 
+const ACT1_HP_MULT := 1.5
+
+
 func _spawn_def(d: Dictionary, at := -1) -> Foe:
 	var f := super._spawn_def(d, at)
 	f.random_moves = false
@@ -228,6 +231,9 @@ func _spawn_def(d: Dictionary, at := -1) -> Foe:
 		if ManaHungry.significant(f.id, mrun.act):
 			var b := ManaHungry.big_of(f.id, f.moves)
 			bigs[f] = {"b": b, "left": 0, "cd": int(b.get("wait", 0)), "tries": 0}
+	if mrun.act == 1:  # (the user 2026-12-03: every Act 1 enemy has 50% more HP, after everything above)
+		f.max_hp = maxi(1, roundi(f.max_hp * ACT1_HP_MULT))
+		f.hp = f.max_hp
 	f.es.flying = f.id in MARBLE_FLYERS
 	return f
 
@@ -849,13 +855,18 @@ func cast(ci: int, target := -1) -> void:
 		if over:
 			return
 	if int(c.p.get("pain", 0)) > 0:  # (the Curse of Pain: casting it hurts you)
-		_self_damage(int(c.p.pain))
+		_self_damage(int(c.p.pain), true)
 		if over:
 			return
 	if c.p.has("dur"):
 		durab[ci] = durability_left(ci) - 1
 		if int(durab[ci]) <= 0:
 			_on_broken(ci)
+	if bool(c.get("eph", false)):  # (Ephemeral: used once, and gone from the run when the fight ends, the user 2026-12-03)
+		durab[ci] = 0
+		if not (String(c.id) in ephemeral_gone):
+			ephemeral_gone.append(String(c.id))
+		_on_broken(ci)
 	if c.p.has("cd"):
 		cooldown[ci] = int(c.p.cd) + 1  # (it ticks at the start of your turn: CD 1 = not next turn)
 	if bool(c.power):
@@ -895,7 +906,7 @@ func cast(ci: int, target := -1) -> void:
 		hammer = 0  # (the Hammer's stored blow is spent)
 	if run.has_artifact("mysterious_hand") and String(c.pattern).length() >= 4 and not over:
 		my_power += 1
-		_art_ev("mysterious_hand", "+1 Power")
+		_art_ev("mysterious_hand", "+1 Might")
 	cast_any = true
 	if String(c.id) == "a_brothers_cluelessness":
 		var n := int(mrun.perm.get("a_brothers_cluelessness", 0)) + 1
@@ -1285,7 +1296,9 @@ func _plain(c: Dictionary, t: Foe, all: bool) -> void:
 	if p.has("thorns") and not bool(c.power):
 		my_thorns += int(p.thorns)
 	if p.has("self"):
-		_self_damage(int(p.self))
+		_self_damage(int(p.self))  # ("Take N damage": your Shield takes it first, the user 2026-12-03)
+	if p.has("lose"):
+		_self_damage(int(p.lose), true)  # ("Lose N HP": straight off your HP, whatever your Shield)
 	if p.has("sburn"):
 		burn += int(p.sburn)
 	if p.has("svuln"):
@@ -1375,7 +1388,7 @@ func _deal(t: Foe, base: int, hits := 1) -> void:
 		if t == null or t.dead() or over:
 			return
 		if CombatLog.on:
-			var steps := "card number %d + Power %d%s%s" % [base, power_now() * (2 if _hail else 1), " + Whetstone 1" if run.has_artifact("whetstone") else "", " (Hail: Power and carvings doubled)" if _hail else ""]
+			var steps := "card number %d + Might %d%s%s" % [base, power_now() * (2 if _hail else 1), " + Whetstone 1" if run.has_artifact("whetstone") else "", " (Hail: Might and carvings doubled)" if _hail else ""]
 			for op in dmg_ops:
 				steps += " then %s %s" % ["+" if op[0] == "add" else "x", str(op[1])]
 			if powers.has("all_out"):
@@ -1578,10 +1591,11 @@ func _gain_dodge(n: int) -> void:
 	_ev({"type": "dodge_up", "n": n})
 
 
-## You hurt yourself (Adam's Resolve: Power, and a heal).
-func _self_damage(n: int) -> void:
-	CombatLog.line("    you hurt yourself for %d (ignores Shield)" % n)
-	_hurt_player(n, true)
+## You hurt yourself (Adam's Resolve: Power, and a heal). `through`: you LOSE that HP, your Shield does not stop it; otherwise you TAKE
+## that damage, and your Shield takes it first (the user 2026-12-03).
+func _self_damage(n: int, through := false) -> void:
+	CombatLog.line("    you hurt yourself for %d%s" % [n, " (ignores Shield)" if through else ""])
+	_hurt_player(n, through)
 	_ev({"type": "self_damage", "n": n})
 	if powers.has("adams_resolve") and not over:
 		var p: Dictionary = MarbleCards.card("adams_resolve", int(powers.adams_resolve)).p
@@ -1623,7 +1637,7 @@ func _hurt_player(n: int, through_block := false) -> void:
 	_lost = before - run.hp
 	if _lost > 0 and pact > 0:
 		pact -= 1
-		_art_ev("blood_pact", "-1 Power")
+		_art_ev("blood_pact", "-1 Might")
 	if soak > 0 and powers.has("flame_of_vengeance"):
 		shield_lost += soak
 		var every := int(MarbleCards.card("flame_of_vengeance", int(powers.flame_of_vengeance)).p.x)
@@ -2009,7 +2023,13 @@ func _shield(n: int) -> void:
 
 
 ## The fight is over: what it lent is given back (A Daughter's Secret's max HP).
+var ephemeral_gone: Array = []  # (Ephemeral cards cast this fight: they leave the run at its end)
+
+
 func finish() -> void:
+	for id in ephemeral_gone:
+		mrun.cards.erase(id)
+		mrun.backpack.erase(id)
 	var gone := []  # (a Ghost marble used on the last turn: gone from your bag too)
 	for m in chant:
 		if bool(m.get("gone", false)) and int(m.get("src", -1)) >= 0:

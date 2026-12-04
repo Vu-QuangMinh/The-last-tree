@@ -27,54 +27,14 @@ var _tube_sync_pending := false
 var _pending: Array = []  # balls a spell gave "for next turn": they lie in the tray on top of the machine; at the next spawn they go down with the others
 
 
-## Puppet HUD ver 2: the vertical tube is two pictures, the back (z 59) under the Essence that fall and wait in it (z 60) and the front (z 61) over them; the right board is over the
-## whole tube, so its right strip is drawn once more (z 62) over everything of the tube. They are children of the Bag strip, so they sink, fade and go away with the HUD
-## (the tube only exists together with the HUD board and the Bag tray).
-func _build_hud2_tube(holder: Control) -> void:
-	var specs := [["hud2_tube_lower", Hud2Layout.TUBE_LOWER, 59], ["hud2_tube_upper", Hud2Layout.TUBE_UPPER, 61]]
-	for sp in specs:
-		var t := UiSkin.tex(sp[0])
-		if t == null:
-			continue
-		var trect := TextureRect.new()
-		trect.texture = t
-		trect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		trect.stretch_mode = TextureRect.STRETCH_SCALE
-		trect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		var r := Hud2Layout.s(sp[1])
-		trect.position = r.position - _bag_at()  # (local to the Bag strip)
-		trect.size = r.size
-		trect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		trect.z_index = sp[2]
-		holder.add_child(trect)
-	var bt := UiSkin.tex("hud2_board_right")
-	if bt != null:
-		var px := bt.get_width() / Hud2Layout.BOARD_RIGHT.size.x  # (source px per pt)
-		var x0 := Hud2Layout.BOARD_COVER_X - Hud2Layout.BOARD_RIGHT.position.x
-		var at := AtlasTexture.new()
-		at.atlas = bt
-		at.region = Rect2(x0 * px, 0.0, bt.get_width() - x0 * px, bt.get_height())
-		var cover := TextureRect.new()
-		cover.texture = at
-		cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		cover.stretch_mode = TextureRect.STRETCH_SCALE
-		cover.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		var cr := Hud2Layout.s(Rect2(Hud2Layout.BOARD_COVER_X, Hud2Layout.BOARD_RIGHT.position.y, Hud2Layout.BOARD_RIGHT.end.x - Hud2Layout.BOARD_COVER_X, Hud2Layout.BOARD_RIGHT.size.y))
-		cover.position = cr.position - _bag_at()
-		cover.size = cr.size
-		cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cover.z_index = 62
-		holder.add_child(cover)
-
-
 ## The Bag strip's top-left on the screen.
 func _bag_at() -> Vector2:
-	return NewUiLayout.BAG_AT if scr._nu_ui else PuppetLayout.BAG_AT
+	return NewUiLayout.BAG_AT
 
 
 ## The Chant strip's top-left, from the Bag strip's.
 func _chant_at() -> Vector2:
-	return NewUiLayout.CHANT_AT if scr._nu_ui else PuppetLayout.CHANT_AT
+	return NewUiLayout.CHANT_AT
 
 
 func _place(c: Control, r: Rect2) -> void:
@@ -89,8 +49,8 @@ func _bag_slot(k: int, n: int) -> Vector2:
 	if not scr._h_hud._circus_strips():
 		return Vector2(minf(scr._stock_row.size.x - FightScreen.BAG_PX, k * (FightScreen.BAG_PX + FightScreen.BAG_GAP)), 0)
 	if scr._h_hud._puppet_strips():
-		var proom := (NewUiLayout.REST_END if scr._nu_ui else PuppetLayout.REST_END) - PuppetLayout.REST_X - FightScreen.BAG_PX
-		var pstep := minf(NewUiLayout.RING_STEP if scr._nu_ui else PuppetLayout.RING_STEP, proom / maxf(1.0, n - 1))
+		var proom := NewUiLayout.REST_END - PuppetLayout.REST_X - FightScreen.BAG_PX
+		var pstep := minf(NewUiLayout.RING_STEP, proom / maxf(1.0, n - 1))
 		return Vector2(PuppetLayout.REST_X + minf(k * pstep, proom), PuppetLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)
 	var room := ChantLayout.REST_END - ChantLayout.REST_X - FightScreen.BAG_PX
 	var step := minf(FightScreen.BAG_PX + 4.0, room / maxf(1.0, n - 1))
@@ -458,13 +418,13 @@ func _roll_ball(balls: Array, j: int, from_x: float, t: float, delay: float) -> 
 		scr._h_hud._resort_bag()  # (Puppet Stage: the shooting is over, now the balls swap into their types)
 
 
-## Puppet HUD ver 2: an Essence in the vertical tube is 60 pt = 56 px, as the page shows them.
+## An Essence inside the machine's glass, and lying in its tray, is drawn this much smaller than in the Bag.
 func _ball_k() -> float:
-	return Hud2Layout.BALL_PT * Hud2Layout.K / FightScreen.BAG_PX if NewUiLayout.hud2 else FightScreen.SLOT_BALL_SCALE
+	return FightScreen.SLOT_BALL_SCALE
 
 
 func _tray_k() -> float:
-	return Hud2Layout.BALL_PT * Hud2Layout.K / FightScreen.BAG_PX if NewUiLayout.hud2 else FightScreen.TRAY_SCALE
+	return FightScreen.TRAY_SCALE
 
 
 ## The reels at rest show next turn's draw (in the Bag's order, three at most): what is about to spawn.
@@ -494,15 +454,12 @@ func _slot_route_time(mode: String, from_local: Vector2) -> float:
 		pts = [from_local, Vector2(from_local.x, NewUiLayout.TUBE_ROW_Y)]
 	pts.append_array(m.tube_path())
 	var fly: float = {"from": 0.5, "pop": 0.28, "tray": 0.2}.get(mode, 0.0)
-	return fly + _path_len(pts) / FightScreen.NU_TUBE_SPEED + (FightScreen.NU_EMERGE_T if NewUiLayout.v2 else 0.0)
+	return fly + _path_len(pts) / FightScreen.NU_TUBE_SPEED
 
 
-## A bonus Essence's way from the funnel's mouth to where it enters the tube. NewUI Ver2: it sinks straight down into the funnel (behind its upper layer, then behind the machine's body) before it turns towards the tube.
+## A bonus Essence's way from the funnel's mouth to where it enters the tube.
 func _funnel_sink(m: SlotMachine) -> Array:
-	var mouth := m.funnel_top_mouth()
-	if NewUiLayout.v2:
-		return [mouth, mouth + Vector2(0.0, 70.0), m.funnel_bottom_in()]
-	return [mouth, m.funnel_bottom_in()]
+	return [m.funnel_top_mouth(), m.funnel_bottom_in()]
 
 
 func _path_len(pts: Array) -> float:
@@ -517,11 +474,11 @@ func _slot_route(ic: ElementIcon, delay: float, mode: String, from_local := Vect
 	var half := ic.size / 2.0
 	var row_y := PuppetLayout.AXIS_Y - FightScreen.BAG_PX / 2.0
 	var pts: Array = [from_local, m.funnel_bottom_in()] if mode == "reel" else _funnel_sink(m)
-	if scr._nu_ui and mode == "reel":  # (New UI: straight down from its reel to the tube's row, so the three come to the tube in the order of the reels)
+	if mode == "reel":  # (straight down from its reel to the tube's row, so the three come to the tube in the order of the reels)
 		pts = [from_local, Vector2(from_local.x, NewUiLayout.TUBE_ROW_Y)]
 	pts.append_array(m.tube_path())
 	var total := _path_len(pts)
-	var dur := total / (FightScreen.NU_TUBE_SPEED if scr._nu_ui else FightScreen.SLOT_TUBE_SPEED)
+	var dur := total / FightScreen.NU_TUBE_SPEED
 	ic.position = Vector2(m.port_center().x + 400.0, row_y)  # (parked out of the way until its turn: it must not count as a ball in front of the others)
 	ic.rotation = 0.0
 	ic.modulate.a = 0.0
@@ -569,49 +526,17 @@ func _slot_route(ic: ElementIcon, delay: float, mode: String, from_local := Vect
 			if is_instance_valid(ic):
 				ic.position = pts[0] - half
 				ic.modulate.a = 1.0)
-	var edge_x := NewUi2Layout.BAG_EDGE_X - NewUiLayout.BAG_AT.x if NewUiLayout.v2 else -99999.0
 	tw.tween_method(func(u: float) -> void:
 		if is_instance_valid(ic):
 			var at := _path_point(pts, u * total)
 			ic.position = at - half
 			ic.rotation = -u * TAU * maxf(1.0, roundf(total / (PI * FightScreen.BAG_PX)))
-			ic.scale = Vector2.ONE * _ball_k()
-			if NewUiLayout.v2:  # (NewUI Ver2: the tube lies UNDER the Bag tray: the Essence goes in under its edge and is out of sight until the hole)
-				ic.modulate.a = clampf((at.x - (edge_x - FightScreen.BAG_PX * 0.5)) / (FightScreen.BAG_PX * 0.5), 0.0, 1.0), 0.0, 1.0, dur)
-	if NewUiLayout.v2:  # (...and comes up out of the hole: it rises from deeper down, growing, then rolls on along the Bag)
-		var mouth_at: Vector2 = pts[pts.size() - 1]
-		tw.tween_method(func(u: float) -> void:
-			if is_instance_valid(ic):
-				var e := 1.0 - (1.0 - u) * (1.0 - u)
-				ic.position = mouth_at + Vector2(0.0, lerpf(FightScreen.BAG_PX * 0.35, 0.0, e)) - half
-				ic.modulate.a = minf(1.0, u * 3.0)
-				ic.scale = Vector2.ONE * _ball_k() * lerpf(0.45, 1.0, e)
-				ic.rotation = 0.0, 0.0, 1.0, FightScreen.NU_EMERGE_T)
-		return delay + fly + dur + FightScreen.NU_EMERGE_T
-	# out of the tube it keeps rolling, straight into the Bag strip (no hole: one continuous roll), growing to its full size; _roll_ball takes over from there
-	var tube_end: Vector2 = pts[pts.size() - 1]
-	if scr._nu_ui:  # (the tube is straight: the Essence runs out of its mouth into the Bag tray, where _nu_roll takes it on at the same speed)
-		return delay + fly + dur
-	var entry := Vector2(m.port_center().x, row_y + half.y)
-	var spin0 := -TAU * maxf(1.0, roundf(total / (PI * FightScreen.BAG_PX)))
-	var out_t := maxf(0.05, tube_end.distance_to(entry) / FightScreen.SLOT_TUBE_SPEED)
-	tw.tween_method(func(u: float) -> void:
-		if is_instance_valid(ic):
-			ic.position = tube_end.lerp(entry, u) - half
-			ic.rotation = spin0 - u * TAU  # (one whole turn: it ends upright, where the roll along the Bag starts)
-			ic.scale = Vector2.ONE * lerpf(_ball_k(), 1.0, u), 0.0, 1.0, out_t)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(ic):
-			ic.rotation = 0.0)
-	return delay + fly + dur + out_t
+			ic.scale = Vector2.ONE * _ball_k(), 0.0, 1.0, dur)
+	return delay + fly + dur  # (the tube is straight: the Essence runs out of its mouth into the Bag tray, where _nu_roll takes it on at the same speed)
 
 
 ## Pull the lever, spin the reels for 2 s and stop them on these Essence (they stay there: next turn they drop out). One sound covers the pull and the return.
 func _roll_reels(els: Array) -> void:
-	if scr._machine.headless:  # (Puppet HUD ver 2: no machine, nothing to roll)
-		scr._reel_shown = els.duplicate()
-		scr._reels_armed = true
-		return
 	Audio.play("sfx_lever_pull", -2.0)
 	scr._machine.lever_pull()
 	await FightWait.seconds(scr, 0.3)
@@ -654,8 +579,6 @@ func _roll_next_on_reels(wait: float) -> void:
 
 ## The centre of the k-th Essence lying in the tray (local to the Bag strip): side by side over the funnel's mouth, three to a row, the next row on top.
 func _tray_center(k: int) -> Vector2:
-	if scr._machine.headless:  # (Puppet HUD ver 2: they wait one above the other in the vertical tube)
-		return Hud2Layout.stack_pos(k)
 	var mouth := scr._machine.funnel_top_mouth()
 	var step := FightScreen.BAG_PX * _tray_k() * 0.82
 	var row := floori(k / 3.0)
@@ -780,7 +703,7 @@ func _puppet_launch(balls: Array) -> void:
 		if scr._bag_order[k] in batch_uids:
 			slots_in_order.append(k)
 	var order: Array = []
-	for want in (["preset", "tray", "reel", "extra"] if scr._machine.headless else ["preset", "reel", "tray", "extra"]):  # (Puppet HUD ver 2: the ones already in the tube go first)
+	for want in ["preset", "reel", "tray", "extra"]:
 		var group: Array = []
 		for j in n:
 			if role[j] == want:
@@ -829,7 +752,7 @@ func _puppet_launch(balls: Array) -> void:
 			await FightWait.seconds(scr, 0.25)
 		scr._reel_shown = []
 		scr._reels_armed = false
-	var gap := 0.26 if scr._nu_ui else 0.2  # (New UI: the orbs run one after another, 160 px apart)
+	var gap := 0.26  # (the orbs run one after another, 160 px apart)
 	var emerge: Array = []  # seconds from now until each ball comes up out of the port
 	emerge.resize(n)
 	emerge.fill(0.0)
@@ -838,20 +761,14 @@ func _puppet_launch(balls: Array) -> void:
 	var n_tray := role.count("tray")
 	# New UI: the balls come up out of the circle one after another, `gap` apart whatever way each one took (the next only starts when the one before has rolled away)
 	var nu_next := [0.0]
-	var pick_delay := func(default_d: float, mode: String, from_local: Vector2) -> float:
-		if not scr._nu_ui:
-			return default_d
+	var pick_delay := func(_default_d: float, mode: String, from_local: Vector2) -> float:
 		var rt := _slot_route_time(mode, from_local)
 		var e: float = maxf(nu_next[0], rt)
 		nu_next[0] = e + gap
 		return e - rt
-	var hud2_emerge: Dictionary = _hud2_launch(order, role, balls, twin_of, from_pt, spawn) if scr._machine.headless else {}
 	for j in order:
 		var ic = balls[j][0]  # (untyped: it may have been freed while the reels spun, e.g. the tutorial moved on)
 		if not is_instance_valid(ic) or role[j] == "preset":
-			continue
-		if hud2_emerge.has(j):  # (Puppet HUD ver 2: the vertical tube is simulated as a whole, see _hud2_launch)
-			emerge[j] = hud2_emerge[j]
 			continue
 		if role[j] == "reel":  # (the real ball falls from behind the cabinet into the bottom funnel; the faces on the reels are only pictures and stay until the next roll)
 			var rc: Vector2 = scr._machine.reel_center(reel_of[j])
@@ -880,15 +797,11 @@ func _puppet_launch(balls: Array) -> void:
 	for j in order:
 		if role[j] != "preset":
 			rollers.append(balls[j])
-	var nu_b := _nu_brake(port_x, rollers.map(func(b): return b[1])) if scr._nu_ui and not rollers.is_empty() else 0.0
+	var nu_b := _nu_brake(port_x, rollers.map(func(b): return b[1])) if not rollers.is_empty() else 0.0
 	for r in rollers.size():
 		var j: int = balls.find(rollers[r])
 		last_emerge = maxf(last_emerge, float(emerge[j]))
-		if scr._nu_ui:
-			last_emerge = maxf(last_emerge, _nu_roll(rollers[r][0], rollers[r][1], float(emerge[j]), port_x, nu_b, FightScreen.NU_TUBE_SPEED))
-			continue
-		var dx := port_x - float(rollers[r][1].x)
-		_roll_ball(rollers, r, port_x, 0.25 + maxf(0.0, dx) / 820.0, float(emerge[j]))
+		last_emerge = maxf(last_emerge, _nu_roll(rollers[r][0], rollers[r][1], float(emerge[j]), port_x, nu_b, FightScreen.NU_TUBE_SPEED))
 	_tube_hold_until = Time.get_ticks_msec() + int((last_emerge + 1.0) * 1000.0)  # the reels show the next draw again a second after the last ball is out
 	scr._tube_prep = false
 	scr._machine.busy = false  # (the faces of the reels are on their way out)
@@ -898,229 +811,6 @@ func _puppet_launch(balls: Array) -> void:
 		_roll_next_on_reels(last_emerge)  # (as soon as these balls are in the Bag, the lever is pulled for the next turn's draw)
 	if rollers.is_empty():
 		scr._h_hud._resort_bag()  # (nothing rolled: nothing else will sort the Bag)
-
-
-## ---- Puppet HUD ver 2: the Essence in the vertical tube are real objects ---------------------------------------------------------------------------------------------
-## They stand one above the other in the tube (the first one in at the bottom, at the bend), nobody passes anybody, and they leave in the order they came in. A launch is
-## simulated once (every 1/60 s: gravity down the tube, a ball is stopped by the one below it, the lowest one is let go after it has waited a moment, the next ones one gap
-## later) and every ball then plays back its own track along the tube's centre line (top, down, round the bend, into the hole).
-
-
-func _hud2_track() -> Array:
-	var L = NewUiLayout
-	var k: float = Hud2Layout.K
-	var out: Array = []
-	for p in Hud2Layout.track_pts():  # (drop, the first waiting places, the bend, and for MinhHUD the loop round the flask)
-		out.append(p * k - L.BAG_AT)
-	out.append(Vector2(L.MOUTH_X, L.TUBE_ROW_Y))
-	return out
-
-
-func _hud2_at(track: Array, s: float) -> Vector2:
-	var acc := 0.0
-	for i in track.size() - 1:
-		var seg: float = track[i].distance_to(track[i + 1])
-		if s <= acc + seg or i == track.size() - 2:
-			return track[i].lerp(track[i + 1], clampf((s - acc) / maxf(seg, 0.001), 0.0, 1.0))
-		acc += seg
-	return track[track.size() - 1]
-
-
-## How far down the track (px) the point `p` is (the nearest point of the track).
-func _hud2_project(track: Array, p: Vector2) -> float:
-	var best := 0.0
-	var best_d := INF
-	var acc := 0.0
-	for i in track.size() - 1:
-		var a: Vector2 = track[i]
-		var b: Vector2 = track[i + 1]
-		var seg := a.distance_to(b)
-		var u := clampf((p - a).dot(b - a) / maxf(seg * seg, 0.001), 0.0, 1.0)
-		var d := p.distance_to(a.lerp(b, u))
-		if d < best_d:
-			best_d = d
-			best = acc + u * seg
-		acc += seg
-	return best
-
-
-## The furthest down the track a ball can be when the one below it is at `s_prev`: their centres must be a whole ball apart in a straight line (round the bend, along the track
-## alone is not enough).
-func _hud2_behind(track: Array, s_prev: float, pitch: float) -> float:
-	var p := _hud2_at(track, s_prev)
-	var d := s_prev - pitch
-	while d > -400.0 and _hud2_at(track, d).distance_to(p) < pitch:
-		d -= 1.5
-	return d
-
-
-func _hud2_released_before(st: PackedInt32Array, i: int) -> bool:
-	return i == 0 or st[i - 1] >= 2
-
-
-## Sets up the whole launch: `order` is the order the balls go in. Returns ball index -> seconds from now until it is in the hole (where _nu_roll takes it on).
-func _hud2_launch(order: Array, role: Array, balls: Array, twin_of: Dictionary, from_pt: Vector2, spawn: bool) -> Dictionary:
-	var track := _hud2_track()
-	var pitch: float = Hud2Layout.STACK_STEP * Hud2Layout.K
-	var s_bend: float = track[0].distance_to(track[1]) + track[1].distance_to(track[2])
-	var s_hole: float = s_bend
-	for i in range(2, track.size() - 1):
-		s_hole += track[i].distance_to(track[i + 1])
-	var half := Vector2(FightScreen.BAG_PX, FightScreen.BAG_PX) / 2.0
-	var entries: Array = []  # {j, ic, s0 (already in the tube) or -1, kind, fly, enter}
-	var twins: Array = twin_of.values()
-	var stay_top := INF  # the highest of the Essence that stay in the tube for a later turn: new ones come to rest on top of them
-	for c in _pending:
-		if is_instance_valid(c) and not twins.has(c):
-			stay_top = minf(stay_top, _hud2_project(track, c.position + c.size / 2.0))
-	var residents: Array = []
-	for j in order:
-		if role[j] == "tray" and is_instance_valid(balls[j][0]):
-			var lying = twin_of[j]
-			var s0 := _hud2_project(track, lying.position + lying.size / 2.0) if is_instance_valid(lying) else s_bend
-			_pending.erase(lying)
-			if is_instance_valid(lying):
-				lying.queue_free()  # (the real ball takes over from the one lying there, at the same place)
-			residents.append({"j": j, "ic": balls[j][0], "s0": s0, "kind": "tray", "fly": 0.0, "enter": 0.0})
-	residents.sort_custom(func(a, b): return a.s0 > b.s0)  # (the lowest is first)
-	entries.append_array(residents)
-	var k_new := 0
-	for j in order:
-		if role[j] == "preset" or role[j] == "tray" or not is_instance_valid(balls[j][0]):
-			continue
-		var kind := "pop"
-		if role[j] == "reel":
-			kind = "reel"
-		elif from_pt != Vector2.INF and not spawn:
-			kind = "from"
-		var fly: float = {"from": 0.5, "pop": 0.28, "reel": 0.0}[kind]
-		var from_l := (from_pt - scr._stock_row.global_position) if kind == "from" else Vector2.ZERO
-		entries.append({"j": j, "ic": balls[j][0], "s0": -1.0, "kind": kind, "fly": fly, "enter": fly + 0.15 + k_new * 0.2, "from": from_l})
-		k_new += 1
-	var n := entries.size()
-	# --- the simulation
-	var s := PackedFloat32Array()
-	var v := PackedFloat32Array()
-	var st := PackedInt32Array()  # 0 not in yet, 1 in the tube, 2 let go, 3 in the hole
-	var landed := PackedFloat32Array()
-	var start_i := PackedInt32Array()
-	var track_s: Array = []
-	for i in n:
-		s.append(entries[i].s0 if entries[i].s0 >= 0.0 else 0.0)
-		v.append(0.0)
-		st.append(1 if entries[i].s0 >= 0.0 else 0)
-		landed.append(0.0 if entries[i].s0 >= 0.0 else -1.0)
-		start_i.append(0)
-		track_s.append(PackedFloat32Array())
-	var last_release := -999.0
-	var step := 0
-	var done := 0
-	var t_hole := PackedFloat32Array()
-	t_hole.resize(n)
-	while done < n and step < 3000:
-		var t := step * FightScreen.HUD2_DT
-		for i in n:
-			if st[i] == 3:
-				continue
-			var below_gone := i == 0 or st[i - 1] == 3
-			if st[i] == 0:
-				if t >= float(entries[i].enter) and (i == 0 or (st[i - 1] != 0 and (st[i - 1] == 3 or s[i - 1] >= pitch))):
-					st[i] = 1
-					s[i] = 0.0
-					start_i[i] = step
-				else:
-					continue
-			var lim := INF
-			if i > 0 and st[i - 1] != 3:
-				lim = _hud2_behind(track, s[i - 1], pitch)
-			if st[i] == 1:
-				lim = minf(lim, s_bend if below_gone else INF)
-				if stay_top < INF:
-					lim = minf(lim, stay_top - pitch)
-				v[i] = minf(v[i] + FightScreen.HUD2_G * FightScreen.HUD2_DT, FightScreen.NU_TUBE_SPEED)
-				s[i] = minf(s[i] + v[i] * FightScreen.HUD2_DT, lim)
-				if s[i] >= lim - 0.001:
-					v[i] = 0.0
-					if landed[i] < 0.0:
-						landed[i] = t
-					if t - landed[i] >= FightScreen.HUD2_HOLD and t - last_release >= FightScreen.HUD2_GAP and _hud2_released_before(st, i):
-						st[i] = 2
-						last_release = t
-			else:
-				v[i] = minf(v[i] + FightScreen.HUD2_ACC * FightScreen.HUD2_DT, FightScreen.NU_TUBE_SPEED)
-				s[i] = minf(s[i] + v[i] * FightScreen.HUD2_DT, lim)
-				if s[i] >= s_hole:
-					s[i] = s_hole
-					st[i] = 3
-					t_hole[i] = t
-					done += 1
-			track_s[i].append(s[i])
-		step += 1
-	# --- playback
-	var out := {}
-	var turns := maxf(1.0, roundf(s_hole / (PI * FightScreen.BAG_PX)))
-	for i in n:
-		var e: Dictionary = entries[i]
-		var ic: ElementIcon = e.ic
-		var samples: PackedFloat32Array = track_s[i]
-		if samples.is_empty():
-			continue
-		ic.set_meta("rolling", true)
-		ic.rotation = 0.0
-		ic.scale = Vector2.ONE * _ball_k()
-		var t_in: float = start_i[i] * FightScreen.HUD2_DT
-		var count := samples.size()
-		var tw := ic.create_tween()
-		if e.kind == "tray":  # (it already stands in the tube)
-			ic.position = _hud2_at(track, samples[0]) - half
-			ic.modulate.a = 1.0
-		else:
-			ic.modulate.a = 0.0
-			ic.position = Vector2(scr._machine.port_center().x + 400.0, PuppetLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)  # (parked out of the way until its turn)
-			var top := _hud2_at(track, 0.0)
-			var fly: float = e.fly
-			tw.tween_interval(maxf(0.0, t_in * 1.0 - fly))
-			if e.kind == "from":
-				var from_l: Vector2 = e.from
-				tw.tween_callback(func() -> void:
-					if is_instance_valid(ic):
-						ic.modulate.a = 1.0
-						ic.scale = Vector2.ONE * 0.4)
-				tw.tween_method(func(u: float) -> void:
-					if is_instance_valid(ic):
-						var ease_u := u * u * (3.0 - 2.0 * u)
-						ic.position = from_l.lerp(top, ease_u) + Vector2(0.0, -110.0 * sin(u * PI)) - half
-						ic.rotation = -u * TAU * 1.5
-						ic.scale = Vector2.ONE * lerpf(0.4, _ball_k(), minf(1.0, u * 2.0)), 0.0, 1.0, fly)
-			elif e.kind == "pop":
-				tw.tween_callback(func() -> void:
-					if is_instance_valid(ic):
-						ic.modulate.a = 0.0
-						ic.scale = Vector2.ONE * 0.3)
-				tw.tween_method(func(u: float) -> void:
-					if is_instance_valid(ic):
-						ic.position = top + Vector2(0.0, lerpf(80.0 if Hud2Layout.minh else -80.0, 0.0, u * u)) - half
-						ic.modulate.a = minf(1.0, u * 4.0)
-						ic.scale = Vector2.ONE * lerpf(0.3, _ball_k(), minf(1.0, u * 2.0)), 0.0, 1.0, fly)
-			else:
-				tw.tween_callback(func() -> void:
-					if is_instance_valid(ic):
-						ic.position = top - half
-						ic.modulate.a = 1.0)
-		var dur := maxf(FightScreen.HUD2_DT, (count - 1) * FightScreen.HUD2_DT)
-		tw.tween_method(func(u: float) -> void:
-			if not is_instance_valid(ic):
-				return
-			var f := u * float(count - 1)
-			var a := int(f)
-			var sv := lerpf(samples[a], samples[mini(a + 1, count - 1)], f - a)
-			ic.position = _hud2_at(track, sv) - half
-			ic.rotation = -TAU * turns * (sv / s_hole), 0.0, 1.0, dur)
-		tw.tween_callback(func() -> void:
-			if is_instance_valid(ic):
-				ic.rotation = -TAU * turns)
-		out[e.j] = t_hole[i]
-	return out
 
 
 ## ---- New UI: the Essence of the machine run straight out of the tube into the Bag tray ----------------------------------------------------------------------------

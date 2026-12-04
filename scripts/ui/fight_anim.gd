@@ -40,7 +40,7 @@ func _card_zoom(card: SpellCard, big: bool) -> void:
 	var fit := card.base_scale
 	var s := 1.0 if big else fit
 	# grow upwards and around its centre so it doesn't cover the chant area
-	var off := Vector2(-(SpellCard.W * (s - fit)) / 2.0, -(SpellCard.H * (s - fit)))
+	var off := Vector2(-(card.size.x * (s - fit)) / 2.0, -(card.size.y * (s - fit)))  # (card.size: landscape, or the carnival's portrait card)
 	var tw := card.create_tween()
 	tw.set_parallel()
 	tw.tween_property(card, "scale", Vector2(s, s), 0.12)
@@ -265,6 +265,7 @@ func _after_turn() -> void:
 		await _finish()
 	else:
 		scr.tut.emit("turn_start", scr.fight.turn)
+		ShowFx.your_turn(scr)
 		if scr.fight.player.stun_turns > 0:
 			await _stunned_turn()
 
@@ -294,8 +295,11 @@ func _charge_count() -> int:
 
 func _finish() -> void:
 	scr.busy = true
+	for e in scr.fight.enemies:  # (any defeated enemy still standing breaks now)
+		if e.is_dead():
+			e.set_meta("ko_done", true)
+	_cull_dead()
 	var dillo: Array = scr.fight.enemies.filter(func(e): return e.has_passive("armadillo") and e.is_dead())
-	scr._h_hud._lift_act_sign()
 	if scr.fight.won and not dillo.is_empty():
 		await scr._h_talk._armadillo_ending(dillo[0])
 	for r in scr.fight.enemies.filter(func(e): return e.has_meta("yielded")):
@@ -311,6 +315,7 @@ func _finish() -> void:
 			Audio.play_music_after("map", minf(Audio.get_sfx_length("boss_defeat"), 4.0))
 		var sign_kind := "boss_defeated" if boss_win else ("perfect_victory" if perfect_run else "victory")  # (a boss always gets its own red board)
 		var sign_text := "Boss Defeated!" if boss_win else ("Perfect Victory!" if perfect_run else "Victory!")
+		scr._stage.clear_props()  # (the user 2026-12-01: while the sign hangs, the props go the way they came: lifted out on strings, folded down)
 		await scr._stage.drop_sign(sign_text, Color(0.55, 0.08, 0.06) if boss_win else Color(0.30, 0.17, 0.07), sign_kind).finished
 		await FightWait.seconds(scr, 1.0)
 		await scr._h_hud._hud_down()
@@ -470,21 +475,15 @@ func _power_fly(sp: Dictionary) -> void:
 	Audio.play("artifact_get", -6.0)
 
 
-## The Release button shines in a slow pulse (brighter and, but for Puppet HUD ver 2, a touch bigger) while it's the thing to press.
+## The Release button shines in a slow pulse (brighter) while it's the thing to press.
 func _pulse_release() -> void:
 	if scr._cast_btn == null:
 		return
 	if scr._release_glow and not scr.busy and not scr._cast_btn.disabled:
 		var s := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU / 1.1)
 		scr._cast_btn.modulate = Color(1.0 + 0.45 * s, 1.0 + 0.38 * s, 1.0 + 0.15 * s)
-		if scr._minh_disc != null:  # (MinhHUD: the picture is the round button's, not the Button's)
-			scr._minh_disc.glow = s
-			scr._minh_disc.queue_redraw()
 		# (the Release button only blinks brighter: it NEVER grows, in any theme)
-	elif scr._cast_btn.scale != Vector2.ONE or scr._cast_btn.modulate != Color.WHITE or (scr._minh_disc != null and scr._minh_disc.glow != 0.0):
-		if scr._minh_disc != null:
-			scr._minh_disc.glow = 0.0
-			scr._minh_disc.queue_redraw()
+	elif scr._cast_btn.scale != Vector2.ONE or scr._cast_btn.modulate != Color.WHITE:
 		scr._cast_btn.modulate = Color.WHITE
 		scr._cast_btn.scale = Vector2.ONE
 
@@ -699,16 +698,26 @@ func _necro_peek(e: EnemyState) -> void:
 	tw.tween_property(v.creature, "rotation", EnemyView.PEEK_TILT, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
+## Whether a defeated enemy's puppet breaks now (the Veiled Eyes at 0 Essence do not break: the veil falls and the same puppet
+## unfolds; the Invoker rises again: his own burst-and-reform plays; the Armadillo's ending plays; a knocked hand stays).
+func _breaks_now(e: EnemyState) -> bool:
+	return _breakable(e) and not scr._h_hud._awaits_ko(e)
+
+
+func _breakable(e: EnemyState) -> bool:
+	return e.is_dead() and not e.knocked and not scr._h_hud._hand_going_down(e) and not e.has_passive("armadillo") and not e.has_meta("yielded") and not (e.has_passive("veil_falls") and e.phase == 1) and not (e.has_passive("invoker_rebirth") and e.phase == 1) and not (e.has_passive("yy_rebirth") and e.phase == 1)
+
+
 ## Puppet Stage: the views of enemies that were defeated break into pieces and leave; the others stay as they are.
 func _cull_dead() -> void:
 	if scr._enemy_row == null:
 		return
 	for e in scr._views.keys():
-		if e.is_dead() and not e.knocked and not scr._h_hud._hand_going_down(e) and not e.has_passive("armadillo") and not e.has_meta("yielded") and not (e.has_passive("veil_falls") and e.phase == 1) and not (e.has_passive("invoker_rebirth") and e.phase == 1) and not (e.has_passive("yy_rebirth") and e.phase == 1):  # (the Veiled Eyes at 0 Essence do not break: the veil falls and the same puppet unfolds; the Invoker rises again: his own burst-and-reform plays)
+		if _breaks_now(e):
 			var old: EnemyView = scr._views[e]
 			scr._views.erase(e)
 			if is_instance_valid(old):
-				if is_instance_valid(old.creature):
+				if is_instance_valid(old.creature) and not old.creature.has_meta("shattered"):  # (already broken in its killing swing: "enemy_dies")
 					if old.creature.has_rig():
 						_shatter_arm(old.creature)
 					else:
@@ -1001,19 +1010,27 @@ func _anim_event(ev: Dictionary) -> void:
 			await _enemy_attack(ev)
 		"enemy_dies":  # (2026-11-27: a kill is a moment: a hit-stop, a shake, a burst of light from where it stood)
 			Audio.play("enemy_defeat")
+			if ev.enemy != null:
+				ev.enemy.set_meta("ko_done", true)  # (its puppet stood until now: FightHud._awaits_ko)
 			var dv: EnemyView = scr._views.get(ev.enemy)
-			if dv != null and is_instance_valid(dv) and is_instance_valid(dv.creature):
-				var at := dv.creature.global_position + dv.creature.size / 2.0 - scr._fx.global_position
-				var fx := Vfx.make(scr._fx, 82)
-				fx.glow(at, 300.0, Color(1.0, 0.85, 0.55), 0.5)
-				fx.glow(at, 140.0, Color(1, 1, 1, 1.0), 0.18)
-				fx.ring(at, 20.0, 260.0, Color(1.0, 0.9, 0.6), 0.5, 12.0)
-				fx.ring(at, 10.0, 160.0, Color(1, 1, 1, 0.9), 0.3, 6.0, 0.06)
-				fx.burst(at, 40, Color(1.0, 0.8, 0.45), Vector2(220, 640), Vector2(0.4, 0.8), Vector2(5, 11))
-				fx.burst(at, 10, Color(0.5, 0.45, 0.4, 0.8), Vector2(40, 140), Vector2(0.7, 1.2), Vector2(14, 24), Vfx.SMOKE)
-			_hitstop(0.1)
-			_shake(10.0)
-			await _wait(0.2)
+			var shot := dv != null and is_instance_valid(dv) and is_instance_valid(dv.creature) and dv.creature.has_meta("shattered")
+			if shot:  # (the killing blow already broke it as it landed, with its freeze and shake: _shot_break)
+				await _wait(0.2)
+			else:
+				if dv != null and is_instance_valid(dv) and is_instance_valid(dv.creature) and _breaks_now(ev.enemy):
+					_shot_break(dv, dv.creature.global_position + dv.creature.size / 2.0)  # (a death with no blow to carry it, Burn, Thorns: it breaks where it hangs)
+				if dv != null and is_instance_valid(dv) and is_instance_valid(dv.creature):
+					var at := dv.creature.global_position + dv.creature.size / 2.0 - scr._fx.global_position
+					var fx := Vfx.make(scr._fx, 82)
+					fx.glow(at, 300.0, Color(1.0, 0.85, 0.55), 0.5)
+					fx.glow(at, 140.0, Color(1, 1, 1, 1.0), 0.18)
+					fx.ring(at, 20.0, 260.0, Color(1.0, 0.9, 0.6), 0.5, 12.0)
+					fx.ring(at, 10.0, 160.0, Color(1, 1, 1, 0.9), 0.3, 6.0, 0.06)
+					fx.burst(at, 40, Color(1.0, 0.8, 0.45), Vector2(220, 640), Vector2(0.4, 0.8), Vector2(5, 11))
+					fx.burst(at, 10, Color(0.5, 0.45, 0.4, 0.8), Vector2(40, 140), Vector2(0.7, 1.2), Vector2(14, 24), Vfx.SMOKE)
+				_hitstop(0.1)
+				_shake(10.0)
+				await _wait(0.2)
 		"move_cancelled":  # (your chant held an enemy move's pattern: its marbles hit the card one by one and it breaks, test mana hungry_1)
 			await _break_anti(ev)
 		"anti_cast":  # (an enemy's big move goes off from its card, looking like what it does)
@@ -2137,10 +2154,10 @@ func _spell_fly(ev: Dictionary) -> void:
 		var tv: EnemyView = scr._views.get(e)
 		if tv != null and is_instance_valid(tv.creature):
 			tv.creature.hit_side = _arrival_side(from, tv.creature.global_position + tv.creature.size / 2.0)
+			tv.creature.hit_dir = _arrival_dir(from, tv.creature.global_position + tv.creature.size / 2.0)
 	if cid in ["embracing_the_pain", "full_glass"]:
 		scr._h_hud._refresh_all()  # (the HP lost shows now, as the blood is drawn out)
-	if cid in ["aoles_magic", "insight_of_the_pianist"] and src == "":  # (the old game's infuse: the card's elements twist and fuse into a new one, which flies to the end of your chant)
-		await _infuse_show(ev)
+	if cid in ["aoles_magic", "insight_of_the_pianist"] and src == "":  # (no show here: the new marble rises over the card for you to drag into the chant, MarbleBridge._place_pending; the user 2026-11-30)
 		return
 	var info: Dictionary = ev.get("info", {}).duplicate()
 	if scr._hp_bar != null and is_instance_valid(scr._hp_bar):
@@ -2150,12 +2167,15 @@ func _spell_fly(ev: Dictionary) -> void:
 		if not gm.is_empty():
 			info["chant"] = gm
 	var on_foes := not targets.is_empty()
+	if targets.any(func(e): return e.is_dead()):  # (a killing blow: none of its effects freeze the game, see _shot_break)
+		_no_stop_until = Time.get_ticks_msec() + 2500
 	var spots := [Vector3(from.x, from.y, 190.0)]
 	for d: Dictionary in dests:
 		spots.append(Vector3(d.body.x, d.body.y, 200.0 if on_foes else 280.0))
 	var dims := bool(ev.get("big", false))  # (the house lights go down for big cards only: Durability 1, Stun, 4+ marbles; the user 2026-11-30)
 	if dims:
-		_spot(spots, 1.6)
+		_spot(spots, 1.6, ShowFx.spot_tint(col))
+	ShowFx.cast(scr, String(ev.spell.get("full_pattern", ev.spell.get("pattern", ""))), dests, col, dims)
 	var big := dims or int(ev.eff.get("n", 1)) >= 8
 	if CardFx.has(cid) and src == "" and op != "draw":  # (a marble card: its own effect, made of what it does and its name)
 		var chant :=scr._chant_row.get_global_rect().get_center() if scr._chant_row != null and scr._chant_row.is_visible_in_tree() else from + Vector2(0, -200)
@@ -2165,7 +2185,10 @@ func _spell_fly(ev: Dictionary) -> void:
 			info)  # (how many hits the cast makes, the marbles you own, your chant's marbles: Cyclone, Implosion, Glass Cannon)
 		if cid == "thunderstorm":
 			_storm_cloud()
-		_after_cast(cw, dests, Color(CardFx.light_of(cid)), on_foes, big, dims)
+		var wet := String(CardFx.CARDS.get(cid, ["", "", ""])[1]) == "water"
+		if wet:
+			_wet_until = Time.get_ticks_msec() + int((cw + 1.2) * 1000.0)  # (its hit lands as water too: _hit_juice)
+		_after_cast(cw, dests, Color(CardFx.light_of(cid)), on_foes, big, dims, wet)
 		if cw > 0.0:
 			await _wait(cw)
 		return
@@ -2176,17 +2199,20 @@ func _spell_fly(ev: Dictionary) -> void:
 
 
 ## The lights stay down until the spell has landed and settled; where it lands gets _impact_light.
-func _after_cast(wait: float, dests: Array, col: Color, on_foes: bool, big: bool, dims := false) -> void:
+func _after_cast(wait: float, dests: Array, col: Color, on_foes: bool, big: bool, dims := false, wet := false) -> void:  # (wet: water lands as water, no light: the user 2026-12-04)
 	if dims and scr.stage_light != null and is_instance_valid(scr.stage_light):
 		scr.stage_light.hold(wait + 0.9)
 	if dests.is_empty():
 		return
 	if wait <= 0.0:
-		_impact_light(dests, col, on_foes, big)
+		if not wet:
+			_impact_light(dests, col, on_foes, big)
+			ShowFx.impact(scr, dests, col, on_foes, dims)
 		return
 	scr.get_tree().create_timer(wait).timeout.connect(func() -> void:
-		if is_instance_valid(scr):
-			_impact_light(dests, col, on_foes, big))
+		if is_instance_valid(scr) and not wet:
+			_impact_light(dests, col, on_foes, big)
+			ShowFx.impact(scr, dests, col, on_foes, dims))
 
 
 var _fx_back: Control
@@ -2253,6 +2279,7 @@ func _break_anti(ev: Dictionary) -> void:
 		await _wait(0.17)
 	await _wait(fly + 0.15)
 	if is_instance_valid(card):
+		ShowFx.broken(scr, card)
 		await _shatter_anti(card, v)
 
 
@@ -2704,6 +2731,16 @@ func _forge_one(id: String, from: Vector2, bar: TicketBar, slot: int) -> void:
 
 ## Which way (+1 right, -1 left) a projectile from `from` is travelling as it reaches `to`, on CardFx's curve (it swings out
 ## over the top on the far side, then comes in).
+## The way a spell is travelling as it lands (it flies on an arc: the end of the arc, see _arrival_side).
+func _arrival_dir(from: Vector2, to: Vector2) -> Vector2:
+	var d := to - from
+	var side := d.orthogonal().normalized()
+	if side.y > 0.0:
+		side = -side
+	var ctrl := (from + to) / 2.0 + side * d.length() * 0.77
+	return (to - ctrl).normalized()
+
+
 func _arrival_side(from: Vector2, to: Vector2) -> float:
 	var d := to - from
 	var side := d.orthogonal().normalized()
@@ -3026,11 +3063,9 @@ func _mend_light(caster: EnemyState, gains: Array) -> void:
 	await _wait(maxf(dur, 0.62 + dests.size() * 0.13 + 0.25))
 
 
-## Where what lands on you lands: the middle of the HP tray (Puppet), the Keeper's panel otherwise.
+## Where what lands on you lands: the middle of the HP bar.
 func _player_point() -> Vector2:
-	if scr._puppet_hud:
-		return scr._player_panel.get_global_rect().get_center()
-	return scr._player_panel.global_position + Vector2(240, 50)
+	return scr._player_panel.get_global_rect().get_center()
 
 
 ## Where the enemies' attacks land: the middle of your Chant bar (they used to go for the HP bar; the HP still drops, and its bar still cracks on a block).
@@ -3086,6 +3121,7 @@ func _enemy_turn_start(ev: Dictionary) -> void:
 		v.modulate = Color.WHITE if v == actor else Color(0.55, 0.55, 0.6)
 	if actor == null:
 		return
+	ShowFx.enemy_turn(scr, actor)
 	if not ev.enemy.has_passive("behind_shield"):  # (the Necromancer doesn't step forward: he leans out, see _necro_peek)
 		var tw := actor.creature.create_tween()
 		actor.creature.pivot_offset = actor.creature.size / 2.0
@@ -3293,7 +3329,10 @@ func _foe_strike(v: EnemyView, ev: Dictionary, target: Vector2) -> void:
 		fx.sigil(at + Vector2(0, r * 0.9), r * 1.5, Color(1.0, 0.3, 0.25, 0.8), wind + 0.4, 6, 0.0, 0.3, 2.0)
 		_quake(wind, 3.0 + 4.0 * heavy)
 	Audio.play("spell_glow", -10.0, 0.7)
+	var path := AttackPath.make(scr._fx, body - scr._fx.global_position, target - scr._fx.global_position, col.lerp(Color(1.0, 0.3, 0.25), 0.4), wind * 0.9)  # (its way to you draws itself while it winds up, the user 2026-12-02)
 	await _wait(wind)
+	if is_instance_valid(path):
+		path.fire()
 	if not is_instance_valid(c):
 		return
 	# the strike
@@ -3826,7 +3865,7 @@ func _foe_self(v: EnemyView, kind: String) -> void:
 	var self_word := {"block": "Shield", "armor": "Armor", "guard": "Guard", "heal": "Heal", "mend": "Heal", "regen": "Regen",
 		"regrow": "Regrow", "revive": "Revive", "resurrect": "Revive", "thorns": "Thorns", "thorns_team": "Thorns", "grow_thorns": "Thorns",
 		"cleanse_self": "Cleanse", "cleanse": "Cleanse", "foe_dodge": "Dodge", "ethereal": "Ethereal", "mirror": "Mirror",
-		"power": "Power", "empower": "Power", "charge": "Charge", "charging": "Charging", "summon": "Summon", "summon_clock": "Summon"}
+		"power": "Might", "empower": "Might", "charge": "Charge", "charging": "Charging", "summon": "Summon", "summon_clock": "Summon"}
 	if self_word.has(kind):  # (its word rises off it, in its keyword's colour: 2026-11-30)
 		pop_word(String(self_word[kind]), body + Vector2(0, -r * 0.9), 0.25)
 	if op != "":
@@ -3892,8 +3931,11 @@ var _stop_id := 0  # the latest hit-stop: only its own timer may end it
 
 
 ## Hit-stop: the game all but freezes for `sec` on a heavy impact. Overlapping stops don't add up: the later end wins.
+var _no_stop_until := 0  # (ticks msec: no hit-stop until then; a killing blow keeps its motion, the user 2026-12-03)
+
+
 func _hitstop(sec: float) -> void:
-	if not scr.is_inside_tree():
+	if not scr.is_inside_tree() or Time.get_ticks_msec() < _no_stop_until:
 		return
 	var until := Time.get_ticks_msec() + int(sec * 1000.0)
 	if until <= _stop_until:
@@ -4136,12 +4178,24 @@ func _pop_number(text: String, at: Vector2, col: Color, big := 0.0, outline := C
 ## A hit lands on an enemy: a white-hot core, a swelling red-gold glow, a ring, sparks flying off and a few slower
 ## embers; the creature jolts (harder for bigger hits); the damage pops over it; and from 8 damage on a short hit-stop
 ## and a shake, bigger with the blow.
+var _wet_until := 0  # (ticks msec: a water spell is landing; its hits show water, not light)
+
+
 func _hit_juice(v: EnemyView, n: int) -> void:
 	if not is_instance_valid(v) or not is_instance_valid(v.creature):
 		return
 	var k := clampf(float(n) / 20.0, 0.0, 1.0)
 	var at := v.creature.global_position + v.creature.size * Vector2(0.5, 0.45) - scr._fx.global_position
 	var fx := Vfx.make(scr._fx, 82)
+	if Time.get_ticks_msec() < _wet_until:  # (a water hit: no flash, no glow, a splash; the swing, the number and the shake as always)
+		fx.splash(at, Vector2(signf(v.creature.hit_side) if v.creature.hit_side != 0.0 else 1.0, -0.2), Color(0.35, 0.7, 1.0), 0.8 + k)
+		if n > 0:
+			v.creature.hit(lerpf(0.7, 2.0, k))
+		_shake(lerpf(4.0, 11.0, k))
+		ShowFx.big_number(scr, v, n)
+		if v.enemy != null and _breakable(v.enemy) and not v.creature.has_meta("shattered"):
+			_shot_break(v, at + scr._fx.global_position)
+		return
 	fx.glow(at, lerpf(60.0, 130.0, k), Color(1, 1, 1, 1.0), 0.1)
 	fx.glow(at, lerpf(120.0, 260.0, k), Color(1.0, 0.55, 0.3), 0.32)
 	fx.ring(at, 10.0, lerpf(70.0, 170.0, k), Color(1.0, 0.85, 0.6), 0.28, lerpf(5.0, 10.0, k))
@@ -4152,6 +4206,40 @@ func _hit_juice(v: EnemyView, n: int) -> void:
 	if n >= 8:
 		_hitstop(lerpf(0.04, 0.1, k))
 		_shake(lerpf(4.0, 11.0, k))
+	ShowFx.big_number(scr, v, n)
+	if v.enemy != null and _breakable(v.enemy) and not v.creature.has_meta("shattered"):
+		_shot_break(v, at + scr._fx.global_position)
+
+
+## The killing blow breaks the puppet on the frame it lands (the user 2026-12-01: "a swinging pendulum shot by a bullet"): the pieces blast
+## out the way the blow was travelling, the piece on its string swings out hard, a freeze, a shake, a flash at the impact.
+func _shot_break(v: EnemyView, impact: Vector2) -> void:
+	var cr := v.creature
+	if cr.has_rig() or cr.is_dragon() or not cr.rope_ok():
+		return  # (a Handyman hand, the Wyvern: their own endings)
+	var dir := cr.hit_dir
+	if dir.length() < 0.01:
+		var side := cr.hit_side if cr.hit_side != 0.0 else (1.0 if cr.global_position.x + cr.size.x / 2.0 > 960.0 else -1.0)
+		dir = Vector2(side, -0.15)
+	var ties: Array = []
+	for fr in EnemyRopes.points(RopeSets.rope_key(v.enemy.id, v.enemy.yin, v.enemy.phase)):
+		ties.append(cr.rope_point(fr))
+	if not PuppetShatter.spawn_shot(scr, cr, dir, impact, ties):
+		return
+	cr.set_meta("shattered", true)
+	cr.visible = false
+	var at := impact - scr._fx.global_position
+	var fx := Vfx.make(scr._fx, 84)
+	fx.glow(at, 160.0, Color(1, 1, 1, 1.0), 0.12)
+	fx.burst(at, 26, Color(1.0, 0.8, 0.5), Vector2(400, 1000), Vector2(0.2, 0.45), Vector2(3, 7), Vfx.SPARK, 0.0, 1.1, dir.angle())
+	fx.burst(at, 26, Color(0.55, 0.38, 0.22), Vector2(450, 1250), Vector2(0.5, 0.95), Vector2(5, 11), Vfx.SHARD, 0.0, 1.2, dir.angle())  # (splinters: more, faster)
+	fx.burst(at, 14, Color(0.4, 0.27, 0.15), Vector2(250, 700), Vector2(0.6, 1.1), Vector2(8, 14), Vfx.SHARD, 0.03, 1.6, (dir + Vector2.UP).angle())
+	# (the user 2026-12-03: no freeze on a kill, it stopped the blow's momentum: a hard shake instead, and any freeze running ends now)
+	_no_stop_until = Time.get_ticks_msec() + 400
+	_stop_until = 0
+	_stop_id += 1
+	Engine.time_scale = 1.0
+	_shake(18.0)
 
 
 ## Something good lands on you (heal, Shield, Power...): light at your HP, particles of its kind, a big number.

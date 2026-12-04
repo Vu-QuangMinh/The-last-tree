@@ -33,21 +33,10 @@ var busy := false  # a spin is going on: the preview must not touch the reels
 var xs := 1.0
 var xp := Vector2.ZERO
 var straight := false
-var funnel_old := Rect2()  # NewUI Ver2: where the funnel is (the machine's own old px; zero size = the old place)
-var funnel_flip := false  # NewUI Ver2: the funnel picture is mirrored
-var funnel_layers: Array = []  # NewUI Ver2: the funnel in two layers [[picture, Rect2 in strip px, "behind" (under the Essence) or "over"], ...]: the Essence sink in between them
-var mouth_strip := Vector2.INF  # NewUI Ver2: where a bonus Essence goes into the funnel (strip px)
-var connectors: Array = []  # NewUI Ver2: [[Rect2 (strip px), mirrored], ...] the tube's two end connectors, over the Essence
-var tube_strip := Rect2()  # NewUI Ver2: where the tube lies (strip px), drawn mirrored; zero size = the old place and the old clamp
 var drop_x := 1084.0  # where the Essence fall down behind the cabinet into the tube's row (strip px)
 var spawn_c := Vector2.INF
 var lever_shift := Vector2.ZERO
 var over := Control.new()  # (straight tube: its clamp, over the Essence)
-var funnel_back := Control.new()  # NewUI Ver2: the funnel's back layer, under the Essence. NOT in `back`: that one is scaled by `xs` and moved by `xp` (the old machine's px), but the layers' rects are in strip px like `over`'s
-## Puppet HUD ver 2 has no machine: `headless` keeps this object as the place the Essence's trips are planned from (they come in at `drop_at`, strip px, the top of the vertical tube,
-## and fall to the tray's row), draws nothing, and its reels and lever are over at once.
-var headless := false
-var drop_at := Vector2.ZERO
 
 var _lamps: Array = []
 var _lamp_on: Texture2D
@@ -67,7 +56,7 @@ var _face_els: Array = ["", "", ""]  # what each reel really shows (so Blind can
 
 
 func _funnel() -> Rect2:
-	return funnel_old if funnel_old.size != Vector2.ZERO else PuppetSlotMachine.FUNNEL_TOP
+	return PuppetSlotMachine.FUNNEL_TOP
 
 
 static func local(p: Vector2) -> Vector2:
@@ -135,10 +124,8 @@ static func _screen(t: TextureRect) -> TextureRect:
 
 
 func build() -> void:
-	for c in [back, behind, front, over, funnel_back]:
+	for c in [back, behind, front, over]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if headless:
-		return
 	# a plain soft shadow behind the cabinet and its funnel: the machine stands apart from the stage behind it
 	var body: Rect2 = PuppetSlotMachine.BODY
 	back.add_child(_shadow(body.grow(-2.0), 56.0, 1.0))
@@ -154,31 +141,11 @@ func build() -> void:
 		under.modulate.a = 0.5
 		behind.add_child(under)
 	# (no port hole in the Bag strip any more: the Essence roll straight out of the tube into the Bag)
-	if funnel_layers.is_empty():
-		var fun := _art("slot_funnel_top", _funnel())
-		fun.flip_h = funnel_flip
-		front.add_child(fun)
-	else:
-		for fl in funnel_layers:
-			var fp := _strip_pic(fl[0], fl[1].position)
-			fp.size = fl[1].size
-			fp.flip_h = funnel_flip
-			(funnel_back if fl[2] == "behind" else over).add_child(fp)  # (the back layer goes in `funnel_back`: not `behind`, which lies under the HUD plates, and not `back`, which is scaled and moved for the old machine's px: it landed 190 px too low and 20 % too big, under the Bag strip)
+	front.add_child(_art("slot_funnel_top", _funnel()))
 	if straight:
 		# the straight tube (UI/SlotMachine/slot_tube_straight.png, 2 px per pt) lies behind the Bag strip and goes in under the cabinet; its clamp is over the Essence
-		if tube_strip.size != Vector2.ZERO:
-			var tb := _strip_pic("slot_tube_straight", tube_strip.position)
-			tb.size = tube_strip.size
-			tb.flip_h = true
-			behind.add_child(tb)
-			for cn in connectors:  # (the two connectors: over the Essence, so they go in under them)
-				var cp := _strip_pic("nu2_connector", cn[0].position)
-				cp.size = cn[0].size
-				cp.flip_h = cn[1]
-				over.add_child(cp)
-		else:
-			behind.add_child(_strip_pic("slot_tube_straight", NewUiLayout.TUBE_AT))
-			over.add_child(_strip_pic("slot_tube_clamp", NewUiLayout.TUBE_CLAMP_AT))
+		behind.add_child(_strip_pic("slot_tube_straight", NewUiLayout.TUBE_AT))
+		over.add_child(_strip_pic("slot_tube_clamp", NewUiLayout.TUBE_CLAMP_AT))
 	else:
 		# the tube's glass over the Essence (Screen blend, 50 %: it only lightens, so they show through) and its metal (collars, clamps), under the cabinet
 		behind.add_child(_screen(_art("slot_tube_glass", PuppetSlotMachine.TUBE_GLASS)))
@@ -233,25 +200,17 @@ static func _strip_pic(tex_name: String, at: Vector2) -> TextureRect:
 # ------------------------------------------------------------------ places (Bag strip coordinates, centres)
 
 func reel_center(i: int) -> Vector2:
-	if headless:
-		return drop_at
 	return _x(local(Vector2(PuppetSlotMachine.REEL_X[i], PuppetSlotMachine.REEL_Y) + PuppetSlotMachine.REEL_SIZE / 2.0))
 
 
 ## The mouth of the top funnel: where a bonus Essence goes in.
 func funnel_top_mouth() -> Vector2:
-	if headless:
-		return drop_at + Vector2(0.0, -6.0)
-	if mouth_strip != Vector2.INF:
-		return mouth_strip
 	var r: Rect2 = _funnel()
 	return _x(local(Vector2(r.position.x + r.size.x / 2.0, r.position.y + 14.0)))
 
 
 ## Where an Essence enters the tube: just under the cabinet, still hidden behind it (there is no bottom funnel: the tube starts right under the cabinet).
 func funnel_bottom_in() -> Vector2:
-	if headless:  # (they fall down the vertical tube to where it bends)
-		return Vector2(drop_at.x, Hud2Layout.stack_pos(1).y)
 	if straight:  # (the Essence fall down behind the cabinet into the tube's row)
 		return Vector2(drop_x, NewUiLayout.TUBE_ROW_Y)
 	var r: Rect2 = PuppetSlotMachine.BODY
@@ -260,11 +219,7 @@ func funnel_bottom_in() -> Vector2:
 
 ## The centre line of the tube, from just under the funnel to the cap at the Bag strip's edge.
 func tube_path() -> Array:
-	if headless:  # (round the tube's bend, then left into the hole)
-		return [Hud2Layout.stack_pos(0), Vector2(NewUiLayout.MOUTH_X, NewUiLayout.TUBE_ROW_Y)]
 	if straight:  # (straight left along the row, under the cabinet, through the tube, to the edge of the Bag strip)
-		if NewUiLayout.v2:  # (NewUI Ver2: on under the Bag tray, to the hole, where it comes up: see FightScreen._slot_route)
-			return [Vector2(NewUi2Layout.BAG_EDGE_X - NewUiLayout.BAG_AT.x, NewUiLayout.TUBE_ROW_Y), Vector2(NewUiLayout.MOUTH_X, NewUiLayout.TUBE_ROW_Y)]
 		return [Vector2(NewUiLayout.MOUTH_X, NewUiLayout.TUBE_ROW_Y)]
 	var pts: Array = [local(Vector2(TUBE_X, PuppetSlotMachine.BODY.end.y + 2.0))]
 	var c := Vector2(TUBE_X - TUBE_R, TUBE_Y - TUBE_R)  # centre of the bend
@@ -313,8 +268,6 @@ func _set_lever(k: float) -> void:
 
 
 func lever_pull() -> void:
-	if headless:
-		return
 	if _lever_tw != null and _lever_tw.is_valid():
 		_lever_tw.kill()
 	_lever_tw = front.create_tween()
@@ -322,8 +275,6 @@ func lever_pull() -> void:
 
 
 func lever_return() -> void:
-	if headless:
-		return
 	if _lever_tw != null and _lever_tw.is_valid():
 		_lever_tw.kill()
 	_lever_tw = front.create_tween()
@@ -337,8 +288,6 @@ func set_blind(on: bool) -> void:
 	if blind == on:
 		return
 	blind = on
-	if headless:
-		return
 	for i in 3:
 		if _faces[i] != null and is_instance_valid(_faces[i]) and String(_face_els[i]) != "":
 			var keep: ElementIcon = _faces[i]
@@ -350,8 +299,6 @@ func set_blind(on: bool) -> void:
 
 
 func set_lamps(on: bool) -> void:
-	if headless:
-		return
 	for l in _lamps:
 		l.texture = _lamp_on if on else _lamp_off
 
@@ -397,8 +344,6 @@ func _face(el: String, temp := false) -> ElementIcon:
 
 
 func clear_face(i: int) -> void:
-	if headless:
-		return
 	if _faces[i] != null and is_instance_valid(_faces[i]):
 		_faces[i].queue_free()
 	_faces[i] = null
@@ -406,8 +351,6 @@ func clear_face(i: int) -> void:
 
 ## Put these Essence on the reels, one each, left to right ("" or nothing leaves a reel empty). `bounce`: they pop in.
 func set_faces(els: Array, bounce := false) -> void:
-	if headless:
-		return
 	for i in 3:
 		clear_face(i)
 		if i < els.size() and String(els[i]) != "":
@@ -423,8 +366,6 @@ func set_faces(els: Array, bounce := false) -> void:
 
 ## The reels spin for `dur` seconds (the lamps chase) and stop one after another, the last at `dur`, each on its Essence of `finals`.
 func spin(finals: Array, dur := 2.0) -> void:
-	if headless:
-		return
 	busy = true
 	for i in 3:
 		clear_face(i)
@@ -469,8 +410,6 @@ func spin(finals: Array, dur := 2.0) -> void:
 
 
 func set_faces_one(i: int, el: String) -> void:
-	if headless:
-		return
 	clear_face(i)
 	var ic := _face(el)
 	ic.position = (_boxes[i].size - ic.size) / 2.0
@@ -484,8 +423,6 @@ func set_faces_one(i: int, el: String) -> void:
 ## The Essence on reel i drops out of the machine (in front of the cabinet) and into the bottom funnel, starting `delay` seconds from now; from the funnel the real
 ## Essence takes over (behind it). `big`: the size of a real Essence. Returns how long the drop itself takes.
 func drop_front_orb(i: int, el: String, big: float, delay := 0.0) -> float:
-	if headless:
-		return 0.0
 	var a := reel_center(i)
 	var b := funnel_bottom_in()
 	var tw := front.create_tween()

@@ -2167,7 +2167,7 @@ func _charge_react(spell: Dictionary) -> void:
 		if e.yin != "" and col == e.yin:
 			e.power += 1
 			e.dmg_bonus += 1
-			_log("%s feeds on %s: Power %d." % [e.name, spell.get("name", "your spell"), e.power])
+			_log("%s feeds on %s: Might %d." % [e.name, spell.get("name", "your spell"), e.power])
 
 
 ## You gained Shield: an Enraged enemy gains Power +1 for each separate gain.
@@ -2178,7 +2178,7 @@ func _shield_gained(got: float) -> void:
 		if e.has_passive("shield_rage"):
 			e.power += 1
 			e.dmg_bonus += 1
-			_log("%s is enraged by your Shield: Power %d." % [e.name, e.power])
+			_log("%s is enraged by your Shield: Might %d." % [e.name, e.power])
 
 
 ## The Invoker: his spells stay over him the whole fight (all whole again, plus the second-wind ones, when he rises).
@@ -2793,7 +2793,7 @@ func _do_move(e: EnemyState, m: Dictionary) -> void:
 		"sing":
 			e.dmg_bonus += 1
 			e.power += 1
-			_log("%s sings: Power %d." % [e.name, e.power])
+			_log("%s sings: Might %d." % [e.name, e.power])
 		"brittle":
 			player.brittle_turns = maxi(player.brittle_turns, m.turns)
 			_log("%s makes you Brittle: you gain 50%% less Shield." % e.name)
@@ -2819,7 +2819,7 @@ func _do_move(e: EnemyState, m: Dictionary) -> void:
 				for x in alive():
 					x.dmg_bonus += m.n
 					x.power += m.n
-				_log("%s howls: every enemy gains %d Power." % [e.name, m.n])
+				_log("%s howls: every enemy gains %d Might." % [e.name, m.n])
 				return
 			var t := _random_one(e, m)
 			t.dmg_bonus += m.n
@@ -3026,7 +3026,7 @@ func _cleanup() -> void:
 				for s in alive().filter(func(x): return x.has_passive("avenger")):
 					s.power += 5
 					s.dmg_bonus += 5
-					_log("%s swears revenge: Power +5." % s.name)
+					_log("%s swears revenge: Might +5." % s.name)
 					anim.call({"type": "speech_lines", "enemy": s, "lines": ["No! Tasuke!", "I will avenge you!"]})
 			if e.has_passive("last_gasp"):
 				player.burn += 2

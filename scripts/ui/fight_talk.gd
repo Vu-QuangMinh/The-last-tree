@@ -29,8 +29,8 @@ func _talk() -> void:
 	for n in away:
 		homes[n] = n.position
 		n.position += away[n]
-	var faded: Array = [scr._bag_panel, scr._hp_bar, scr._hp_label, scr._player_panel, scr._arts, scr._arts_frame, scr._bottles_frame, scr._bottle_row, scr._status_row, scr._debuff_board].filter(func(n): return n != null and is_instance_valid(n))
-	if scr._nu_ui and scr._top_layer != null:
+	var faded: Array = [scr._bag_panel, scr._hp_bar, scr._hp_label, scr._player_panel, scr._arts, scr._bottle_row, scr._status_row].filter(func(n): return n != null and is_instance_valid(n))
+	if scr._top_layer != null:
 		faded.append(scr._top_layer)  # (New UI: its dark blocks, tabs and Menu are all in this layer: the conversation never stands over a HUD)
 	for n in faded:
 		(n as CanvasItem).modulate.a = 0.0  # (gone while you talk: back once you Engage)

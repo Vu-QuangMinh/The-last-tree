@@ -4,8 +4,8 @@ extends RefCounted
 ## pattern (marbles, order counts; "F" Fire, "W" Water, "A" Wind), and its numbers at each level (0 base, 1 and 2 the
 ## two upgrades: finding the card again in a run). What the numbers do is coded in MarblesFight._effect.
 ##
-## Keys of a level: d damage, hits, burn, shield, heal, weak, vuln, expose, stun, power, dodge, thorns, self (self
-## damage), sburn (self Burn), svuln (self Vulnerable), next (marbles next turn), x / y (card-specific numbers), plus
+## Keys of a level: d damage, hits, burn, shield, heal, weak, vuln, expose, stun, power, dodge, thorns, self ("Take N
+## damage": your Shield takes it first), lose ("Lose N HP": through your Shield), sburn (self Burn), svuln (self Vulnerable), next (marbles next turn), x / y (card-specific numbers), plus
 ## rep (Repeatable), dur (Durability per fight), cd (cooldown turns), at (charges to fire), all (every enemy).
 ## Card flags: t (needs a target), power (a Power: once cast, it works for the rest of the fight).
 
@@ -22,7 +22,7 @@ const C := {
 	"sharp_wind": {"p": "A", "n": "Sharp Wind", "t": true, "L": [{"expose": 1, "rep": 2}, {"expose": 1, "rep": 3}, {"expose": 1, "rep": 5}]},
 	"spark": {"p": "F", "n": "Spark", "t": true, "L": [{"d": 3, "rep": 2}, {"d": 5, "rep": 2}, {"d": 7, "rep": 2}]},
 	"steam_gun": {"p": "FW", "n": "Steam Gun", "t": true, "L": [{"x": 1, "dur": 1}, {"x": 1, "dur": 2}, {"x": 1, "dur": 3}]},  # (Durability 1 / 2 / 3, no more damage: 2026-11-27)
-	"firelance": {"p": "FA", "n": "Firelance", "t": true, "L": [{"burn": 2}, {"burn": 3}, {"burn": 4}]},  # (2 / 3 / 4: 2026-11-27)
+	"firelance": {"p": "FA", "n": "Firelance", "t": true, "L": [{"burn": 3}, {"burn": 4}, {"burn": 5}]},  # (3 / 4 / 5: one more, the user 2026-12-03)
 	"smoke_screen": {"p": "WF", "n": "Smoke Screen", "t": true, "L": [{"shield": 1, "weak": 1}, {"shield": 3, "weak": 1}, {"shield": 3, "weak": 3}]},
 	"splash": {"p": "W", "n": "Splash", "L": [{"shield": 2, "rep": 2}, {"shield": 3, "rep": 2}, {"shield": 4, "rep": 2}]},
 	"wave": {"p": "WA", "n": "Wave", "L": [{"x": 1}, {"x": 2}, {"x": 3}]},
@@ -40,7 +40,7 @@ const C := {
 	"chosen_one": {"p": "FAW", "n": "Chosen One", "t": true, "L": [{"d": 3, "x": 3}, {"d": 3, "x": 5}, {"d": 3, "x": 10}]},
 	"updraft": {"p": "FAA", "n": "Updraft", "L": [{"shield": 2, "next": 1}, {"shield": 4, "next": 1}, {"shield": 2, "next": 2}]},
 	"alcohol": {"p": "WFF", "n": "Alcohol", "L": [{"power": 1, "sburn": 3}, {"power": 1, "sburn": 2}, {"power": 1}]},
-	"cyclone": {"p": "WFW", "n": "Cyclone", "t": true, "L": [{"x": 2}, {"x": 3}, {"x": 4}]},
+	"cyclone": {"p": "WFW", "n": "Cyclone", "t": true, "L": [{"x": 1}, {"x": 2}, {"x": 3}]},  # (1 damage and 1 Shield per Water card, the user 2026-12-03)
 	"heat_armor": {"p": "WFA", "n": "Heat Armor", "L": [{"thorns": 2, "shield": 2}, {"thorns": 3, "shield": 3}, {"thorns": 4, "shield": 4}]},  # (+ Shield as much, the user 2026-11-28)
 	"water_gun": {"p": "WWF", "n": "Water Gun", "t": true, "L": [{"x": 2}, {"x": 3}, {"x": 4}]},  # (2026-11-22: x damage, +x per card with Water cast before it this turn)
 	"ocean": {"p": "WWW", "n": "Ocean", "L": [{"shield": 5}, {"shield": 7}, {"shield": 9}]},
@@ -92,7 +92,7 @@ const C := {
 	"might_of_the_first_apostle": {"p": "FWF", "n": "Might of the First Apostle", "t": true, "L": [{"burn": 3, "power": 1}, {"burn": 4, "power": 1}, {"burn": 5, "power": 1}]},
 	"hot_blood": {"p": "FWW", "n": "Hot Blood", "power": true, "L": [{"x": 20}, {"x": 15}, {"x": 10}]},
 	"glass_cannon": {"p": "FWA", "n": "Glass Cannon", "t": true, "L": [{"x": 2, "dur": 1}, {"x": 3, "dur": 1}, {"x": 3, "dur": 2}]},  # (2 a marble, the chant's marbles gone for the fight: 2026-11-27)
-	"ludwigs_inspiration": {"p": "FAF", "n": "Ludwig's Inspiration", "L": [{"x": 2, "dur": 1}, {"x": 4, "dur": 1}, {"x": 4, "dur": 2}]},
+	"ludwigs_inspiration": {"p": "FAF", "n": "Ludwig's Inspiration", "eph": true, "L": [{"x": 2}, {"x": 3}, {"x": 4}]},  # (Ephemeral, no Durability: the user 2026-12-03)
 	"alchemy": {"p": "FAW", "n": "Forgery", "L": [{"x": 1}, {"x": 2}, {"x": 3}]},
 	"toxic_wind": {"p": "FAA", "n": "Toxic Wind", "L": [{"vuln": 1, "weak": 1, "expose": 1, "all": true, "cd": 1}, {"vuln": 1, "weak": 1, "expose": 1, "all": true}, {"vuln": 1, "weak": 1, "expose": 1, "all": true}]},
 	"over_exertion": {"p": "WFF", "n": "Over Exertion", "L": [{"x": 3}, {"x": 2}, {"x": 1}]},
@@ -101,7 +101,7 @@ const C := {
 	"borrowed_warmth": {"p": "WWF", "n": "Borrowed Warmth", "t": true, "L": [{"x": 50, "dur": 1}, {"x": 100, "dur": 1}, {"x": 100, "dur": 2}]},
 	"endless_well": {"p": "WWW", "n": "Endless Well", "power": true, "L": [{}, {}, {}]},
 	"iron_maiden": {"p": "WWA", "n": "Iron Maiden", "L": [{"thorns": 1, "x": 1}, {"thorns": 1, "x": 2}, {"thorns": 2, "x": 2}]},  # (Thorns, then Shield for each Thorns: no damage, 2026-11-27)
-	"embracing_the_pain": {"p": "WAF", "n": "Hemomancy", "L": [{"self": 2, "shield": 6}, {"self": 2, "shield": 9}, {"self": 2, "shield": 12}]},
+	"embracing_the_pain": {"p": "WF", "n": "Hemomancy", "L": [{"lose": 2, "shield": 6}, {"lose": 2, "shield": 9}, {"lose": 2, "shield": 12}]},  # (lose: through your Shield)
 	"nilas_blades": {"p": "WAW", "n": "Nila's Blades", "t": true, "L": [{"d": 5, "x": 1}, {"d": 5, "x": 2}, {"d": 5, "x": 3}]},
 	"knivels_innocence": {"p": "WAA", "n": "Knivel's Innocence", "L": [{"x": 1, "dur": 3}, {"x": 2, "dur": 3}, {"x": 3, "dur": 3}]},
 	"flagellum_of_the_first_apostle": {"p": "AFF", "n": "Flagellum of the First Apostle", "power": true, "L": [{}, {"thorns": 1}, {"thorns": 1, "power": 1}]},
@@ -152,7 +152,7 @@ static func card(id: String, level := 0, perm := {}) -> Dictionary:
 	var lv: Array = c.L
 	var k := clampi(level, 0, lv.size() - 1)
 	return {"id": id, "name": String(c.n), "pattern": String(c.p), "level": k, "power": bool(c.get("power", false)),
-		"t": bool(c.get("t", false)), "p": (lv[k] as Dictionary).duplicate(), "text": fill(text(id, k), id, perm), "rarity": rarity(id)}
+		"eph": bool(c.get("eph", false)), "t": bool(c.get("t", false)), "p": (lv[k] as Dictionary).duplicate(), "text": fill(text(id, k), id, perm), "rarity": rarity(id)}
 
 
 ## The words with the card's Durability as it is now ("Durability 3." -> "Durability 2." once worn; a card that had none

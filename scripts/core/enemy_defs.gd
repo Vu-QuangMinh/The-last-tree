@@ -369,7 +369,7 @@ const PASSIVE_TEXT := {
 	"pianist": "The Pianist: he never attacks. He plays one piece, in real time, from the first turn on. If he gets to the end of it, you die. 50 Essence, as five pages of 10: every time a page is cleared he stops, turns the page (his turn) and plays on.",
 	"corrector_reboot": "Reboot: at 0 Essence he restarts with 16 more, and a second, smaller screen lights up: from then on he does two things every turn (the small screen's moves are weaker).",
 	"retainer": "Loyal: if the Samurai falls first, his Retainer yields and the fight is over.",
-	"avenger": "Avenger: if his Retainer falls first, the Samurai gains 5 Power for the rest of the fight.",
+	"avenger": "Avenger: if his Retainer falls first, the Samurai gains 5 Might for the rest of the fight.",
 	"dormant": "Dormant: does nothing until it is down to 12 Essence, or for 3 turns.",
 	"head_throw": "Head Throw: at 10 Essence or less, he throws his head and silences all your spells. After that he only swings.",
 	"flying": "Flying: your chant can't hit it. Damage from a spell or a bottle brings it down, and it is stunned for a turn.",
@@ -380,7 +380,7 @@ const PASSIVE_TEXT := {
 	"behind_shield": "Hiding: while the Shield Bearer stands, nothing you do can touch it.",
 	"gem_crown": "Gem Crown: at the end of its turn, armours its first Essence if nothing is armoured (not when it has 1 left).",
 	"echo": "Echo: repeats each action twice.",
-	"briar_walls": "Briar Walls: she hides between two hedge walls (3 Essence each, the two ends of her row). They are part of her: leftmost and rightmost effects hit the ends of her row (a wall while it stands), random effects pick wall Essence first, and Snipe can reach anything. She regrows a fallen wall (she shows it first); with both up she sings (Power +1) or attacks. When her own Essence is gone, the walls fall with her.",
+	"briar_walls": "Briar Walls: she hides between two hedge walls (3 Essence each, the two ends of her row). They are part of her: leftmost and rightmost effects hit the ends of her row (a wall while it stands), random effects pick wall Essence first, and Snipe can reach anything. She regrows a fallen wall (she shows it first); with both up she sings (Might +1) or attacks. When her own Essence is gone, the walls fall with her.",
 	"thorns": "Thorns 2: you lose 2 HP whenever your Release hits it.",
 	"burn_immune": "Fireproof: Burn has no effect on it.",
 	"slime_burst": "Burst: when it dies, two small slimes pop out.",
@@ -389,7 +389,7 @@ const PASSIVE_TEXT := {
 	"invoker": "Good Ol' Wizard: three spells hang over him. On his turn he casts the one he chose (it glows), and every one your chant contained. Each turn the first Essence of each of them becomes Any, so they get easier to set off.",
 	"invoker_rebirth": "Second wind: at 0 Essence he rises again with 15 more, and Ghost Walk and Chaos Meteor join his spells.",
 	"yinyang_split": "Split: when it dies for good, it splits into two Yin Yang Cubs (10 Essence each), one white and one black.",
-	"shield_rage": "Enraged: every time you gain Shield, it gains Power +1 (its attacks deal 1 more damage).",
+	"shield_rage": "Enraged: every time you gain Shield, it gains Might +1 (its attacks deal 1 more damage).",
 	"envenomed": "Envenomed: every hit that takes HP from you also gives you 1 Burn (hits your Shield stops don't).",
 	"veil_falls": "The veil falls: at 0 Essence the veil drops and what is underneath fights on, with 20 more Essence and new moves.",
 	"cocoon": "Cocoon: a spell of yours is wrapped inside. Break it and the spell comes back (and it comes back anyway if you win).",
@@ -830,7 +830,7 @@ static func describe_move(m: Dictionary, bonus := 0, full := false) -> String:
 		"freeze":
 			s = "Freeze %d of your Essence" % m.n
 		"empower":
-			s = "Empower +%d" % m.n + {"random": " one of them, at random", "samurai": " the Samurai", "all": " every enemy"}.get(m.get("who", "self"), "")
+			s = "Might +%d" % m.n + {"random": " one of them, at random", "samurai": " the Samurai", "all": " every enemy"}.get(m.get("who", "self"), "")
 		"summon":
 			if m.has("name"):  # (a summon that names what it calls: the Bramble Matron's own hedges)
 				s = "Call back %d %s" % [m.n, m.name]
@@ -855,7 +855,7 @@ static func describe_move(m: Dictionary, bonus := 0, full := false) -> String:
 		"regrow":
 			s = "Regrow her %s wall" % ("left" if m.get("side", "L") == "L" else "right")
 		"sing":
-			s = "Sing: Power +1 (her and her walls hit 1 harder)"
+			s = "Sing: Might +1 (her and her walls hit 1 harder)"
 		"brittle":
 			s = "Brittle %d: the Shield you gain is 50%% smaller" % m.turns
 	if m.has("also"):
