@@ -392,7 +392,8 @@ func _rebuild_character_panel() -> void:
 	scr._player_panel.size = L.HP_BAR.size
 	scr._player_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scr.add_child(scr._player_panel)
-	old.queue_free()
+	if old != null:
+		old.queue_free()
 	scr._nu_back = L.Back.new()
 	scr._nu_back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # (big pictures drawn small stay smooth)
 	scr._nu_back.size = Vector2(1920.0, 1080.0)  # (it draws on the whole screen: a Control of size 0 that is redrawn while its parent shakes drops out of the picture for a frame or two)

@@ -1872,7 +1872,7 @@ func _shatter_card(card: SpellCard) -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(card_size + pad * 2.0)
 	vp.transparent_bg = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	scr.add_child(vp)
 	var copy := SpellCard.make(card.spell)
 	copy.is_zoom_copy = true
@@ -1881,8 +1881,7 @@ func _shatter_card(card: SpellCard) -> void:
 	vp.add_child(copy)
 	await FightWait.frame(scr)
 	await FightWait.frame(scr)
-	var tex := ImageTexture.create_from_image(vp.get_texture().get_image())
-	vp.queue_free()
+	var tex: Texture2D = vp.get_texture()
 	var origin := card.global_position - pad * card.scale
 	var sc := card.scale
 	card.modulate.a = 0.0
@@ -1936,6 +1935,8 @@ func _shatter_card(card: SpellCard) -> void:
 		await FightWait.frame(scr)
 	for sh in shards:
 		sh.n.queue_free()
+	if is_instance_valid(vp):
+		vp.queue_free()
 
 
 ## Shake an orb hard while cracks spread across it, then burst it into sparks.

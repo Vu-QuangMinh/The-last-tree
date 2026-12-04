@@ -165,6 +165,9 @@ void fragment() {
 """
 
 
+static var _wash_shader: Shader
+
+
 ## The stage takes the colour of the move: an additive glow over everything, strongest near the target and along the
 ## floor; up in 0.08 s, down over 0.75 s.
 static func wash(p: FightScreen, at: Vector2, col: Color, strength: float) -> void:
@@ -172,10 +175,11 @@ static func wash(p: FightScreen, at: Vector2, col: Color, strength: float) -> vo
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	r.z_index = 40
-	var sh := Shader.new()
-	sh.code = _WASH
+	if _wash_shader == null:
+		_wash_shader = Shader.new()
+		_wash_shader.code = _WASH
 	var m := ShaderMaterial.new()
-	m.shader = sh
+	m.shader = _wash_shader
 	m.set_shader_parameter("col", Vector3(col.r, col.g, col.b))
 	m.set_shader_parameter("at", _local(p, at))
 	m.set_shader_parameter("size", p._fx.size)

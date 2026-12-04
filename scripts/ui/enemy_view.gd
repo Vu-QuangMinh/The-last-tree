@@ -953,9 +953,11 @@ class LinkedRows extends VBoxContainer:
 	var icons: Array = []
 	var parts: Array = []
 	var skull_cell: Control
+	var _body_sb: StyleBoxFlat
 
 	func _process(_d: float) -> void:
-		queue_redraw()
+		if not icons.is_empty():
+			queue_redraw()
 
 	func _draw() -> void:
 		var pts := PackedVector2Array()
@@ -969,12 +971,13 @@ class LinkedRows extends VBoxContainer:
 			if i < parts.size() and parts[i] == "":
 				body = r if body.size == Vector2.ZERO else body.merge(r)
 		if body.size != Vector2.ZERO:
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(0.25, 0.15, 0.3, 0.4)
-			sb.border_color = Color(0.8, 0.6, 1.0, 0.7)
-			sb.set_border_width_all(2)
-			sb.set_corner_radius_all(10)
-			draw_style_box(sb, body.grow(5))
+			if _body_sb == null:
+				_body_sb = StyleBoxFlat.new()
+				_body_sb.bg_color = Color(0.25, 0.15, 0.3, 0.4)
+				_body_sb.border_color = Color(0.8, 0.6, 1.0, 0.7)
+				_body_sb.set_border_width_all(2)
+				_body_sb.set_corner_radius_all(10)
+			draw_style_box(_body_sb, body.grow(5))
 		if pts.size() >= 2:
 			draw_polyline(pts, Color(0.1, 0.06, 0.03, 0.55), 4.0, true)
 			draw_polyline(pts, Color(0.95, 0.88, 0.7, 0.75), 1.6, true)

@@ -8,18 +8,14 @@ const SHADER := """
 shader_type canvas_item;
 uniform float blur = 0.03;  // radius of the blur, in fractions of the picture
 void fragment() {
-	float a = 0.0;
-	float n = 0.0;
-	for (int ring = 0; ring < 3; ring++) {
-		float r = blur * float(ring + 1) / 3.0;
-		int taps = 6 + ring * 4;
-		for (int i = 0; i < taps; i++) {
-			float ang = 6.2831853 * (float(i) + 0.5 * float(ring)) / float(taps);
-			a += texture(TEXTURE, UV + vec2(cos(ang), sin(ang)) * r).a;
-			n += 1.0;
-		}
+	float a = texture(TEXTURE, UV).a * 2.0;
+	for (int i = 0; i < 8; i++) {
+		float ang = 0.78539816 * float(i);
+		vec2 d = vec2(cos(ang), sin(ang));
+		a += texture(TEXTURE, UV + d * blur * 0.55).a;
+		a += texture(TEXTURE, UV + d * blur).a * 0.65;
 	}
-	a = (a + texture(TEXTURE, UV).a * 2.0) / (n + 2.0);
+	a /= 15.2;
 	COLOR = vec4(0.0, 0.0, 0.0, smoothstep(0.0, 0.85, a) * COLOR.a);
 }
 """
@@ -46,13 +42,17 @@ func _init() -> void:
 
 ## Called by Creature (from its _draw) with where the puppet stands now.
 func place(p_tex: Texture2D, p_feet: Vector2, p_head_dx: float, p_side: float, p_strength := 1.0) -> void:
+	var vis := p_tex != null and p_side > 1.0
+	if p_tex == tex and vis == visible and feet.distance_squared_to(p_feet) < 0.04 and absf(head_dx - p_head_dx) < 0.1 and absf(side - p_side) < 0.1 and absf(strength - p_strength) < 0.005:
+		return
 	tex = p_tex
 	feet = p_feet
 	head_dx = p_head_dx
 	side = p_side
 	strength = p_strength
-	visible = tex != null and side > 1.0
-	queue_redraw()
+	visible = vis
+	if visible:
+		queue_redraw()
 
 
 func _draw() -> void:

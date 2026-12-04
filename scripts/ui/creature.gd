@@ -1590,6 +1590,9 @@ func puppet_bounds() -> Rect2:
 			img.decompress()
 		var used := img.get_used_rect()
 		_bounds_cache[key] = Rect2(Vector2(used.position) / Vector2(img.get_size()), Vector2(used.size) / Vector2(img.get_size()))
+		if key != "" and not _alpha_cache.has(key):
+			img.resize(128, 128, Image.INTERPOLATE_BILINEAR)
+			_alpha_cache[key] = img
 	var f: Rect2 = _bounds_cache[key]
 	var side := _art_side()
 	var origin := Vector2(size.x / 2.0 - side / 2.0, size.y - side)

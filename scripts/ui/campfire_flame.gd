@@ -13,6 +13,8 @@ void fragment() {
 }
 """
 
+static var _sway_shader: Shader
+
 var _small: TextureRect
 var _big: TextureRect
 var _light: TextureRect
@@ -64,10 +66,11 @@ func _flame_rect(tex: Texture2D, pos: Vector2) -> TextureRect:
 	r.position = pos
 	r.size = tex.get_size()
 	r.pivot_offset = Vector2(r.size.x / 2.0, r.size.y)
-	var sh := Shader.new()
-	sh.code = SWAY_SHADER
+	if _sway_shader == null:
+		_sway_shader = Shader.new()
+		_sway_shader.code = SWAY_SHADER
 	var m := ShaderMaterial.new()
-	m.shader = sh
+	m.shader = _sway_shader
 	r.material = m
 	add_child(r)
 	return r

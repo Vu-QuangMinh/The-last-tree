@@ -5,11 +5,28 @@ const LIFE := 5.0  # a toast stays 5 s; while the mouse is on it, it stays; afte
 const MAX := 4
 
 
+static var _icon_rx: RegEx
+
+
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	alignment = BoxContainer.ALIGNMENT_BEGIN
 	add_theme_constant_override("separation", 6)
 	Events.toast.connect(show_toast)
+	_fit_pos()
+	get_viewport().size_changed.connect(_fit_pos)
+
+
+func _exit_tree() -> void:
+	var vp := get_viewport()
+	if vp != null and vp.size_changed.is_connected(_fit_pos):
+		vp.size_changed.disconnect(_fit_pos)
+
+
+func _fit_pos() -> void:
+	var area := get_parent_area_size()
+	size.x = 700
+	position = Vector2(area.x / 2.0 - 350, 170)
 
 
 func show_toast(text: String, color: Color) -> void:
@@ -30,8 +47,9 @@ func show_toast(text: String, color: Color) -> void:
 	p.add_child(row)
 	var rest := text
 	var pics := []
-	var rx := RegEx.create_from_string("\\{icon:([^|}]*)\\|([^}]*)\\}")
-	for m in rx.search_all(text):
+	if _icon_rx == null:
+		_icon_rx = RegEx.create_from_string("\\{icon:([^|}]*)\\|([^}]*)\\}")
+	for m in _icon_rx.search_all(text):
 		var art := UiSkin.icon(m.get_string(1), 26)
 		if art != null:
 			pics.append(art)
@@ -71,9 +89,3 @@ func _hold(p: Control) -> void:
 	if old != null and old is Tween and (old as Tween).is_valid():
 		(old as Tween).kill()
 	p.modulate.a = 1.0
-
-
-func _process(_d: float) -> void:
-	var area := get_parent_area_size()
-	size.x = 700
-	position = Vector2(area.x / 2.0 - 350, 170)

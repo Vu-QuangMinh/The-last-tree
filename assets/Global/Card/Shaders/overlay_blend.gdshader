@@ -2,7 +2,7 @@ shader_type canvas_item;
 // Photoshop's "Overlay" blend: where what is behind it is dark the picture multiplies (2 * back * picture), where it is light it screens (1 - 2 * (1 - back) * (1 - picture)).
 // The picture's own alpha says where it applies. Used for the liquid of the HP tube.
 
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float strength : hint_range(0.0, 1.0) = 1.0;
 
 void fragment() {

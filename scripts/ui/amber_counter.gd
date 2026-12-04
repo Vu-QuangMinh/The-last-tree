@@ -87,15 +87,20 @@ func _make_custom_tooltip(for_text: String) -> Object:
 
 
 func _process(d: float) -> void:
-	_t += d
-	position.x = 1920.0 - 24.0 - size.x  # keep the right edge in place as the number grows
-	if not _gem is TextureRect:
-		_gem.queue_redraw()
 	var run: RunState = get_run.call() if get_run.is_valid() else null
-	visible = run != null and not off_in_fight
+	var want_vis := run != null and not off_in_fight
+	if visible != want_vis:
+		visible = want_vis
 	if run == null:
 		_shown = -1
 		return
+	if want_vis:
+		_t += d
+		var tx := 1920.0 - 24.0 - size.x
+		if absf(position.x - tx) > 0.5:
+			position.x = tx  # keep the right edge in place as the number grows
+		if not _gem is TextureRect:
+			_gem.queue_redraw()
 	if run.amber == _shown:
 		return
 	if _shown >= 0:

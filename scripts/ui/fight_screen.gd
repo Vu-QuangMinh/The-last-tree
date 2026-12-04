@@ -341,77 +341,7 @@ func _ready() -> void:
 		_h_hud._build_strips_classic()
 	if test_mode and _chant_panel != null:
 		_h_hud._build_test_buttons()
-	# player: name, your statuses (bright badges) on top of the HP bar, your bottles under it
-	_player_panel = PanelContainer.new()
-	_player_panel.add_theme_stylebox_override("panel", UiTheme.panel_box(0.9, 12))
-	_player_panel.position = Vector2(24, 742)
-	_player_panel.custom_minimum_size = Vector2(500, 0)
-	var pv := VBoxContainer.new()
-	pv.add_theme_constant_override("separation", 6)
-	_player_panel.add_child(pv)
-	var keeper := UiTheme.heading("The Keeper", 22, Color.WHITE)
-	var portrait := UiSkin.icon("portrait_keeper", 56)
-	if portrait != null:  # New theme: the Keeper's face beside the name
-		var who := HBoxContainer.new()
-		who.add_theme_constant_override("separation", 10)
-		keeper.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		who.add_child(portrait)
-		who.add_child(keeper)
-		pv.add_child(who)
-	else:
-		pv.add_child(keeper)
-	_status_row = HFlowContainer.new()
-	_status_row.add_theme_constant_override("h_separation", 6)
-	_status_row.add_theme_constant_override("v_separation", 4)
-	_status_row.custom_minimum_size = Vector2(460, 0)
-	pv.add_child(_status_row)
-	_hp_bar = HpBar.new()
-	_hp_bar.custom_minimum_size = Vector2(460, 26)
-	pv.add_child(_hp_bar)
-	var under := HBoxContainer.new()
-	under.custom_minimum_size = Vector2(0, 64)  # (the panel keeps its height whether or not you carry bottles)
-	under.add_theme_constant_override("separation", 8)
-	pv.add_child(under)
-	_hp_label = UiTheme.label("", 18)
-	var hp_font := UiTheme.cut("bold")  # "HP 50 / 50" in the bold cut of the chosen font
-	if hp_font != null:
-		_hp_label.add_theme_font_override("font", hp_font)
-	_hp_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hp_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_hp_label.clip_text = true  # (its text must never stretch the panel)
-	var heart := UiSkin.icon("icon_heart", 28)
-	if heart != null:
-		heart.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		under.add_child(heart)
-	under.add_child(_hp_label)
-	_shield_box = HBoxContainer.new()
-	_shield_box.add_theme_constant_override("separation", 3)
-	_shield_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_shield_box.visible = false
-	var shield_pic := UiSkin.icon("icon_armor_shield", 24)
-	if shield_pic != null:
-		_shield_box.add_child(shield_pic)
-	_shield_label = UiTheme.label("", 18, Color(0.62, 0.86, 1.0))
-	if hp_font != null:
-		_shield_label.add_theme_font_override("font", hp_font)
-	_shield_box.add_child(_shield_label)
-	under.add_child(_shield_box)
-	_bottle_row = HBoxContainer.new()
-	_bottle_row.add_theme_constant_override("separation", 6)
-	UiSkin.frame_behind(_bottle_row)  # New theme: one painted frame around all the bottles
-	under.add_child(_bottle_row)
-	_pstatus = RichTextLabel.new()
-	_pstatus.bbcode_enabled = true
-	_pstatus.fit_content = true
-	_pstatus.scroll_active = false
-	_pstatus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_pstatus.custom_minimum_size = Vector2(460, 0)
-	_pstatus.add_theme_font_size_override("normal_font_size", 15)
-	_pstatus.add_theme_font_size_override("bold_font_size", 15)
-	_pstatus.add_theme_color_override("default_color", Color(0.85, 0.8, 1))
-	_pstatus.visible = false  # (statuses are badges now)
-	pv.add_child(_pstatus)
-	add_child(_player_panel)
+	# player: Puppet/NewUI builds the character panel directly; only classic tool theme builds the old PanelContainer
 	if UiSkin.is_puppet():
 		_h_hud._rebuild_character_panel()
 		AmberCounter.off_in_fight = true  # (the Menu button stands where the counter is)
@@ -419,6 +349,77 @@ func _ready() -> void:
 		_counted = true
 		for n in get_tree().get_nodes_in_group("amber_counter"):
 			n.visible = false
+	else:
+		_player_panel = PanelContainer.new()
+		_player_panel.add_theme_stylebox_override("panel", UiTheme.panel_box(0.9, 12))
+		_player_panel.position = Vector2(24, 742)
+		_player_panel.custom_minimum_size = Vector2(500, 0)
+		var pv := VBoxContainer.new()
+		pv.add_theme_constant_override("separation", 6)
+		_player_panel.add_child(pv)
+		var keeper := UiTheme.heading("The Keeper", 22, Color.WHITE)
+		var portrait := UiSkin.icon("portrait_keeper", 56)
+		if portrait != null:  # New theme: the Keeper's face beside the name
+			var who := HBoxContainer.new()
+			who.add_theme_constant_override("separation", 10)
+			keeper.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			who.add_child(portrait)
+			who.add_child(keeper)
+			pv.add_child(who)
+		else:
+			pv.add_child(keeper)
+		_status_row = HFlowContainer.new()
+		_status_row.add_theme_constant_override("h_separation", 6)
+		_status_row.add_theme_constant_override("v_separation", 4)
+		_status_row.custom_minimum_size = Vector2(460, 0)
+		pv.add_child(_status_row)
+		_hp_bar = HpBar.new()
+		_hp_bar.custom_minimum_size = Vector2(460, 26)
+		pv.add_child(_hp_bar)
+		var under := HBoxContainer.new()
+		under.custom_minimum_size = Vector2(0, 64)  # (the panel keeps its height whether or not you carry bottles)
+		under.add_theme_constant_override("separation", 8)
+		pv.add_child(under)
+		_hp_label = UiTheme.label("", 18)
+		var hp_font := UiTheme.cut("bold")  # "HP 50 / 50" in the bold cut of the chosen font
+		if hp_font != null:
+			_hp_label.add_theme_font_override("font", hp_font)
+		_hp_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_hp_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_hp_label.clip_text = true  # (its text must never stretch the panel)
+		var heart := UiSkin.icon("icon_heart", 28)
+		if heart != null:
+			heart.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			under.add_child(heart)
+		under.add_child(_hp_label)
+		_shield_box = HBoxContainer.new()
+		_shield_box.add_theme_constant_override("separation", 3)
+		_shield_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_shield_box.visible = false
+		var shield_pic := UiSkin.icon("icon_armor_shield", 24)
+		if shield_pic != null:
+			_shield_box.add_child(shield_pic)
+		_shield_label = UiTheme.label("", 18, Color(0.62, 0.86, 1.0))
+		if hp_font != null:
+			_shield_label.add_theme_font_override("font", hp_font)
+		_shield_box.add_child(_shield_label)
+		under.add_child(_shield_box)
+		_bottle_row = HBoxContainer.new()
+		_bottle_row.add_theme_constant_override("separation", 6)
+		UiSkin.frame_behind(_bottle_row)  # New theme: one painted frame around all the bottles
+		under.add_child(_bottle_row)
+		_pstatus = RichTextLabel.new()
+		_pstatus.bbcode_enabled = true
+		_pstatus.fit_content = true
+		_pstatus.scroll_active = false
+		_pstatus.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_pstatus.custom_minimum_size = Vector2(460, 0)
+		_pstatus.add_theme_font_size_override("normal_font_size", 15)
+		_pstatus.add_theme_font_size_override("bold_font_size", 15)
+		_pstatus.add_theme_color_override("default_color", Color(0.85, 0.8, 1))
+		_pstatus.visible = false  # (statuses are badges now)
+		pv.add_child(_pstatus)
+		add_child(_player_panel)
 	# the fight log, bottom right
 	_log = UiTheme.label("", 14, UiTheme.MUTED)
 	_log.position = Vector2(1660, 742)
@@ -1121,8 +1122,14 @@ func _process(_d: float) -> void:
 		_h_input._drag_feedback()
 	_h_anim._pulse_release()
 	# what the artifacts give for next turn: once the HUD is up and no ball is moving, it flies to the tray (each once)
-	if _h_hud._puppet_strips() and _machine_ready and not _h_hud._hud_hidden() and phase == "build" and not busy and _spawned_once 			and fight.player.next_draw.any(func(d): return d.has("from") and not d.get("shown", false)):
-		_h_machine._stash_artifact_draws(fight.turn + 1)
+	if _h_hud._puppet_strips() and _machine_ready and not _h_hud._hud_hidden() and phase == "build" and not busy and _spawned_once:
+		var need_stash := false
+		for d in fight.player.next_draw:
+			if d.has("from") and not d.get("shown", false):
+				need_stash = true
+				break
+		if need_stash:
+			_h_machine._stash_artifact_draws(fight.turn + 1)
 	if _h_hud._puppet_strips():
 		_h_hud._fit_enemy_lift()
 	if aiming:

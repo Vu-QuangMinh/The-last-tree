@@ -31,14 +31,19 @@ void fragment() {
 """
 
 
+static var _wind_shader: Shader
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if UiSkin.is_puppet():
+		set_process(false)
 		return  # (Puppet Stage: plain dark wood behind the theatre, drawn in _draw)
 	var room_art: Texture2D = UiSkin.tex("room_" + room) if room != "" else null
 	var art: Texture2D = room_art if room_art != null else UiSkin.tex(ART.get(act, ""))
 	if art != null:
+		set_process(false)
 		var trees: Texture2D = UiSkin.tex("room_" + room + "_trees") if room_art != null else null
 		var front: Texture2D = UiSkin.tex("room_" + room + "_front") if trees != null else null
 		_art_node = _art_rect(art)
@@ -68,10 +73,11 @@ func _art_rect(tex: Texture2D) -> TextureRect:
 
 
 func _wind_material() -> ShaderMaterial:
-	var sh := Shader.new()
-	sh.code = WIND_SHADER
+	if _wind_shader == null:
+		_wind_shader = Shader.new()
+		_wind_shader.code = WIND_SHADER
 	var mat := ShaderMaterial.new()
-	mat.shader = sh
+	mat.shader = _wind_shader
 	return mat
 
 

@@ -238,12 +238,28 @@ static func spawn_picture(host: Node, tex: Texture2D, art: Rect2, feet_y: float,
 
 
 func setup(tex: Texture2D, art: Rect2, feet_y: float) -> void:
-	var img := tex.get_image()
-	if img.is_compressed():
-		img.decompress()
-	var used := img.get_used_rect()
+	var key := tex.resource_path
+	var img: Image = null
+	var box: Rect2
+	if key != "" and Creature._bounds_cache.has(key) and Creature._alpha_cache.has(key):
+		var f: Rect2 = Creature._bounds_cache[key]
+		box = Rect2(art.position + f.position * art.size, f.size * art.size)
+		img = Creature._alpha_cache[key]
+	else:
+		var raw := tex.get_image()
+		if raw.is_compressed():
+			raw.decompress()
+		var used := raw.get_used_rect()
+		var sz := Vector2(raw.get_size())
+		var f := Rect2(Vector2(used.position) / sz, Vector2(used.size) / sz)
+		box = Rect2(art.position + f.position * art.size, f.size * art.size)
+		if raw.get_width() > 128 or raw.get_height() > 128:
+			raw.resize(128, 128, Image.INTERPOLATE_BILINEAR)
+		img = raw
+		if key != "":
+			Creature._bounds_cache[key] = f
+			Creature._alpha_cache[key] = img
 	var k := art.size.x / float(img.get_width())
-	var box := Rect2(art.position + Vector2(used.position) * k, Vector2(used.size) * k)  # (the painted part, on the screen)
 	_box = box
 	var centre := box.get_center()
 	var cells: Array = []
@@ -320,14 +336,14 @@ func _add_piece(cell: PackedVector2Array, tex: Texture2D, art: Rect2, centre: Ve
 		uv.append((p - art.position) / art.size * tex.get_size())
 	var holder := Node2D.new()
 	holder.position = mid
-	for layer in [4, 3, 2, 1, 0]:  # (the edge first, farthest layer at the back; the face last)
+	for layer in [3, 0]:  # (the dark plank edge behind, then the painted face in front: 60% fewer Polygon2Ds)
 		var pg := Polygon2D.new()
 		pg.texture = tex
 		pg.polygon = local
 		pg.uv = uv
-		pg.position = Vector2(1.8, 0.9) * layer
+		pg.position = Vector2(2.2, 1.1) * layer
 		if layer > 0:
-			pg.color = EDGE.lightened(0.03 * (4 - layer))
+			pg.color = EDGE
 		holder.add_child(pg)
 	var dir := (mid - centre)
 	dir = dir.normalized() if dir.length() > 4.0 else Vector2.from_angle(randf() * TAU)

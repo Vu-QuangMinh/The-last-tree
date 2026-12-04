@@ -39,6 +39,15 @@ func _make_halo(c: Control) -> Control:
 	var h := Control.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var rings: Array[StyleBoxFlat] = []
+	for k in 5:
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = false
+		sb.set_border_width_all(int(6.0 + k * 9.0))
+		rings.append(sb)
+	var rim := StyleBoxFlat.new()
+	rim.draw_center = false
+	rim.set_border_width_all(3)
 	h.draw.connect(func():
 		if _hot <= 0.01:
 			return
@@ -47,16 +56,11 @@ func _make_halo(c: Control) -> Control:
 		var corner := minf(r.size.x, r.size.y) * 0.5 if round_thing else 6.0  # (a card: its own square corners, so the outline sits on its edge)
 		for k in 5:  # (the glow: soft rings OUTSIDE its edge, wider and fainter: drawn over it, they never cover it)
 			var g := 6.0 + k * 9.0
-			var sb := StyleBoxFlat.new()
-			sb.draw_center = false
+			var sb: StyleBoxFlat = rings[k]
 			sb.border_color = Color(GLOW, 0.2 * _hot * (1.0 - k * 0.17))
-			sb.set_border_width_all(int(g))
 			sb.set_corner_radius_all(int(corner + g))
 			h.draw_style_box(sb, r.grow(g))
-		var rim := StyleBoxFlat.new()  # (the inner outline: right on the card's edge)
-		rim.draw_center = false
 		rim.border_color = Color(1.0, 0.95, 0.7, 0.9 * _hot)
-		rim.set_border_width_all(3)
 		rim.set_corner_radius_all(int(corner))
 		h.draw_style_box(rim, r))
 	c.add_child(h)

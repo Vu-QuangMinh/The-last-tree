@@ -376,7 +376,7 @@ func _frame_art() -> StyleBoxTexture:
 		return null
 	var m := 44.0 * zoom  # (an old small picture, drawn 1:1)
 	if t.get_width() > 2.0 * W:
-		var key := snappedf(zoom, 0.01)
+		var key := snappedf(zoom, 0.05)
 		if not _frame_cache.has(key):
 			var img := t.get_image()
 			if img.is_compressed():
@@ -733,12 +733,15 @@ class _DoomMark extends Control:
 			_t += d
 			queue_redraw()
 
+	var _sb: StyleBoxFlat
+
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.1, 0.02, 0.04, 0.3)
-		sb.set_corner_radius_all(int(10 * zoom))
-		draw_style_box(sb, r)
+		if _sb == null:
+			_sb = StyleBoxFlat.new()
+			_sb.bg_color = Color(0.1, 0.02, 0.04, 0.3)
+		_sb.set_corner_radius_all(int(10 * zoom))
+		draw_style_box(_sb, r)
 		var pulse := 0.5 + 0.5 * sin(_t * 5.0)
 		var m := minf(size.x, size.y) * 0.16
 		var a := Vector2(size.x / 2.0 - (size.y / 2.0 - m), m)
@@ -760,7 +763,7 @@ func _add_overlay(shader: Shader) -> ShaderMaterial:
 	# a fresh copy of the screen right before this card's overlay: otherwise every anti-spell card after the first
 	# would read a copy taken before it was drawn
 	var copy := BackBufferCopy.new()
-	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	copy.copy_mode = BackBufferCopy.COPY_MODE_RECT
 	holder.add_child(copy)
 	var holo := ColorRect.new()
 	holo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -774,6 +777,7 @@ func _add_overlay(shader: Shader) -> ShaderMaterial:
 			return
 		holo.position = -Vector2(_box.content_margin_left, _box.content_margin_top)
 		holo.size = size
+		copy.rect = Rect2(holo.position, holo.size)
 		m.set_shader_parameter("size", size)
 		m.set_shader_parameter("radius", float(_zi(10)))
 	resized.connect(fit)
@@ -1057,17 +1061,20 @@ class _Edge extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visible = false
 
+	var _sb: StyleBoxFlat
+
 	func _draw() -> void:
 		var frame := Rect2(Vector2(-margins[0], -margins[1]), size + Vector2(margins[0] + margins[2], margins[1] + margins[3]))
-		var sb := StyleBoxFlat.new()
-		sb.draw_center = false
-		sb.set_corner_radius_all(int(10 * zoom))
-		sb.border_color = Color(0.05, 0.03, 0.02, 0.8 * on)
-		sb.set_border_width_all(int(ceil(7.0 * zoom)))
-		draw_style_box(sb, frame.grow(4.0 * zoom))
-		sb.border_color = Color(1.0, 0.94, 0.62, on)
-		sb.set_border_width_all(int(ceil(3.5 * zoom)))
-		draw_style_box(sb, frame.grow(2.0 * zoom))
+		if _sb == null:
+			_sb = StyleBoxFlat.new()
+			_sb.draw_center = false
+		_sb.set_corner_radius_all(int(10 * zoom))
+		_sb.border_color = Color(0.05, 0.03, 0.02, 0.8 * on)
+		_sb.set_border_width_all(int(ceil(7.0 * zoom)))
+		draw_style_box(_sb, frame.grow(4.0 * zoom))
+		_sb.border_color = Color(1.0, 0.94, 0.62, on)
+		_sb.set_border_width_all(int(ceil(3.5 * zoom)))
+		draw_style_box(_sb, frame.grow(2.0 * zoom))
 
 
 class _CurseMarks extends Control:

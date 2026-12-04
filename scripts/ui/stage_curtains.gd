@@ -164,6 +164,12 @@ func set_x_scale(xs: float) -> void:
 
 ## The panels' places for the current amount: the ones nearest the middle start first, the outer ones follow a little later.
 func _apply() -> void:
+	var shown := _amount > 0.001 or _tween != null
+	if _mask != null:
+		_mask.visible = shown
+	set_process(shown)
+	if not shown:
+		return
 	for side in 2:
 		var panels: Array[TextureRect] = _left if side == 0 else _right
 		for i in PER_SIDE:
@@ -189,11 +195,13 @@ func _go(to: float, secs: float) -> void:
 	if _tween != null:
 		_tween.kill()
 	_tween = create_tween()
+	_apply()
 	_tween.tween_method(func(v: float):
 		_amount = v
 		_apply(), _amount, to, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await _tween.finished
 	_tween = null
+	_apply()
 
 
 ## The panels (and their blurred shadows) are drawn once, shut and almost invisible (alpha just over the renderer's cut-off), before the first move: until then they

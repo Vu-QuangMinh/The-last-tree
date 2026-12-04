@@ -131,6 +131,9 @@ func _add_grass(by_id: Dictionary) -> void:
 	_stage.add_child(gr)
 
 
+static var _smoke_shader: Shader
+
+
 ## The signboard's post (lowered, behind the grass), with the word on its top board and the text on the second board.
 func _make_post(tex: Texture2D, L: Dictionary, by_id: Dictionary) -> TextureRect:
 	_post = TextureRect.new()
@@ -139,9 +142,7 @@ func _make_post(tex: Texture2D, L: Dictionary, by_id: Dictionary) -> TextureRect
 	_post.stretch_mode = TextureRect.STRETCH_SCALE
 	_post.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_post_mat = ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = CampfireHot.GLOW_SHADER
-	_post_mat.shader = sh
+	_post_mat.shader = CampfireHot.glow_shader()
 	_post.material = _post_mat
 	var pimg := tex.get_image()
 	if pimg != null:
@@ -236,10 +237,11 @@ func _set_post_glow(to: float) -> void:
 
 ## The forest sways and flutters a little in the wind (the same shader as the painted forests of the acts).
 func _wind(n: Control) -> void:
-	var sh := Shader.new()
-	sh.code = Backdrop.WIND_SHADER
+	if Backdrop._wind_shader == null:
+		Backdrop._wind_shader = Shader.new()
+		Backdrop._wind_shader.code = Backdrop.WIND_SHADER
 	var mat := ShaderMaterial.new()
-	mat.shader = sh
+	mat.shader = Backdrop._wind_shader
 	mat.set_shader_parameter("amp", 0.003)
 	mat.set_shader_parameter("ground", 0.99)
 	n.material = mat
@@ -264,10 +266,11 @@ void fragment() {
 
 ## Cauldron smoke: the plume wriggles, thins out towards the top and breathes.
 func _smoke_style(n: Control) -> void:
-	var sh := Shader.new()
-	sh.code = SMOKE_SHADER
+	if _smoke_shader == null:
+		_smoke_shader = Shader.new()
+		_smoke_shader.code = SMOKE_SHADER
 	var mat := ShaderMaterial.new()
-	mat.shader = sh
+	mat.shader = _smoke_shader
 	mat.set_shader_parameter("phase", 0.0)
 	n.material = mat
 	n.pivot_offset = Vector2(n.size.x / 2.0, n.size.y)

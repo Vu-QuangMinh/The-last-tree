@@ -19,6 +19,8 @@ var get_screen: Callable
 var _angle := SLANT
 var _hidden_os := false
 var _blank: ImageTexture
+var _last_pos := Vector2(-9999.0, -9999.0)
+var _last_override := ""
 
 
 func _ready() -> void:
@@ -27,10 +29,6 @@ func _ready() -> void:
 	var img := Image.create(2, 2, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	_blank = ImageTexture.create_from_image(img)
-
-
-func _active() -> bool:
-	return UiSkin.is_puppet() and UiSkin.tex("cursor_arrow") != null and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
 
 
 func _hide_os(on: bool) -> void:
@@ -42,13 +40,22 @@ func _hide_os(on: bool) -> void:
 
 
 func _process(d: float) -> void:
-	var on := _active()
-	_hide_os(UiSkin.is_puppet() and UiSkin.tex("cursor_arrow") != null)
-	visible = on
+	var has_arrow := UiSkin.is_puppet() and UiSkin.tex("cursor_arrow") != null
+	_hide_os(has_arrow)
+	var on := has_arrow and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE
+	if visible != on:
+		visible = on
+		if on:
+			queue_redraw()
 	if not on:
 		return
+	var mp := get_local_mouse_position()
+	var prev_angle := _angle
 	_angle = lerp_angle(_angle, SLANT, clampf(d * 16.0, 0.0, 1.0))
-	queue_redraw()
+	if mp.distance_squared_to(_last_pos) > 0.01 or _last_override != override_name or absf(_angle - prev_angle) > 0.001:
+		_last_pos = mp
+		_last_override = override_name
+		queue_redraw()
 
 
 func _draw() -> void:

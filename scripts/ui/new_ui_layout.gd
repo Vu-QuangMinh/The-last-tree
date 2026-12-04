@@ -270,11 +270,9 @@ class Bar extends HpBar:
 		else:
 			_agit = maxf(0.0, _agit - dt / NewUiLayout.AGITATE_FADE)
 		_wave_t += dt * (NewUiLayout.WAVE_SPEED_REST + NewUiLayout.WAVE_SPEED_HIT * _agit)
-		_fill.queue_redraw()
-		_solid.queue_redraw()
-		_gloss.queue_redraw()
-		_cap.queue_redraw()
-		_upper.queue_redraw()
+		if is_visible_in_tree():
+			_fill.queue_redraw()
+			_solid.queue_redraw()
 
 	## A hit that takes HP agitates the liquid (the Shield breaking does too: see crack).
 	func set_values(p_hp: float, p_max: float, p_shield: float) -> void:
@@ -309,9 +307,17 @@ class Bar extends HpBar:
 		var amp := 0.5 * (NewUiLayout.WAVE_AMP_REST + NewUiLayout.WAVE_AMP_HIT * _agit) + minf(absf(v) * 0.01, 1.0)
 		return amp * (sin(y * 0.30 + _wave_t * 3.6 + phase) + 0.5 * sin(y * 0.71 - _wave_t * 5.3 + phase * 2.0)) * 0.7
 
-	## The pill the liquid lies in: flat at the left end, round at the right (HP_FILL, from its own top left).
-	func _pill() -> PackedVector2Array:
+	var _pill_rect := Rect2()
+	var _pill_pts := PackedVector2Array()
+	var _pill_moved := PackedVector2Array()
+	var _clip_in := PackedVector2Array()
+
+	## The pill the liquid lies in: flat at the left end, round at the right (HP_FILL, from its own top left), cached per HP_FILL rect.
+	func _ensure_pill() -> void:
 		var f: Rect2 = NewUiLayout.HP_FILL
+		if _pill_rect == f and not _pill_pts.is_empty():
+			return
+		_pill_rect = f
 		var r := f.size.y / 2.0
 		var out := PackedVector2Array([Vector2(0, 0), Vector2(f.size.x - r, 0)])
 		for k in range(1, 12):
@@ -319,7 +325,16 @@ class Bar extends HpBar:
 			out.append(Vector2(f.size.x - r, r) + Vector2(cos(a), sin(a)) * r)
 		out.append(Vector2(f.size.x - r, f.size.y))
 		out.append(Vector2(0, f.size.y))
-		return out
+		_pill_pts = out
+		_pill_moved = PackedVector2Array()
+		for q in out:
+			_pill_moved.append(q + f.position)
+		var clips := Geometry2D.offset_polygon(_pill_moved, -1.6)
+		_clip_in = clips[0] if not clips.is_empty() else _pill_moved
+
+	func _pill() -> PackedVector2Array:
+		_ensure_pill()
+		return _pill_pts
 
 	## Fills a polygon (the pill's own coordinates) clipped to the pill. The colour is lighter at the top and darker at the bottom (a rounded body of liquid, not a flat sheet).
 	func _poly(node: Control, pts: PackedVector2Array, col: Color, shaded := true) -> void:
@@ -364,11 +379,13 @@ class Bar extends HpBar:
 	## The liquid drawn on `node`: the same shape (and the same waves) on both liquid layers. Only the plain layer (`_solid`) gets the shine: a bright line along the surface, a soft
 	## light band just under it (the meniscus) and a few bubbles rising.
 	func _draw_liquid(node: Control) -> void:
+		_ensure_pill()
 		var f: Rect2 = NewUiLayout.HP_FILL
 		var iw := f.size.x
 		var h := f.size.y
 		var tint := Color.WHITE.lerp(Color(1.5, 1.3, 1.3), _flash * 0.7)
-		_poly(node, _pill(), NewUiLayout.LIQUID_TRACK, false)
+		var tr_col: Color = Color(1, 1, 1, 1).lerp(Color(NewUiLayout.LIQUID_TRACK, 1.0), NewUiLayout.FILL_STRENGTH) if node == _fill else NewUiLayout.LIQUID_TRACK
+		node.draw_colored_polygon(_pill_moved, tr_col)
 		var xr := clampf(_xr, 0.0, iw)
 		var xs := clampf(_xs, 0.0, xr)
 		var has_shield := xr - xs > 0.5
@@ -380,11 +397,7 @@ class Bar extends HpBar:
 		if node != _solid or xr <= 0.5:
 			return
 		# the shine: a line along the surface (the red and the Shield each have their own), a soft band under it and a fainter reflection: all cut to the pill
-		var clip_in := PackedVector2Array()
-		for q in _pill():
-			clip_in.append(q + f.position)
-		var clips := Geometry2D.offset_polygon(clip_in, -1.6)  # (the lines are 1.4 px wide: their middle stays this far inside the glass so no edge of them pokes out)
-		var clip: PackedVector2Array = clips[0] if not clips.is_empty() else clip_in
+		var clip: PackedVector2Array = _clip_in
 		var segs := [[0.0, xs if has_shield else xr, vsf]]
 		if has_shield:
 			segs.append([xs, xr, vsf])

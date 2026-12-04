@@ -13,7 +13,9 @@ var get_where: Callable  # () -> "fight" / "shop" / "event" / "map" / "" (busy: 
 var on_use: Callable  # (slot: int, view: TicketView) -> void
 var get_spot: Callable  # () -> Rect2: where the tickets stand on this screen (a fight: the bottles' place); empty: top left
 const HOME := Vector2(24, 112)
-var _shown := "?"
+var _shown_tickets: Array = []
+var _shown_discount := false
+var _shown_has_run := false
 var _views: Array = []
 var _menu: Control
 var _sel := -1
@@ -28,9 +30,12 @@ func _ready() -> void:
 
 func _process(_dt: float) -> void:
 	var r: RunState = get_run.call() if get_run.is_valid() else null
-	var key := "" if r == null else ",".join(r.tickets) + ("|D" if r.discount_ready else "")
-	if key != _shown:
-		_shown = key
+	var has_r := r != null
+	var disc := r.discount_ready if has_r else false
+	if has_r != _shown_has_run or disc != _shown_discount or (has_r and r.tickets != _shown_tickets):
+		_shown_has_run = has_r
+		_shown_discount = disc
+		_shown_tickets = r.tickets.duplicate() if has_r else []
 		_rebuild(r)
 	if _menu != null and is_instance_valid(_menu):
 		_update_menu()

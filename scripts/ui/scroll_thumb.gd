@@ -28,11 +28,10 @@ static func attach(sc: ScrollContainer) -> void:
 	th.mouse_filter = Control.MOUSE_FILTER_PASS  # the wheel and everything but the left button pass through
 	b.add_child(th)
 	th.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-
-func _process(_d: float) -> void:
-	if bar != null and bar.is_visible_in_tree():
-		queue_redraw()
+	b.value_changed.connect(func(_v: float): th.queue_redraw())
+	b.changed.connect(th.queue_redraw)
+	b.resized.connect(th.queue_redraw)
+	b.visibility_changed.connect(th.queue_redraw)
 
 
 func _range() -> float:

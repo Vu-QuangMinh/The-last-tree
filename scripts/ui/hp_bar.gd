@@ -26,6 +26,9 @@ void fragment() { COLOR.a *= texture(mask, lp / node_size).a; }
 """
 
 
+static var _fill_shader: Shader
+
+
 func _ready() -> void:
 	var frame := UiSkin.tex("hp_bar_full")
 	var mask := UiSkin.tex("hp_fill_mask")
@@ -33,10 +36,11 @@ func _ready() -> void:
 		return
 	_layer = Control.new()
 	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sh := Shader.new()
-	sh.code = FILL_SHADER
+	if _fill_shader == null:
+		_fill_shader = Shader.new()
+		_fill_shader.code = FILL_SHADER
 	var mat := ShaderMaterial.new()
-	mat.shader = sh
+	mat.shader = _fill_shader
 	mat.set_shader_parameter("mask", mask)
 	_layer.material = mat
 	_layer.draw.connect(_draw_fill)
@@ -52,33 +56,46 @@ func set_values(p_hp: float, p_max: float, p_shield: float) -> void:
 		_ghost = hp
 		max_hp = maxf(1.0, p_max)
 		shield = maxf(0.0, p_shield)
+		queue_redraw()
 		return
 	if p_hp < hp:
 		_ghost_hold = 0.35  # keep the lost chunk visible for a moment before it drains
 		_flash = 1.0
 	elif p_hp > _ghost:
 		_ghost = p_hp
+	var changed := (hp != maxf(0.0, p_hp) or max_hp != maxf(1.0, p_max) or shield != maxf(0.0, p_shield))
 	hp = maxf(0.0, p_hp)
 	max_hp = maxf(1.0, p_max)
 	shield = maxf(0.0, p_shield)
 	if _ghost < hp:
 		_ghost = hp
+	if changed:
+		queue_redraw()
 
 
 ## Shield took a hit: the glass flashes and shows cracks for a moment.
 func crack() -> void:
 	_crack = 1.0
+	queue_redraw()
 
 
 func _process(d: float) -> void:
 	_t += d
+	var dirty := false
 	if _ghost_hold > 0.0:
 		_ghost_hold -= d
+		dirty = true
 	elif _ghost > hp:
 		_ghost = maxf(hp, _ghost - max_hp * d * 0.9)
-	_crack = maxf(0.0, _crack - d * 1.6)
-	_flash = maxf(0.0, _flash - d * 3.0)
-	queue_redraw()
+		dirty = true
+	if _crack > 0.0:
+		_crack = maxf(0.0, _crack - d * 1.6)
+		dirty = true
+	if _flash > 0.0:
+		_flash = maxf(0.0, _flash - d * 3.0)
+		dirty = true
+	if dirty or (_layer == null and shield > 0.0 and hp > 0.0):
+		queue_redraw()
 
 
 ## New theme: the bar is built from painted pieces, left to right: [left cap][body: HP | Shield | Blank][right cap].

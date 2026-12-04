@@ -163,7 +163,9 @@ void fragment() {
 	float l = pool(p);
 	vec3 warm = vec3(1.0, 0.78, 0.48);
 	vec3 c = warm * l * l * 0.13 * flick;
-	c += vec3(1.0, 0.92, 0.75) * motes(p) * l * 0.5;
+	if (l > 0.001) {
+		c += vec3(1.0, 0.92, 0.75) * motes(p) * l * 0.5;
+	}
 	COLOR = vec4(c * tint.a, 1.0);
 }
 """

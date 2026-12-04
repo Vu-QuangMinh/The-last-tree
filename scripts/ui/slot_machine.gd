@@ -88,20 +88,26 @@ static func _art(tex_name: String, r: Rect2) -> TextureRect:
 	return t
 
 
+static var _shadow_cache := {}
+
+
 ## A soft dark shadow shaped like a rounded box (`r`, screen px) that fades out over `fall` px all round: one texture, stretched.
 static func _shadow(r: Rect2, fall: float, strength: float) -> TextureRect:
-	var side := 96
-	var img := Image.create(side, side, false, Image.FORMAT_RGBA8)
-	var core := side * 0.5 - fall * 0.5  # (half the size of the solid part, in texture px, the rest is the fall)
-	for y in side:
-		for x in side:
-			var dx := maxf(absf(x + 0.5 - side * 0.5) - core * 0.55, 0.0)
-			var dy := maxf(absf(y + 0.5 - side * 0.5) - core * 0.55, 0.0)
-			var d := sqrt(dx * dx + dy * dy) / maxf(side * 0.5 - core * 0.55, 1.0)
-			var a := clampf(1.0 - d, 0.0, 1.0)
-			img.set_pixel(x, y, Color(0, 0, 0, pow(a, 0.7) * strength))
+	var key := Vector2i(roundi(fall), roundi(strength * 100.0))
+	if not _shadow_cache.has(key):
+		var side := 96
+		var img := Image.create(side, side, false, Image.FORMAT_RGBA8)
+		var core := side * 0.5 - fall * 0.5  # (half the size of the solid part, in texture px, the rest is the fall)
+		for y in side:
+			for x in side:
+				var dx := maxf(absf(x + 0.5 - side * 0.5) - core * 0.55, 0.0)
+				var dy := maxf(absf(y + 0.5 - side * 0.5) - core * 0.55, 0.0)
+				var d := sqrt(dx * dx + dy * dy) / maxf(side * 0.5 - core * 0.55, 1.0)
+				var a := clampf(1.0 - d, 0.0, 1.0)
+				img.set_pixel(x, y, Color(0, 0, 0, pow(a, 0.7) * strength))
+		_shadow_cache[key] = ImageTexture.create_from_image(img)
 	var t := TextureRect.new()
-	t.texture = ImageTexture.create_from_image(img)
+	t.texture = _shadow_cache[key]
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_SCALE
 	t.position = local(r.position) - Vector2(fall, fall)

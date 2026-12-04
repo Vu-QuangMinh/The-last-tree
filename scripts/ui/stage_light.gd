@@ -99,12 +99,17 @@ void fragment() {
 	vec2 p = UV * size;
 	vec2 l = lit(p);
 	float stage = 1.0 - smoothstep(0.52, 0.62, UV.y);
-	float dd = dust(p);
 	vec3 c = warm * (l.y * 0.13 * dim);
-	c += warm * dd * (l.y * 0.7 * dim + ambient * stage);
+	float dust_w = l.y * 0.7 * dim + ambient * stage;
+	if (dust_w > 0.001) {
+		c += warm * dust(p) * dust_w;
+	}
 	COLOR = vec4(c, 1.0);
 }
 """
+
+static var _veil_shader: Shader
+static var _light_shader: Shader
 
 var _veil: ColorRect
 var _light: ColorRect
@@ -112,28 +117,36 @@ var _dim := 0.0
 var _goal := 0.0
 var _until := 0.0  # (time, in seconds, the lights come back up)
 var _spots: Array = []  # [Vector4 now, Vector3 goal, float time it goes out (-1: it stays)] each
+var _spot_arr := PackedVector4Array()
 var _time := 0.0
 var _tint := WARM
 var _tint_goal := WARM
+var _idle_synced := false
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_spot_arr.resize(MAX_SPOTS)
 
 
 func _ready() -> void:
-	_veil = _layer(_VEIL)
-	_light = _layer(_LIGHT)
+	if _veil_shader == null:
+		_veil_shader = Shader.new()
+		_veil_shader.code = _VEIL
+	if _light_shader == null:
+		_light_shader = Shader.new()
+		_light_shader.code = _LIGHT
+	_veil = _layer(_veil_shader)
+	_veil.visible = false
+	_light = _layer(_light_shader)
 	(_light.material as ShaderMaterial).set_shader_parameter("ambient", 0.05)
 
 
-func _layer(code: String) -> ColorRect:
+func _layer(sh: Shader) -> ColorRect:
 	var r := ColorRect.new()
 	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sh := Shader.new()
-	sh.code = code
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	r.material = mat
@@ -186,36 +199,54 @@ func _process(d: float) -> void:
 	_time += d
 	if _time > _until:
 		_goal = 0.0
-	# down fast, up slow
 	_dim = move_toward(_dim, _goal, d * (5.0 if _goal > _dim else 1.6))
-	var arr := PackedVector4Array()
-	var live := []
-	for sp in _spots:
+	var lm := _light.material as ShaderMaterial
+	if _dim <= 0.001 and _goal <= 0.0 and _spots.is_empty():
+		_veil.visible = false
+		if not _idle_synced:
+			_idle_synced = true
+			lm.set_shader_parameter("size", size)
+			lm.set_shader_parameter("dim", 0.0)
+			lm.set_shader_parameter("count", 0)
+		lm.set_shader_parameter("t", _time)
+		return
+	_idle_synced = false
+	var live_n := 0
+	var k := 1.0 - exp(-d * 9.0)
+	for i in _spots.size():
+		var sp: Array = _spots[i]
 		var now: Vector4 = sp[0]
 		var g: Vector3 = sp[1]
 		var out: float = sp[2]
-		var k := 1.0 - exp(-d * 9.0)
 		var on := out < 0.0 or _time < out
 		now = Vector4(lerpf(now.x, g.x, k), lerpf(now.y, g.y, k), lerpf(now.z, g.z, k), move_toward(now.w, 1.0 if on else 0.0, d * (5.0 if on else 3.0)))
 		sp[0] = now
 		if on or now.w > 0.0:
-			live.append(sp)
-			arr.append(now)
-	_spots = live
-	while arr.size() < MAX_SPOTS:
-		arr.append(Vector4.ZERO)
+			_spots[live_n] = sp
+			_spot_arr[live_n] = now
+			live_n += 1
+	_spots.resize(live_n)
+	for i in range(live_n, MAX_SPOTS):
+		_spot_arr[i] = Vector4.ZERO
 	_tint = _tint.lerp(_tint_goal, 1.0 - exp(-d * 6.0))
 	var flicker := 1.0 + 0.015 * sin(_time * 13.0) * sin(_time * 7.3)
-	for r in [_veil, _light]:
-		var m := (r as ColorRect).material as ShaderMaterial
-		m.set_shader_parameter("size", size)
-		m.set_shader_parameter("dim", _dim * flicker if r == _light else _dim * (DIM + dim_boost))
-		m.set_shader_parameter("edge", 0.18 + dim_boost * 1.5)
-		m.set_shader_parameter("spots", arr)
-		m.set_shader_parameter("count", _spots.size())
-		m.set_shader_parameter("t", _time)
-		if r == _light:
-			m.set_shader_parameter("warm", Vector3(_tint.r, _tint.g, _tint.b))
+	var edge_v := 0.18 + dim_boost * 1.5
+	_veil.visible = _dim > 0.001
+	if _veil.visible:
+		var vm := _veil.material as ShaderMaterial
+		vm.set_shader_parameter("size", size)
+		vm.set_shader_parameter("dim", _dim * (DIM + dim_boost))
+		vm.set_shader_parameter("edge", edge_v)
+		vm.set_shader_parameter("spots", _spot_arr)
+		vm.set_shader_parameter("count", live_n)
+		vm.set_shader_parameter("t", _time)
+	lm.set_shader_parameter("size", size)
+	lm.set_shader_parameter("dim", _dim * flicker)
+	lm.set_shader_parameter("edge", edge_v)
+	lm.set_shader_parameter("spots", _spot_arr)
+	lm.set_shader_parameter("count", live_n)
+	lm.set_shader_parameter("t", _time)
+	lm.set_shader_parameter("warm", Vector3(_tint.r, _tint.g, _tint.b))
 	if _dim <= 0.0 and _goal <= 0.0:
 		_spots.clear()
 

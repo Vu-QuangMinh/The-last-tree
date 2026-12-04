@@ -1580,7 +1580,7 @@ func _pop(b: Control, rest: Vector2, fx: float, delay: float, sh: Dictionary) ->
 	vp.size = Vector2i(ceili(w * SPELL_SCALE), ceili(h * SPELL_SCALE))
 	vp.transparent_bg = true
 	vp.gui_disable_input = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var col := VBoxContainer.new()
 	col.theme = UiTheme.get_theme()  # (a viewport does not hand the theme down)
 	col.add_theme_constant_override("separation", 6)
@@ -2014,12 +2014,20 @@ class _Bubbles extends Control:
 	var _list: Array = []
 	var _next := 0.6
 
+	var _had_bubbles := false
+
 	func _process(d: float) -> void:
 		if shop._drunk and shop._arrived and not shop._bubble_tex.is_empty():
 			_next -= d
 			if _next <= 0.0:
 				_next = randf_range(ShopScreen.BUBBLE_EVERY.x, ShopScreen.BUBBLE_EVERY.y)
 				_spawn()
+		if _list.is_empty():
+			if _had_bubbles:
+				_had_bubbles = false
+				queue_redraw()
+			return
+		_had_bubbles = true
 		for b in _list:
 			b.t += d
 		_list = _list.filter(func(b): return b.t < b.life)

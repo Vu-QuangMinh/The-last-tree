@@ -944,8 +944,12 @@ func lift_sign(now := false) -> void:
 	tw.tween_callback(old.queue_free)
 
 
+var _had_ropes := false
+
+
 func _process(d: float) -> void:
 	_t += d
+	var any_rope := false
 	for s in _sprites:
 		var sp: Sprite2D = s["node"]
 		var w := sin(_t * float(s["speed"]) + float(s["phase"]))
@@ -955,7 +959,10 @@ func _process(d: float) -> void:
 			sp.position.y = float(s["y"]) + float(s["yoff"])
 			sp.scale.y = float(s["sc"]) * float(s["pop"])
 			sp.visible = float(s["pop"]) > 0.001
-	if _ropes != null:
+		if float(s.get("rope", 0.0)) > 0.001:
+			any_rope = true
+	if _ropes != null and (any_rope or _had_ropes):
+		_had_ropes = any_rope
 		_ropes.queue_redraw()
 
 

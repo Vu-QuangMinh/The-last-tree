@@ -17,6 +17,16 @@ void fragment() {
 }
 """
 
+static var _glow_shader: Shader
+
+
+static func glow_shader() -> Shader:
+	if _glow_shader == null:
+		_glow_shader = Shader.new()
+		_glow_shader.code = GLOW_SHADER
+	return _glow_shader
+
+
 var which := ""
 var _bits: BitMap
 var _mat: ShaderMaterial
@@ -41,10 +51,8 @@ func setup(tex: Texture2D, p_which: String) -> void:
 			img.decompress()
 		_bits = BitMap.new()
 		_bits.create_from_image_alpha(img, 0.12)
-	var sh := Shader.new()
-	sh.code = GLOW_SHADER
 	_mat = ShaderMaterial.new()
-	_mat.shader = sh
+	_mat.shader = glow_shader()
 	material = _mat
 	mouse_entered.connect(func(): _hover(true))
 	mouse_exited.connect(func(): _hover(false))

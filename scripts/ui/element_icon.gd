@@ -4,7 +4,10 @@ extends Control
 
 var el := "F"
 var armored := false
-var ghost := false  # will be removed by the current chant (preview)
+var ghost := false:  # will be removed by the current chant (preview)
+	set(v):
+		ghost = v
+		_sync_process()
 var temp := false  # conjured: fades at end of turn
 var frozen := false
 var freeze_n := 0  # how many turns it stays frozen: written at its top right
@@ -13,12 +16,22 @@ var burning := false:  # will burn away (Burn takes the leftmost): flames rise o
 	set(v):
 		burning = v
 		_sync_flames()
-var poisoned := false  # will be eaten by Poison (it takes the rightmost): green venom bubbling on it
+		_sync_process()
+var poisoned := false:  # will be eaten by Poison (it takes the rightmost): green venom bubbling on it
+	set(v):
+		poisoned = v
+		_sync_process()
 var sealed := false  # upgraded away: a purple wax seal covers it (this Essence isn't needed any more)
-var cracked := 0.0  # 0..1: fractures spreading across it, white light blazing out (Annihilate)
+var cracked := 0.0:  # 0..1: fractures spreading across it, white light blazing out (Annihilate)
+	set(v):
+		cracked = v
+		_sync_process()
 var _cracks: Array = []  # fracture lines, in orb units (centre 0,0, radius 1): each a PackedVector2Array
 var _sparks: Array = []  # light spewing out of the cracks: [pos, vel, life] in pixels from the centre
-var highlight := false
+var highlight := false:
+	set(v):
+		highlight = v
+		_sync_process()
 var carve := ""  # a carved marble's symbol (the new fight: "sword", "heart"...): drawn on the ball wherever it is
 var dim := false
 var hover_lift := 0.0  # px the icon floats up while the mouse is on it
@@ -51,6 +64,11 @@ static func make(p_el: String, px := 40.0) -> ElementIcon:
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # (the painted Essence are 128 px and drawn at 50-65: mipmaps keep them smooth, not rough)
+	_sync_process()
+
+
+func _sync_process() -> void:
+	set_process(burning or poisoned or ghost or highlight or cracked > 0.0 or not _sparks.is_empty())
 
 
 func refresh() -> void:
@@ -125,11 +143,16 @@ func set_hover(on: bool) -> void:
 
 
 func _process(d: float) -> void:
+	var active := false
 	if burning or poisoned or ghost or highlight:
 		queue_redraw()  # the flames flicker, the venom bubbles, a doomed Essence blinks
+		active = true
 	if cracked > 0.0 or not _sparks.is_empty():
 		_spew(d)
 		queue_redraw()
+		active = true
+	if not active:
+		set_process(false)
 
 
 ## Its own random fracture pattern: a few jagged lines wandering out from near the middle, some branching.
