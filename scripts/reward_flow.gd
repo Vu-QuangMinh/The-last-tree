@@ -210,15 +210,21 @@ func end_run() -> void:
 	if not (is_instance_valid(m.current) and m.current.has_meta("result_sfx")):
 		Audio.play("victory_fanfare" if m.run.won else "defeat_stinger")
 	Audio.stop_music()
-	SaveManager.record_run(m.run.act, m.run.kills, m.run.won)
-	SaveManager.clear_run()
+	if not m._jump_test:  # (Test mode's Run test: nothing recorded, and your saved run is left alone)
+		SaveManager.record_run(m.run.act, m.run.kills, m.run.won)
+		SaveManager.clear_run()
 	var title := "The last tree stands!" if m.run.won else "The last tree has fallen"
 	var body := "Act %d reached · %d enemies defeated · %d spells learned" % [m.run.act, m.run.kills, m.run.spellbook.size() - 4]
 	if m.run.player.death_note != "":
 		body = m.run.player.death_note + "\n\n" + body
-	var s := m._message(title, body, ["Play again", "Main menu"], Color(0.6, 1, 0.5) if m.run.won else UiTheme.DANGER)
+	var again := "Back to Test mode" if m._jump_test else "Play again"
+	var s := m._message(title, body, [again, "Main menu"], Color(0.6, 1, 0.5) if m.run.won else UiTheme.DANGER)
 	s.pressed.connect(func(i):
-		if i == 0:
+		if i == 0 and m._jump_test:
+			m.run = null
+			m._jump_test = false
+			m._test_flow.open_test_mode()
+		elif i == 0:
 			m.start_run()
 		else:
 			m.run = null

@@ -24,6 +24,9 @@ func _show_event(ev: Dictionary) -> void:
 	var labels: Array = ev.options.map(func(o): return o.label)
 	var pick := func(i: int):
 		var o: Dictionary = ev.options[i]
+		if o.get("leave", false):
+			main.show_map()  # (it ends here, nothing given: "That's enough, old man", walking away from the well)
+			return
 		if o.has("next") and ev.get("id", "") == "church_of_aole":
 			MatadorLore.flag("church_listened")  # (you stayed and listened: the four horsemen can be asked about)
 		if o.has("next"):
@@ -51,6 +54,28 @@ func _show_event(ev: Dictionary) -> void:
 			return
 		if o.has("recycle"):
 			_event_recycle(ev, o)
+			return
+		if o.get("stump_marble", false):
+			# The Hollow Stump: a marble goes in on the stage and comes back carved (the user 2026-12-05)
+			var run_s := main.run
+			var have: Array = ["F", "W", "A"].filter(func(c): return run_s.marble_bag.any(func(m): return String(m.c) == c))
+			var got_m := {}
+			if is_instance_valid(main._overlay) and main._overlay is EventStage:
+				got_m = await (main._overlay as EventStage).stump_marble(have, func(c: String) -> Dictionary: return run_s.stump_trade(c))
+			elif not have.is_empty():
+				got_m = run_s.stump_trade(String(have.pick_random()))  # (no stage: a marble of a colour you have)
+			var o2: Dictionary = o.duplicate(true)
+			var sym := String(got_m.get("sym", ""))
+			var words := String(MarbleView.SYM_WORDS.get(sym, sym))
+			var oc: Dictionary = o2.outcomes[0]
+			oc.text = String(oc.text).replace("{carving}", "a " + words.get_slice(":", 0)) + ("\n\n" + words if words != "" else "")
+			_event_result(ev, o2, -1)
+			return
+		if o.get("upgrade_pick", false):  # (the Abandoned Camp: pick a card to go up a level; backing out leaves you at the camp)
+			var up_ids := main.run.upgradable_cards()
+			var got := await PickOverlay.ask(main.overlay_layer, "Upgrade a card", "It goes up one level.", up_ids.map(func(sid): return PickOverlay.spell_view(main.run.spell(String(sid)), 0.75)))
+			if not got.is_empty():
+				_event_result(ev, o, -1, String(up_ids[int(got[0])]))
 			return
 		if o.get("fuse", "") == "half" and is_instance_valid(main._overlay) and main._overlay is EventStage and EventStage.LAYOUTS.get(String(ev.get("id", "")), {}).get("stage_fuse", false):
 			# An Abandoned Camp on its stage: the spells are picked and fused right there, in the cauldron
@@ -172,6 +197,20 @@ func _event_result(ev: Dictionary, opt: Dictionary, bottle_at: int, spell_id := 
 			main._show_loadout(ids)
 		else:
 			main.show_map()
+	if res.has("banner"):  # (the reward scene after the words: big words in the spinning light, the card you got over them)
+		var after_banner := go_on
+		var words := String(res.banner)
+		var bound := String(res.get("bound", ""))
+		go_on = func():
+			var pic: Control = null
+			if bound != "":
+				pic = Control.new()
+				var c := SpellCard.make(main.run.spell(bound))
+				c.zoom = 1.3
+				pic.size = Vector2(SpellCard.W, SpellCard.H) * c.zoom
+				pic.add_child(c)
+			await WinBanner.play(main.overlay_layer, words, Color(1.0, 0.9, 0.55), pic)
+			after_banner.call()
 	if res.has("ticket"):  # (a fixed ticket: offered on its own scene before you go on; the user 2026-11-27)
 		var after_ticket := go_on
 		var tid := String(res.ticket)
@@ -244,7 +283,7 @@ func _bear_scene(ev: Dictionary) -> void:
 		if main.run.player.is_dead():
 			main.run.over = true
 			main._end_run())
-	sc.paid.connect(func(): main.run.amber += 50)
+	sc.paid.connect(func(): main.run.amber += 5)
 	sc.chosen.connect(func(what: String):
 		if what == "fight":
 			main.run.stun_next = 1
@@ -594,24 +633,25 @@ func _note_pick(ev: Dictionary) -> void:
 	var ids := main.run.storable_spells()
 	var held: Dictionary = main.run.db.get_spell(main.run.note_spell_id())
 	if _offers_on_stage(ev):  # (your spells stand on the stage, glowing: click the one you leave in the note)
-		(main._overlay as EventStage).offer_items(ids.map(func(id): return {"opt": 0, "kind": "spell", "id": String(id), "need": 1, "spell": main.run.spell(id)}), "Leave this spell in the note")
+		(main._overlay as EventStage).offer_items(ids.map(func(id): return {"opt": 0, "kind": "spell", "id": String(id), "need": 1, "spell": main.run.spell(id)}), "Drop this card in the box")
 		return
-	var ch := main._choice(ev.title, "The note holds %s. Choose one of your spells to leave in it, for a later run." % held.name, ids.map(func(id): return main.run.spell(id)), [], false, true)
+	var ch := main._choice(ev.title, "The box holds %s. Choose one of your cards to drop in it, for a later run." % held.name, ids.map(func(id): return main.run.spell(id)), [], false, true)
 	ch.chosen.connect(func(i):
 		if i < 0:
 			main.show_map()
 			return
 		var left: String = main.run.spell(ids[i]).name
 		var took := main.run.note_swap(ids[i])
-		var after := main._message(ev.title, "You take %s, and leave %s in the note." % [main.run.db.get_spell(took).name, left], ["Continue"], Color(0.8, 0.7, 1), SpellCard.make(main.run.spell(took)))
+		var after := main._message(ev.title, "You take %s out of the box, and drop %s in." % [main.run.db.get_spell(took).name, left], ["Continue"], Color(0.8, 0.7, 1), SpellCard.make(main.run.spell(took)))
 		after.pressed.connect(func(_k): main.show_map()))
 
 
 ## A Note to Yourself, on the stage: you left `left_id` in the note and took what it held; told in the hint panel, with the card you took.
 func _note_done(_ev: Dictionary, left_id: String) -> void:
 	var left: String = main.run.spell(left_id).name
-	var took := main.run.note_swap(left_id)
 	var es: EventStage = main._overlay
+	await es.drop_item_into("box", left_id)  # (your card goes into the box, visibly)
+	var took := main.run.note_swap(left_id)
 	es.continue_label = "Thanks, past me!"
 	es.continued.connect(main.show_map, CONNECT_ONE_SHOT)
-	es.show_result("You take %s, and leave %s in the note." % [main.run.db.get_spell(took).name, left], "", false, main.run.spell(took))
+	es.show_result("You drop %s into the box, and take out %s." % [left, main.run.db.get_spell(took).name], "", false, main.run.spell(took))

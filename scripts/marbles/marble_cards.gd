@@ -5,11 +5,14 @@ extends RefCounted
 ## two upgrades: finding the card again in a run). What the numbers do is coded in MarblesFight._effect.
 ##
 ## Keys of a level: d damage, hits, burn, shield, heal, weak, vuln, expose, stun, power, dodge, thorns, self ("Take N
-## damage": your Shield takes it first), lose ("Lose N HP": through your Shield), sburn (self Burn), svuln (self Vulnerable), next (marbles next turn), x / y (card-specific numbers), plus
+## damage": your Shield takes it first), lose ("Lose N HP": through your Shield), sburn (self Burn), svuln (self Vulnerable), sweak (self Weakened), next (marbles next turn), x / y (card-specific numbers), plus
 ## rep (Repeatable), dur (Durability per fight), cd (cooldown turns), at (charges to fire), all (every enemy).
 ## Card flags: t (needs a target), power (a Power: once cast, it works for the rest of the fight).
 
 const PATH := "res://data/HP_spell_new.json"
+## Cards whose upgrade is Shorten (the user 2026-12-05): each level cracks one orb of their pattern away (the player picks
+## which, RunState.shorten), and their words and numbers stay as they are.
+const SHORTEN := ["steam_engine", "primitive_engine", "adams_awakening", "gaze_of_the_princess", "aoles_last_wish", "endless_well"]
 const START := ["spark", "splash", "paper_cut"]  # (the user's starting cards, one 1-marble card of each colour: 2026-11-23, Paper Cut for Tail Wind)
 const MAX_BACKPACK := 5
 const INF := 99
@@ -31,7 +34,7 @@ const C := {
 	"paper_cut": {"p": "A", "n": "Paper Cut", "t": true, "L": [{"d": 1, "expose": 1, "rep": 2}, {"d": 2, "expose": 1, "rep": 2}, {"d": 2, "expose": 2, "rep": 2}]},
 	"tail_wind": {"p": "AA", "n": "Tail Wind", "L": [{"next": 1, "rep": 2}, {"next": 2, "rep": 2}, {"next": 3, "rep": 2}]},
 	"laser_beam": {"p": "FFF", "n": "Laser Beam", "t": true, "L": [{"d": 10, "self": 3}, {"d": 15, "self": 3}, {"d": 20, "self": 3}]},
-	"steam_engine": {"p": "FFW", "n": "Steam Engine", "L": [{"x": 1, "cd": 1}, {"x": 1}, {"x": 2}]},
+	"steam_engine": {"p": "FFW", "n": "Steam Engine", "L": [{"x": 1, "cd": 1}, {"x": 1, "cd": 1}, {"x": 1, "cd": 1}]},
 	"fire_storm": {"p": "FFA", "n": "Fire Storm", "t": true, "L": [{"x": 2}, {"x": 3}, {"x": 5}]},
 	"geyser": {"p": "FWF", "n": "Geyser", "L": [{"d": 20, "at": 3}, {"d": 30, "at": 3}, {"d": 30, "at": 2}]},
 	"hot_spring": {"p": "FWW", "n": "Hot Spring", "L": [{"heal": 3}, {"heal": 5}, {"heal": 7}]},
@@ -58,15 +61,15 @@ const C := {
 	"refreshing_wind": {"p": "AAW", "n": "Refreshing Wind", "L": [{"x": 1, "dur": 1}, {"x": 2, "dur": 1}, {"x": 2, "dur": 2}]},
 	"thousand_cuts": {"p": "AAA", "n": "Thousand Cuts", "t": true, "L": [{"d": 1, "hits": 4}, {"d": 1, "hits": 6}, {"d": 1, "hits": 8}]},
 	"burn_them_all": {"p": "FFFF", "n": "Burn Them All", "L": [{"burn": 5, "dur": 1, "all": true}, {"burn": 7, "dur": 1, "all": true}, {"burn": 10, "dur": 1, "all": true}]},
-	"primitive_engine": {"p": "FFFW", "n": "Primitive Engine", "L": [{"x": 1, "cd": 2}, {"x": 1, "cd": 1}, {"x": 1}]},
+	"primitive_engine": {"p": "FFFW", "n": "Primitive Engine", "L": [{"x": 1, "cd": 2}, {"x": 1, "cd": 2}, {"x": 1, "cd": 2}]},
 	"all_out": {"p": "FFFA", "n": "All-Out", "power": true, "L": [{"x": 30}, {"x": 40}, {"x": 60}]},
 	"stick_and_carrot": {"p": "FFWW", "n": "Stick and Carrot", "t": true, "L": [{"d": 0}, {"d": 3}, {"d": 5}]},
-	"adams_awakening": {"p": "FFAW", "n": "Adam's Awakening", "power": true, "L": [{}, {"burn": 1}, {"burn": 1, "power": 1}]},
+	"adams_awakening": {"p": "FFAW", "n": "Adam's Awakening", "power": true, "L": [{}, {}, {}]},
 	"flame_of_vengeance": {"p": "FWFW", "n": "Crown of Thorns", "power": true, "L": [{"x": 5}, {"x": 4}, {"x": 3}]},
 	"desperate_drop": {"p": "WFFF", "n": "Cleansing Flame", "L": [{"burn": 3, "all": true}, {"burn": 5, "all": true}, {"burn": 7, "all": true}]},
 	"fervor_of_the_first_apostle": {"p": "WFFW", "n": "Fervor of the First Apostle", "power": true, "L": [{}, {"thorns": 1}, {"thorns": 2}]},
 	"implosion": {"p": "WFFA", "n": "Implosion", "t": true, "L": [{"x": 1}, {"x": 2}, {"x": 3}]},
-	"gaze_of_the_princess": {"p": "WFWF", "n": "Gaze of the Princess", "t": true, "L": [{"stun": 1, "dur": 2}, {"stun": 1, "dur": 3}, {"stun": 1, "dur": 4}]},
+	"gaze_of_the_princess": {"p": "WFWF", "n": "Gaze of the Princess", "t": true, "L": [{"stun": 1, "dur": 2}, {"stun": 1, "dur": 2}, {"stun": 1, "dur": 2}]},
 	"carrot_and_stick": {"p": "WWFF", "n": "Carrot and Stick", "L": [{"shield": 0}, {"shield": 3}, {"shield": 7}]},
 	"ludwigs_passion": {"p": "AFAF", "n": "Ludwig's Passion", "power": true, "L": [{"x": 30}, {"x": 50}, {"x": 75}]},
 	"thunderstorm": {"p": "AWWA", "n": "Thunderstorm", "power": true, "L": [{"x": 1}, {"x": 2}, {"x": 3}]},
@@ -117,6 +120,7 @@ const C := {
 	"whim_of_the_pianist": {"p": "FA", "n": "Whim of the Pianist", "t": true, "L": [{"x": 3, "cd": 1}, {"x": 4, "cd": 1}, {"x": 5, "cd": 1}]},  # (nerfed, the user 2026-11-27)
 	"insight_of_the_pianist": {"p": "AA", "n": "Insight of the Pianist", "L": [{"x": 1}, {"x": 1, "rep": 2}, {"x": 2}]},  # (new, 2026-11-27: infuse a marble of your choice from your bag)
 	"a_brothers_cleverness": {"p": "AFW", "n": "A Brother's Cleverness", "L": [{"dodge": 2, "dur": 2}, {"dodge": 2, "dur": 3}, {"dodge": 2, "dur": 4}]},
+	"ghost_of_the_well": {"p": "WA", "n": "Ghost of the Well", "L": [{"heal": 3, "sweak": 3}, {"heal": 5, "sweak": 2}, {"heal": 7}]},  # (the Whispering Well's, bound: never offered, the user 2026-12-05)
 }
 
 ## Cards that apply Burn (Air makes their Burn bigger).
@@ -188,7 +192,7 @@ static func as_spell(id: String, level := 0, perm := {}) -> Dictionary:
 	elif p.has("shield") or p.has("heal") or p.has("thorns") or p.has("dodge"):
 		kind = "defense"
 	var rar := String(c.get("rarity", "common"))
-	if id in ["a_brothers_cleverness", "bite"]:
+	if id in ["a_brothers_cleverness", "bite", "ghost_of_the_well"]:
 		rar = "unique"  # (never offered: Cluelessness becomes it; Curse of the Night makes Bites)
 	return {"id": id, "name": String(c.name) + ("+".repeat(int(c.level))), "pattern": String(c.pattern), "kind": kind,
 		"rarity": rar, "power": bool(c.power), "upgraded": int(c.level) > 0, "level": int(c.level), "desc": String(c.text),

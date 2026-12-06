@@ -20,12 +20,14 @@ signal item_picked(opt: int, ids: Array)  # an item shown on the stage was chose
 const FEET_DY := 35.0
 const WORLD_Z := 20  # (the props stand on the stage: under the ceiling's valance, over the stage's own pieces)
 const CACTI := {"event_cactus_1": 330.0, "event_cactus_2": 170.0, "event_cactus_3": 380.0, "event_cactus_4": 210.0, "event_cactus_5": 420.0}
-const NOTE := "Take the spell in the note, and leave one of yours in it"
+const NOTE := "Take the card in the box, and drop one of yours in"
 const LAYOUTS := {
-	"note_to_self": {"no_hud": true, "offer_on_stage": true, "offer_keep_props": true, "item_tags": {"Take the spell in the note, and leave one of yours in it": "Leave this spell in the note"}, "props": [{"img": "event_tray", "x": 0.47, "h": 96.0, "from": "top", "opt": NOTE},
-			{"img": "event_scroll", "x": 0.47, "h": 64.0, "dy": -50.0, "from": "top", "delay": 0.35, "tag": "scroll", "opt": NOTE}],
+	"note_to_self": {"no_hud": true, "offer_on_stage": true, "offer_keep_props": true, "item_tags": {NOTE: "Drop this card in the box"}, "props": [
+			{"img": "event_note_box", "x": 0.47, "h": 220.0, "tag": "box", "opt": NOTE},  # (the box: the user 2026-12-06; until its picture exists, the old tray and scroll)
+			{"img": "event_tray", "x": 0.47, "h": 96.0, "from": "top", "opt": NOTE, "unless": "event_note_box"},
+			{"img": "event_scroll", "x": 0.47, "h": 64.0, "dy": -50.0, "from": "top", "delay": 0.35, "tag": "scroll", "opt": NOTE, "unless": "event_note_box"}],
 		"outro": {0: "scroll_fly", 1: "lift"}},
-	"farmer_farm": {"props": [{"img": "event_wheat_row", "x": 0.64, "h": 190.0, "from": "right"}, {"img": "event_farmer", "x": 0.34, "h": 330.0, "from": "left"}]},
+	"farmer_farm": {"wheat": true, "props": [{"img": "event_farmer", "x": 0.34, "h": 330.0, "from": "left"}]},  # (wheat: the whole field, as in his minigame)
 	"cactus_maze": {"props": [], "forest": 20, "night": 0.62, "no_hud": true, "center": true, "result_on_stage": true,
 		"result_how": {"Force your way": "shatter", "Follow the voice": "whisper"}},  # (casting a spell: no burning, the maze stays)
 	"shrinking_pond": {"no_hud": true, "center": true, "result_on_stage": true, "result_how": {"Give it a spell": "pond_give"}, "item_tags": {"Give it a spell": "Give it a spell"},
@@ -46,27 +48,25 @@ const LAYOUTS := {
 	"overgrown_vine": {"center": true, "cards_dy": -80.0, "result_on_stage": true, "item_tags": {"Cast a spell to help the tree": "Cast this spell to help the tree"}, "props": [{"img": "event_vine_tree", "role": "tree", "x": 0.42, "h": 530.0, "from": "left"}]},
 	"broken_bridge": {"night": 0.62, "result_on_stage": true, "props": [{"img": "event_bridge_stream", "role": "bridge", "x": 0.5, "h": 760.0, "floor_edge": true, "from": "top", "opt": "Jump over it"}]},
 	# ---- the older "?" events (batch 2, 2026-11-01): the sheet is docs/events_batch2_plan.csv
-	"well": {"voice_open": "well_whisper", "night": 0.35, "center": true, "result_on_stage": true,
-		"voice_words": {"from": "well", "at": [[0.3, "Traveller..."], [1.5, "come closer..."], [3.3, "I am so hungry..."],
-			[6.55, "feed me, and I will give you something nice..."], [10.85, "or jump in..."], [13.75, "jump in..."]]},
-		"result_how": {"Toss in": "well_toss", "Drink from": "well_drink", "Jump in": "well_jump"},
+	"well": {"night": 0.35, "center": true, "result_on_stage": true,  # (no whisper voice or floating words: the user 2026-12-05)
+		"result_how": {"Drop 2 coins": "well_toss", "Drink from": "well_drink", "Jump in": "well_jump"},
 		"props": [{"img": "event_well", "role": "well", "x": 0.43, "h": 400.0, "from": "top", "opt": "Jump in"}]},
-	"lost_sprite": {"voice_open": "sprite_help_me", "no_hud": true, "center": true, "result_on_stage": true, "result_how": {"Help him": "sprite_help", "Refuse": "sprite_sad"},
+	"lost_sprite": {"voice_open": "sprite_help_me", "no_hud": true, "center": true, "result_on_stage": true, "result_how": {"Help her": "sprite_help", "Refuse": "sprite_sad"},
 		"props": [{"img": "event_fairy", "role": "sprite", "x": 0.463, "h": 60.0, "from": "right"},
 			{"img": "event_flower", "x": 0.47, "h": 170.0, "from": "right"}]},
 	"mushroom_ring": {"night": 0.5, "center": true, "result_on_stage": true, "glow": {"event_mushroom_ring": [0.55, 1.0, 0.75]},
 		"result_how": {"Eat a mushroom": "mush"},
 		"props": [{"img": "event_mushroom_ring", "role": "ring", "x": 0.43, "h": 250.0, "from": "top", "opt": "Eat a mushroom"}]},
-	"hollow_stump": {"night": 0.3, "center": true, "result_on_stage": true, "item_tags": {"Throw in a bottle": "Throw this bottle in"},
-		"result_how": {"Reach in": "reach", "Throw in a bottle": "throw"},
+	"hollow_stump": {"night": 0.3, "center": true, "result_on_stage": true,
+		"result_how": {"Reach in": "reach"},
 		"props": [{"img": "event_hollow_stump", "role": "stump", "x": 0.43, "h": 420.0, "from": "top", "opt": "Reach in"}]},
 	"bard": {"center": true, "result_on_stage": true, "result_how": {"That is a weird": "bard_angry", "It is beautiful": "bard_song", "Pay 100": "bard_lute"},
 		"props": [{"img": "event_bard", "role": "bard", "x": 0.43, "h": 300.0, "from": "top", "opt": "It is beautiful", "alt": {"Actually, I don't have that much": "Actually, I don't have that much"}}]},
 	"cursed_shrine": {"night": 0.45, "center": true, "result_on_stage": true,
-		"result_how": {"Pry the box": "idol_bite", "Take the leaves": "idol_leaves", "Put down": "idol_gift"},
+		"result_how": {"Pry the box": "idol_curse", "Take the coins": "idol_leaves", "Put down": "idol_gift"},
 		"props": [{"img": "event_idol_seat", "role": "idol", "x": 0.43, "h": 400.0, "from": "top", "opt": "Pry the box from its mouth"}]},
-	"lost_camp": {"opts_on_props": true, "night": 0.4, "no_hud": true, "center": true, "result_on_stage": true, "stage_fuse": true, "cursor": "event_torch", "outro": {0: "light"}, "result_how": {"Rest": "bed_toss"},
-		"props": [{"img": "event_campfire_off", "role": "pit", "x": 0.37, "h": 420.0, "lit": 0.55, "from": "top", "opt": "Half cook some spells", "label": "Use torch to half cook some spells"},
+	"lost_camp": {"opts_on_props": true, "night": 0.4, "no_hud": true, "center": true, "result_on_stage": true, "cursor": "event_torch", "outro": {0: "light"}, "result_how": {"Rest": "bed_toss"},
+		"props": [{"img": "event_campfire_off", "role": "pit", "x": 0.37, "h": 420.0, "lit": 0.55, "from": "top", "opt": "Study by the fire", "label": "Study by the fire"},
 			{"img": "event_tent", "role": "bed", "x": 0.6, "h": 175.0, "lit": 0.55, "from": "right", "opt": "Get some restless rest", "label": "Plant the torch to protect the tent"}]},
 	"elemental_fishing": {"sea": true, "underwater_tail": true, "no_hud": true, "night": 0.3, "center": true, "result_on_stage": true,
 		"props": [{"img": "event_fisherman", "x": 0.33, "h": 290.0, "dy": -128.0, "from": "left", "opt": "Help him fish", "alt": {"Ready": "Ready"}},
@@ -244,11 +244,11 @@ static func how_for_result(id: String, label: String, text: String) -> String:
 	var how := how_for(id, label)
 	match how:
 		"mush":
-			return "mush_bad" if text.contains("poisonous") else ("mush_great" if text.contains("miraculous") else "mush_good")
+			return "mush_bad" if (text.contains("green mushroom") or text.contains("red mushroom")) else ("mush_great" if text.contains("golden mushroom") else "mush_good")
 		"reach":
 			if text.contains("bottle"):
 				return "reach_bottle"
-			if text.contains("Leaves"):
+			if text.contains("coins"):
 				return "reach_leaves"
 			return "reach_bite" if text.contains("bites") else "reach_artifact"
 		"pond_give":  # a spell with Water in its pattern fills the pond; one without leaves it dry
@@ -390,6 +390,17 @@ func _ready() -> void:
 		_make_night(night)
 	if lay.get("sky", false):
 		_make_sky()
+	if lay.get("wheat", false):  # (the Farmer's Farm: his field across the whole stage, edge to edge, from the start)
+		var field := Control.new()
+		field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var wheat_feet: float = _stage.floor_center_y() if _stage != null else FarmGame.FEET_Y
+		field.draw.connect(func(): FarmGame.draw_wheat_row(field, wheat_feet))
+		_world.add_child(field)
+		if not again:
+			field.pivot_offset = Vector2(960, wheat_feet)
+			field.scale = Vector2(1, 0)
+			create_tween().tween_property(field, "scale:y", 1.0, 0.5).set_delay(0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var entries: Array = lay.get("props", [])
 	var forest := int(lay.get("forest", 0))
 	if forest > 0:
@@ -413,6 +424,8 @@ func _ready() -> void:
 			p = p.duplicate()
 			p.merge(saved[str(ei)], true)
 			p.erase("floor_edge")
+		if p.has("unless") and _stage_tex(String(p.unless)) != null:
+			continue  # (a stand-in for a picture that exists now)
 		var tex: Texture2D = _stage_tex(String(p.img))
 		if tex == null:
 			continue  # (no art for it yet: its option shows as a button)
@@ -723,6 +736,8 @@ func offer_items(entries: Array, tag: String) -> void:
 ## The words of the hint panel are changed (the wax: what to click, what is sealed).
 func set_hint(text: String) -> void:
 	if _hint_body != null:
+		if typing():
+			_type_done()
 		_hint_body.text = Keywords.colorize(text, UiTheme.has_dialogue_board())
 		_hint_body.visible = true
 		_fit_box.call_deferred()
@@ -1304,25 +1319,26 @@ func _react_more(how: String) -> void:
 	var idol := _prop_role("idol")
 	var bard := _prop_role("bard")
 	match how:
-		"well_toss":  # the leaves go down the well, then two bottles float up and fly to you
+		"well_toss":  # two coins go down the well, the water clears, and its warmth comes back to you (heal)
 			Audio.play("sfx_coin_bag_spill", -2.0)
-			await _fly_icons("icon_amber", PuppetTopHud.TRAY.get_center(), _center_of(well) + Vector2(0, -120), 9, 38.0)
+			await _fly_icons("icon_amber", PuppetTopHud.TRAY.get_center(), _center_of(well) + Vector2(0, -120), 2, 38.0)
 			Audio.play("sfx_water_splash", 0.0)
 			_shake_prop(well, 0.02, 4)
-			await get_tree().create_timer(0.5).timeout
-			Audio.play("sfx_draw_element", -2.0)
-			await _fly_icons(_bottle_tex(), _center_of(well) + Vector2(0, -150), PuppetTopHud.TRAY.get_center(), 2, 60.0)
+			_flash(well, Color(0.8, 1.2, 1.5))
+			await get_tree().create_timer(0.4).timeout
+			await _heal_flight(well)
 		"well_drink":  # it was not water
 			_shake_prop(well, 0.04, 6)
 			_flash(well, Color(0.6, 1.3, 0.5))
 			Audio.play("sfx_hurt_grunt", -4.0)
 			_shake(6.0)
-		"well_jump":  # a splash, a crack of bone, the cursed treasure
+		"well_jump":  # a splash, and the ghost's curses echo up the well
 			_shake_prop(well, 0.03, 6)
 			Audio.play("sfx_water_splash", 2.0)
 			_shake(14.0)
 			await get_tree().create_timer(0.6).timeout
-			Audio.play("event_bite", -4.0, 0.7)
+			_shake_prop(well, 0.05, 10)
+			_flash(well, Color(0.7, 1.0, 1.4))
 		"pond_wet":  # the pond fills up and the wisp splashes about
 			var pond := _prop_role("pond")
 			_swap_pic(pond, "event_pond_full")
@@ -1417,6 +1433,13 @@ func _react_more(how: String) -> void:
 				tw2.tween_property(lute.node, "position", PuppetTopHud.TRAY.get_center() - (lute.node as Control).size / 2.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				tw2.tween_property(lute.node, "scale", Vector2.ONE * 0.3, 0.8)
 				tw2.tween_property(lute.node, "modulate:a", 0.0, 0.3).set_delay(0.5)
+		"idol_curse":  # the box comes free, and the idol's grin lights up a sickly purple: no bite, two curses
+			_shake_prop(idol, 0.03, 4)
+			Audio.play("wooden_ball_colide", 0.0, 0.8)
+			await get_tree().create_timer(0.35).timeout
+			_flash(idol, Color(1.2, 0.6, 1.5))
+			Audio.play("sfx_aegis_up", -4.0, 0.6)
+			_shake(6.0)
 		"idol_bite", "idol_leaves":
 			_shake_prop(idol, 0.05, 5)
 			Audio.play("event_bite", 0.0)
@@ -1427,7 +1450,7 @@ func _react_more(how: String) -> void:
 				await get_tree().create_timer(0.5).timeout
 				Audio.play("sfx_coin_bag_spill", 0.0)
 				await _fly_icons("icon_amber", _center_of(idol) + Vector2(0, 90), PuppetTopHud.TRAY.get_center(), 10, 36.0)
-		"idol_gift":  # the leaves go into the bowl, and the jaw lets go
+		"idol_gift":  # the coins go into the bowl, and the jaw lets go
 			Audio.play("sfx_coin_bag_spill", 0.0)
 			await _fly_icons("icon_amber", PuppetTopHud.TRAY.get_center(), _center_of(idol) + Vector2(0, 90), 10, 36.0)
 			await get_tree().create_timer(0.3).timeout
@@ -1513,6 +1536,123 @@ func _center_of(r: Dictionary) -> Vector2:
 		return Vector2(960, 500)
 	var n: Control = r.node
 	return n.position + n.size / 2.0
+
+
+## The Hollow Stump (the user 2026-12-05): the box goes away and three marbles, one of each colour, stand before the
+## stump (a colour you have none of is greyed). The one you click is thrown into the hollow, the stump rumbles three
+## times, and spits a marble of that colour back out, carved: `swap.call(colour)` makes it (in your bag). It then
+## floats beside the stump while you read what happened. Returns the new marble.
+func stump_marble(have: Array, swap: Callable) -> Dictionary:
+	_busy = true
+	_props_locked = true
+	_hide_tag()
+	_drop_opt_tags()
+	var bt := _box.create_tween()
+	bt.tween_property(_box, "modulate:a", 0.0, 0.25)
+	bt.tween_callback(func(): _box.visible = false)
+	var stump := _prop_role("stump")
+	var hole := Vector2(960, 480)
+	if not stump.is_empty():
+		var sn: Control = stump.node
+		hole = sn.position + sn.size * sn.scale * Vector2(0.5, 0.48)
+	var hint := UiTheme.label("Throw a marble in", 34, Color(1, 0.92, 0.7))
+	hint.add_theme_constant_override("outline_size", 10)
+	hint.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.03))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.size = Vector2(1920, 50)
+	hint.position = Vector2(0, 760)
+	hint.z_index = 45
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hint)
+	var px := 120.0
+	var views := []
+	var chosen := [""]
+	var cols := ["F", "W", "A"]
+	for i in 3:
+		var c: String = cols[i]
+		var mv := MarbleView.make({"c": c, "sym": ""}, px)
+		mv.pivot_offset = Vector2(px, px) / 2.0
+		mv.position = Vector2(960.0 + (i - 1) * 220.0, 900.0) - Vector2(px, px) / 2.0
+		mv.z_index = 45
+		mv.scale = Vector2.ZERO
+		add_child(mv)
+		views.append(mv)
+		if c in have:
+			mv.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			mv.pressed.connect(func(): if chosen[0] == "": chosen[0] = c)
+			mv.mouse_entered.connect(func(): if chosen[0] == "": mv.create_tween().tween_property(mv, "scale", Vector2.ONE * 1.15, 0.12))
+			mv.mouse_exited.connect(func(): if chosen[0] == "": mv.create_tween().tween_property(mv, "scale", Vector2.ONE, 0.12))
+		else:
+			mv.modulate = Color(0.45, 0.45, 0.45, 0.7)
+			mv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mv.tooltip_text = "You have no marble of this colour"
+		var tw := mv.create_tween()
+		tw.tween_interval(0.12 * i + 0.2)
+		tw.tween_property(mv, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	while chosen[0] == "":
+		await get_tree().process_frame
+	var pick: String = chosen[0]
+	Audio.play("ui_click", -6.0)
+	hint.create_tween().tween_property(hint, "modulate:a", 0.0, 0.2)
+	var thrown: MarbleView = views[cols.find(pick)]
+	for v: MarbleView in views:
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if v != thrown:
+			v.create_tween().tween_property(v, "modulate:a", 0.0, 0.25)
+	# the throw: a wind-up, then an arc into the hollow, shrinking as it goes in
+	var from := thrown.position + Vector2(px, px) / 2.0
+	var wind := thrown.create_tween()
+	wind.tween_property(thrown, "scale", Vector2(1.2, 0.85), 0.12)
+	wind.tween_property(thrown, "scale", Vector2.ONE, 0.08)
+	await wind.finished
+	Audio.play("sfx_draw_element", -4.0)
+	var mid := (from + hole) / 2.0 + Vector2(0, -260)
+	var fly := thrown.create_tween().set_parallel(true)
+	fly.tween_method(func(v: float) -> void:
+		thrown.position = from.lerp(mid, v).lerp(mid.lerp(hole, v), v) - Vector2(px, px) / 2.0, 0.0, 1.0, 0.55).set_trans(Tween.TRANS_SINE)
+	fly.tween_property(thrown, "scale", Vector2.ONE * 0.35, 0.55).set_ease(Tween.EASE_IN)
+	fly.tween_property(thrown, "rotation", TAU * 1.5, 0.55)
+	fly.tween_property(thrown, "modulate", Color(0.4, 0.35, 0.3, 0.0), 0.15).set_delay(0.45)
+	await fly.finished
+	Audio.play("event_stump_knock", -6.0, 1.2)
+	await get_tree().create_timer(0.35).timeout
+	# rumble, grumble, rumble
+	for k in 3:
+		_shake_prop(stump, 0.025 + 0.012 * k, 6 + 2 * k)
+		Audio.play("event_stump_knock", -6.0 + 3.0 * k, 0.75 + 0.08 * k)
+		if k == 2:
+			_shake(5.0)
+		await get_tree().create_timer(0.5 if k < 2 else 0.6).timeout
+	var m: Dictionary = swap.call(pick)
+	for v: MarbleView in views:
+		v.queue_free()
+	hint.queue_free()
+	if m.is_empty():
+		_box.visible = true
+		return m
+	# it comes flying back out, carved, and settles beside the stump
+	var back := MarbleView.make(m, px)
+	back.pivot_offset = Vector2(px, px) / 2.0
+	back.z_index = 45
+	back.scale = Vector2.ONE * 0.3
+	back.position = hole - Vector2(px, px) / 2.0
+	add_child(back)
+	_flash(stump, Color(1.4, 1.3, 1.0))
+	Audio.play("sfx_aegis_up", -4.0)
+	var rest := hole + Vector2(360, 40)
+	var top := (hole + rest) / 2.0 + Vector2(0, -280)
+	var out := back.create_tween().set_parallel(true)
+	out.tween_method(func(v: float) -> void:
+		back.position = hole.lerp(top, v).lerp(top.lerp(rest, v), v) - Vector2(px, px) / 2.0, 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE)
+	out.tween_property(back, "scale", Vector2.ONE * 1.25, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	out.tween_property(back, "rotation", -TAU, 0.6)
+	await out.finished
+	var bob := back.create_tween().set_loops()
+	bob.tween_property(back, "position:y", back.position.y - 10.0, 0.9).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(back, "position:y", back.position.y, 0.9).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(0.35).timeout
+	_box.visible = true
+	return m
 
 
 ## A name of a bottle's picture that exists (the broken ones have none of their own).
@@ -1805,6 +1945,46 @@ func _leaf_fall(r: Dictionary, n: int) -> void:
 		tw.tween_property(c, "modulate:a", 0.0, 0.4).set_delay(1.4)
 
 
+func _prop_tagged(tag: String) -> Dictionary:
+	for r: Dictionary in _props:
+		if String(r.tag) == tag:
+			return r
+	return {}
+
+
+## A card standing on the stage (an offered item) drops into the prop tagged `tag` (A Note to Yourself: into the box).
+func drop_item_into(tag: String, id: String) -> void:
+	var box := _prop_tagged(tag)
+	if box.is_empty():
+		return
+	var to := _center_of(box) + Vector2(0, -(box.node as Control).size.y * 0.2)
+	for r: Dictionary in _item_views:
+		var n: Control = r.node
+		if String(r.id) != id or not is_instance_valid(n):
+			continue
+		var gp := n.get_global_rect().get_center()
+		var par := n.get_parent()
+		if par != null:
+			par.remove_child(n)
+		add_child(n)
+		n.z_index = 50
+		n.pivot_offset = n.size / 2.0
+		n.position = gp - n.size / 2.0
+		var mid := (gp + to) / 2.0 + Vector2(0, -220)
+		var tw := create_tween().set_parallel(true)
+		tw.tween_method(func(v: float) -> void:
+			n.position = gp.lerp(mid, v).lerp(mid.lerp(to, v), v) - n.size / 2.0, 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(n, "scale", Vector2.ONE * 0.15, 0.6).set_ease(Tween.EASE_IN)
+		tw.tween_property(n, "modulate:a", 0.0, 0.15).set_delay(0.45)
+		await tw.finished
+		n.queue_free()
+		_item_views.erase(r)
+		_shake_prop(box, 0.03, 4)
+		Audio.play("wooden_ball_colide", -2.0, 1.1)
+		await get_tree().create_timer(0.3).timeout
+		return
+
+
 func _prop_role(role: String) -> Dictionary:
 	for r: Dictionary in _props:
 		if r.role == role:
@@ -2092,24 +2272,56 @@ func _roll_in(node: Control, home: Vector2, p: Dictionary) -> void:
 
 
 ## A prop walks on from the side (or is let down from above) and settles, before the first frame it is already off its place.
-func _walk_on(node: Control, home: Vector2, from: String, delay: float) -> void:
-	match from:
-		"left":
-			node.position.x = -node.size.x - 40.0
-		"right":
-			node.position.x = 1920.0 + 40.0
-		"top":
-			node.position.y = -node.size.y - 60.0
-		_:
-			node.modulate.a = 0.0
-			var f := create_tween()
-			f.tween_property(node, "modulate:a", 1.0, 0.4).set_delay(delay)
+## How an event's props and people come on (the user 2026-12-06, as the props of a fight: PuppetStage._come_in): a short
+## one pops up from its feet like the cut-out of a pop-up book; a tall one (and every person) is let down from the flies on
+## strings, bobs on them, and the strings are pulled back up. ("from" in the layouts no longer matters.)
+const POP_MAX_H := 190.0
+const PEOPLE := ["bard", "priest", "witch", "farmer", "fisherman", "boy", "girl", "merchant", "recycler", "fairy", "wind_sprite", "deer", "water_wisp"]
+
+
+func _walk_on(node: Control, home: Vector2, _from: String, delay: float) -> void:
+	node.position = home
+	var tex_path := ""
+	if node is TextureRect and (node as TextureRect).texture != null:
+		tex_path = (node as TextureRect).texture.resource_path.get_file()
+	var person := PEOPLE.any(func(w: String) -> bool: return tex_path.contains(w))
+	if node.size.y < POP_MAX_H and not person:
+		node.pivot_offset = Vector2(node.size.x / 2.0, node.size.y)
+		var sc := node.scale
+		node.scale = Vector2(sc.x, 0.0)
+		var pop := create_tween()
+		pop.tween_property(node, "scale:y", sc.y, 0.45).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		return
+	# let down on strings
+	var from := -node.size.y - 80.0 - home.y
+	node.position.y = home.y + from
+	var strings := Node2D.new()
+	strings.z_index = node.z_index
+	var par := node.get_parent()
+	if par != null:
+		par.add_child(strings)
+		par.move_child(strings, node.get_index())
+	var xs := [0.0] if node.size.x < node.size.y * 0.8 else [-node.size.x * 0.3, node.size.x * 0.3]
+	var k := [1.0]  # (how far down the strings reach: 1 = to the prop, 0 = gone up into the flies)
+	strings.draw.connect(func() -> void:
+		if k[0] <= 0.0 or not is_instance_valid(node):
 			return
+		for dx: float in xs:
+			var at := node.position + Vector2(node.size.x / 2.0 + dx, node.size.y * 0.04)
+			var top := Vector2(at.x, RopeRig.TOP_Y)
+			var end := top.lerp(at, k[0])
+			strings.draw_line(top, end, RopeRig.STRING_COLOR, RopeRig.STRING_W + 0.6, true)
+			strings.draw_circle(end, 3.0, RopeRig.STRING_COLOR))
+	var fall := PuppetStage.DROP_FALL + PuppetStage.DROP_BOB
 	var tw := create_tween()
-	if from == "top":
-		tw.tween_property(node, "position:y", home.y, 0.7).set_delay(delay).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	else:
-		tw.tween_property(node, "position:x", home.x, 0.8).set_delay(delay).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(t: float) -> void:
+		if is_instance_valid(node):
+			node.position.y = home.y + PuppetStage._fall(t, from)
+		strings.queue_redraw(), 0.0, fall, fall).set_delay(delay)
+	tw.tween_method(func(v: float) -> void:
+		k[0] = v
+		strings.queue_redraw(), 1.0, 0.0, PuppetStage.ROPE_UP).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(strings.queue_free)
 
 
 func _build_text(_lay: Dictionary) -> void:
@@ -2167,6 +2379,8 @@ func _button(i: int, w: float) -> Button:
 	var label := String(opts[i].label)
 	var b := dialogue_button(label, _pressed_option.bind(i))
 	b.custom_minimum_size = Vector2(maxf(w, 0.0), 48)  # (as wide as its words)
+	if opts[i].get("leave", false):
+		b.set_meta("leave", true)  # (a way out, on every page of a long text too: "That's enough, old man")
 	return b
 
 
@@ -2231,12 +2445,16 @@ func _show_page() -> void:
 			c.queue_free()
 	_hint_body.text = Keywords.colorize(String(_pages[_page_i]), UiTheme.has_dialogue_board()) if not _pages.is_empty() else ""
 	_hint_body.visible = not _pages.is_empty() and String(_pages[_page_i]) != ""
+	_type_in()
 	if _page_i < _pages.size() - 1:
 		var more := dialogue_button("Go on...", func():
 			_page_i += 1
 			Audio.play("ui_click", -6.0)
 			_show_page())
 		more.custom_minimum_size = Vector2(0, 48)
+		for b in _page_last:
+			if is_instance_valid(b) and b.has_meta("leave"):
+				_btn_row.add_child(b)
 		_btn_row.add_child(more)
 	else:
 		for b in _page_last:
@@ -2245,6 +2463,43 @@ func _show_page() -> void:
 		_even_buttons()
 	await get_tree().process_frame
 	_fit_box()
+
+
+## The words type themselves in, a letter at a time (the user, 2026-12-05); the buttons come once they are all there.
+## Any key or click while they type finishes them at once (see _input).
+const TYPE_CPS := 55.0  # letters a second
+var _typing: Tween
+
+
+func _type_in() -> void:
+	if _typing != null and _typing.is_valid():
+		_typing.kill()
+	_hint_body.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING  # (the box is laid out for all of its words from the start)
+	var n := _hint_body.get_total_character_count()
+	if n <= 0 or not _hint_body.visible:
+		_type_done()
+		return
+	_hint_body.visible_characters = 0
+	_btn_row.visible = false
+	_typing = create_tween()
+	_typing.tween_property(_hint_body, "visible_characters", n, n / TYPE_CPS)
+	_typing.finished.connect(_type_done)
+
+
+func typing() -> bool:
+	return _typing != null and _typing.is_valid() and _typing.is_running()
+
+
+func _type_done() -> void:
+	if _typing != null and _typing.is_valid():
+		_typing.kill()
+	_typing = null
+	_hint_body.visible_characters = -1
+	if is_instance_valid(_btn_row) and not _btn_row.visible:
+		_btn_row.visible = true
+		_btn_row.modulate.a = 0.0
+		_btn_row.create_tween().tween_property(_btn_row, "modulate:a", 1.0, 0.15)
+		_fit_box.call_deferred()
 
 
 ## The choices stand evenly: all as wide as the widest, when they fit on one line (otherwise each keeps its own width).
@@ -2423,6 +2678,13 @@ func _drop_torch_cursor() -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if typing() and not _layout_editor.active:
+		var key: bool = e is InputEventKey and e.pressed and not e.echo and not e.is_action("ui_cancel")  # (Esc still pauses)
+		var click: bool = e is InputEventMouseButton and e.pressed
+		if key or click:
+			_type_done()
+			get_viewport().set_input_as_handled()
+			return
 	if _layout_editor.handle_key(e):
 		get_viewport().set_input_as_handled()
 
@@ -2569,6 +2831,13 @@ func _outro(kind: String) -> void:
 	var tw: Tween = null
 	match kind:
 		"scroll_fly":
+			var box := _prop_tagged("box")
+			if not box.is_empty():  # (A Note to Yourself's box: its lid rattles open)
+				_shake_prop(box, 0.04, 6)
+				_flash(box, Color(1.4, 1.3, 1.0))
+				Audio.play("wooden_ball_colide", 0.0, 0.9)
+				await get_tree().create_timer(0.4).timeout
+				return
 			tw = create_tween().set_parallel(true)
 			for r: Dictionary in _props:
 				var n: TextureRect = r.node

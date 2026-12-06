@@ -763,7 +763,7 @@ func _add_overlay(shader: Shader) -> ShaderMaterial:
 	# a fresh copy of the screen right before this card's overlay: otherwise every anti-spell card after the first
 	# would read a copy taken before it was drawn
 	var copy := BackBufferCopy.new()
-	copy.copy_mode = BackBufferCopy.COPY_MODE_RECT
+	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT  # (not RECT: its rect missed the card when the card is moved or scaled, and the negative read black -> all white, 2026-12-04)
 	holder.add_child(copy)
 	var holo := ColorRect.new()
 	holo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -777,7 +777,6 @@ func _add_overlay(shader: Shader) -> ShaderMaterial:
 			return
 		holo.position = -Vector2(_box.content_margin_left, _box.content_margin_top)
 		holo.size = size
-		copy.rect = Rect2(holo.position, holo.size)
 		m.set_shader_parameter("size", size)
 		m.set_shader_parameter("radius", float(_zi(10)))
 	resized.connect(fit)

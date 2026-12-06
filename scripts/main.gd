@@ -14,6 +14,7 @@ var _pin := TooltipPin.new(self)  # right-click tooltip pinning (scripts/tooltip
 var current: Control
 var run: RunState
 var _test_mode := false  # Dev Mode "Room Test": a throwaway run, nothing is saved or recorded
+var _jump_test := false  # Test mode's Run test: a real run, not saved, where any fight ahead on the map can be jumped to (RunSkip)
 var _back_layer := CanvasLayer.new()  # the "Back to room map" button of a test room
 var _rope_active := false  # Room Test, F5: the rope mode is up (see RopeEditor)
 func _ready() -> void:
@@ -21,10 +22,11 @@ func _ready() -> void:
 	BossTalk.store = SaveManager  # (the core never looks the save up itself)
 	RunState.default_store = SaveManager
 	MatadorLore.store = SaveManager
-	# the game starts full screen (F11 toggles it); a test or tool run keeps its own small window
+	# the game starts in the saved display mode (full screen unless Settings / F11 chose a window), fitted to the
+	# screen it opens on (WindowFit); a test or tool run keeps its own small window
 	var args := OS.get_cmdline_args()
 	if not ("-s" in args or "--script" in args or "--headless" in args or DisplayServer.get_name() == "headless"):
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		WindowFit.apply()
 		CombatLog.enable()
 	overlay_layer.layer = 5
 	UiSkin.apply_clear_color()
@@ -105,6 +107,7 @@ func _swap(c: Control) -> void:
 
 func show_menu() -> void:
 	_test_mode = false
+	_jump_test = false
 	_room_bg = ""
 	Audio.play_music("menu")
 	var m := MenuScreen.new()
@@ -145,8 +148,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if ev.is_action_pressed("ui_fullscreen"):
-		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		WindowFit.toggle()  # (saved, and the window is fitted to its screen)
 		get_viewport().set_input_as_handled()
 	if ev.is_action_pressed("dev_text_inspector") and UiSkin.dev_keys():
 		TextInspector.toggle(self)  # (the game stops; click any text to see and change its font, size, gap and colour)
@@ -333,7 +335,7 @@ func _new_run() -> void:
 
 ## Save the run where it stands (the map, or the start of a fight) so it can be continued later.
 func _checkpoint(resume: String, ids: Array = []) -> void:
-	if _test_mode or run == null or run.over:
+	if _test_mode or _jump_test or run == null or run.over:
 		return
 	SaveManager.save_run({"resume": resume, "ids": ids.duplicate(), "run": run.to_save()})
 
@@ -400,7 +402,18 @@ func _play_curses() -> void:
 		await _tickets.carve(n)
 
 
+## Shorten upgrades still waiting for their orb (a card found again, a ticket, the campfire): one screen each.
+func ask_shorten() -> void:
+	for id in run.shorten_pending():
+		var guard := 3
+		while id in run.shorten_pending() and guard > 0:
+			guard -= 1
+			await ShortenOverlay.ask(overlay_layer, run, String(id))
+
+
 func show_map() -> void:
+	if run != null and not run.shorten_pending().is_empty():
+		await ask_shorten()
 	_play_curses.call_deferred()  # (a curse from an event lands as you come back to the map)
 	if _test_mode and _test_back_to_tabs:
 		_test_back_to_tabs = false  # (an event from test mode's Events tab: back to it)
@@ -421,6 +434,8 @@ func show_map() -> void:
 		return
 	var m := MapScreen.new()
 	m.setup(run)
+	m.jump = _jump_test
+	m.jump_chosen.connect(_jump_to)
 	m.node_chosen.connect(_on_node)
 	m.codex_pressed.connect(open_codex)
 	m.menu_requested.connect(func(): run = null; show_menu())
@@ -436,10 +451,16 @@ func _show_stage_map() -> void:
 	var m := MapScreen.new()
 	m.on_stage = true
 	m.setup(run)
+	m.jump = _jump_test
 	var st: PuppetStage = current.get_stage() if is_instance_valid(current) and current is FightScreen else null
 	var draw_drapes: bool = st != null and st.curtains.has_art() and not st.curtains.is_shut()  # (a new run: they were drawn for the keepsakes already)
 	if draw_drapes:  # the red drapes are drawn together over the stage, and the map is let down in front of them
 		m.drop_delay = 2.6  # (as long as the drapes take to close, and the two frames they wait)
+	m.jump_chosen.connect(func(f: int, col: int):
+		await m.lower()
+		if st != null and is_instance_valid(st) and st.curtains.has_art():
+			await st.curtains.open()
+		_jump_to(f, col))
 	m.node_chosen.connect(func(col: int):
 		await m.lower()  # (the map is pulled all the way up first, then the drapes are pulled apart)
 		if st != null and is_instance_valid(st) and st.curtains.has_art():
@@ -466,6 +487,18 @@ func _new_fight_screen(f: Fight) -> FightScreen:
 
 
 # ------------------------------------------------------------------ Dev Mode: Room Test
+
+## Test mode's Run test: a fight further ahead was clicked. The fights on the way are won for you, with their rewards
+## (RunSkip), then you step into it.
+func _jump_to(f: int, col: int) -> void:
+	var said := RunSkip.walk_to(run, f, col)
+	for line in said:
+		print("[Run test] ", line)
+	var fights := said.filter(func(l): return String(l).contains(" won: ")).size()
+	Events.toast.emit("Run test: %d fight%s won on the way. You have %d coins, %d cards, %d marbles, %d artifacts." % [
+		fights, "" if fights == 1 else "s", run.amber, run.spellbook.size(), run.marble_bag.size(), run.artifacts.size()], Color(0.7, 1, 0.8))
+	_on_node(col)
+
 
 func _on_node(col: int) -> void:
 	var node := run.move_to(col)
@@ -794,41 +827,51 @@ func _hp_box() -> Control:
 	return h
 
 
-## Campfire: rest to heal, or fuse two spells into one.
+## Campfire: rest to heal, or upgrade one card by a level (no fusing any more: the user 2026-12-05).
 func _show_rest() -> void:
 	_room_bg = "campfire_night"
 	var heal := int(run.player.max_hp * RunState.REST_HEAL)
-	var can_fuse := run.fusable().size() >= 2
+	var can_up := not run.upgradable_cards().is_empty()
 	if UiSkin.tex("campfire_bg") != null:  # New theme: the painted campfire, where you click what you want to do
 		var cs := CampfireScreen.new()
 		cs.setup(run)
-		cs.enabled = {"fuse": can_fuse, "rest": true}
+		cs.enabled = {"upgrade": can_up, "rest": true}
 		cs.hints = {  # (what the signboard's second board says: short, it is a small board)
-			"rest": "Rest: heal %d HP\n(you have %d / %d)" % [heal, run.player.hp, run.player.max_hp],
-			"fuse": "Fuse two spells into\none stronger spell" if can_fuse else "You need two\nspells to fuse",
+			"rest": "Rest: heal %d HP
+(you have %d / %d)" % [heal, run.player.hp, run.player.max_hp],
+			"upgrade": "Upgrade one card
+by one level" if can_up else "Your cards are all
+at their last level",
 		}
 		cs.extra = _hp_box()
-		cs.chosen.connect(func(which: String): _campfire_choice({"rest": 0, "fuse": 1}[which]))
+		cs.chosen.connect(func(which: String): _campfire_choice({"rest": 0, "upgrade": 1}[which]))
 		_swap(cs)
 		return
-	var s := _message("A campfire", "Rest (heal %d HP, you have %d / %d), or Fuse two of your spells into one stronger spell." % [heal, run.player.hp, run.player.max_hp], ["Rest  (+%d HP)" % heal, "Fuse two spells"], Color(1, 0.75, 0.45), _hp_box())
-	s.disabled = [false, not can_fuse]
+	var s := _message("A campfire", "Rest (heal %d HP, you have %d / %d), or upgrade one of your cards by a level." % [heal, run.player.hp, run.player.max_hp], ["Rest  (+%d HP)" % heal, "Upgrade a card"], Color(1, 0.75, 0.45), _hp_box())
+	s.disabled = [false, not can_up]
 	s.pressed.connect(_campfire_choice)
 
 
-## What you chose at the campfire: 0 rest, 1 fuse two spells.
+## What you chose at the campfire: 0 rest, 1 upgrade a card (choose none: back to the campfire).
 func _campfire_choice(i: int) -> void:
 	if i == 0:
 		run.rest()
 		Audio.play("rest_heal")
 		show_map()
 		return
-	var fs := FuseScreen.new()
-	fs.setup(run)
-	_room_bg = "campfire_fuse"
-	fs.back.connect(_show_rest)
-	fs.fused.connect(func(_sp): show_map())  # (the fuse screen showed the new spell and its wax seal)
-	_swap(fs)
+	var ids := run.upgradable_cards()
+	var got := await PickOverlay.ask(overlay_layer, "Upgrade a card", "It goes up one level.", ids.map(func(sid): return PickOverlay.spell_view(run.spell(String(sid)), 0.75)))
+	if got.is_empty():
+		_show_rest()
+		return
+	var id := String(ids[int(got[0])])
+	run.upgrade_card(id)
+	if id in MarbleCards.SHORTEN:
+		await ask_shorten()  # (its upgrade: pick the orb to crack away)
+	else:
+		Audio.play("elem_pickup")
+		Events.toast.emit("%s goes up a level" % run.spell(id).get("name", ""), Color(1, 0.9, 0.55))
+	show_map()
 
 
 func _after_fight(f: Fight) -> void:

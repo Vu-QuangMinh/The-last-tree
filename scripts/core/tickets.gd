@@ -11,7 +11,7 @@ extends RefCounted
 const SLOTS := 2
 const DROP := {"fight": 0.25, "elite": 0.5, "boss": 1.0}  # the chance a won fight drops a ticket
 const RARE_ODDS := 0.2  # a ticket that drops (or is on the shelf) is a Rare one this often
-const PRICE := {"common": 35, "rare": 70}
+const PRICE := {"common": 3, "rare": 6}  # (the user 2026-12-05: money a tenth of what it was)
 const HEAL_PCT := 0.3
 const SHIELD_PCT := 0.5
 

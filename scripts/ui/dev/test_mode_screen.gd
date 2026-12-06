@@ -7,6 +7,7 @@ extends Control
 signal fight_requested(enemy_ids: Array, spells: Array, artifacts: Array, bottles: Array)
 signal event_requested(event_id: String)  # the Events tab: straight into that "?" event
 signal custom_requested(test_id: String)  # the Custom tab: one of the hand-made test scenes
+signal run_test_requested  # the Run test tab: a whole run where any fight ahead on the map can be jumped to
 signal back
 
 const MAX_ENEMIES := 5
@@ -259,7 +260,7 @@ func _ready() -> void:
 	_refresh()
 	_build_list()
 	_apply_kind()
-	var pages := [root, _events_page(), _custom_page()]
+	var pages := [root, _events_page(), _custom_page(), _run_test_page()]
 	for k in TABS.size():
 		var b := UiTheme.button(TABS[k], func(): _show_tab(k), 22)
 		_shape(b, Vector2(200, 48))
@@ -270,7 +271,7 @@ func _ready() -> void:
 	_show_tab(int(state.get("tab", 0)))
 
 
-const TABS := ["Fight", "Events", "Custom"]
+const TABS := ["Fight", "Events", "Custom", "Run test"]
 var _pages: Array = []
 var _tab_buttons: Array = []
 
@@ -285,7 +286,7 @@ func _show_tab(k: int) -> void:
 	_fight_btn.visible = k == 0
 
 
-## Events: every "?" event, one button each. You go straight into it (a throwaway run: 999 Leaves, full HP), and come back here.
+## Events: every "?" event, one button each. You go straight into it (a throwaway run: 999 coins, full HP), and come back here.
 func _events_page() -> Control:
 	var v := VBoxContainer.new()
 	v.position = Vector2(30, 72)
@@ -293,7 +294,7 @@ func _events_page() -> Control:
 	v.add_theme_constant_override("separation", 12)
 	add_child(v)
 	v.add_child(UiTheme.heading("Events", 28, UiTheme.ACCENT))
-	v.add_child(UiTheme.label("Go straight into a \"?\" event. You get a throwaway run (999 Leaves, full HP) and come back here afterwards.", 18, UiTheme.MUTED))
+	v.add_child(UiTheme.label("Go straight into a \"?\" event. You get a throwaway run (999 coins, full HP) and come back here afterwards.", 18, UiTheme.MUTED))
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 10)
 	flow.add_theme_constant_override("v_separation", 10)
@@ -309,6 +310,31 @@ func _events_page() -> Control:
 	_shape(mb, Vector2(420, 56))
 	mb.tooltip_text = "The merchant's shop and his quests."
 	flow.add_child(mb)
+	return v
+
+
+## Run test: a whole run, as in a normal game, but on the map you can click any fight ahead (a mini boss, the boss),
+## not just the next room. The fights on the way count as won, with their rewards (RunSkip).
+func _run_test_page() -> Control:
+	var v := VBoxContainer.new()
+	v.position = Vector2(30, 72)
+	v.size = Vector2(1860, 990)
+	v.add_theme_constant_override("separation", 14)
+	add_child(v)
+	v.add_child(UiTheme.heading("Run test", 28, UiTheme.ACCENT))
+	var words := UiTheme.label("A whole run, as in a normal game: you pick a keepsake and go. On the map you can click ANY fight ahead of you " +
+		"(a normal fight, a mini boss or the boss), not just the next room. The run walks there along the paths as if you had won every fight on " +
+		"the way, and you get what they give: coins, a card or a marble (one of the three offered, at random), a mini boss's artifact, the tickets " +
+		"they drop. \"?\" rooms, campfires and the shop on the way are walked past; a treasure room gives an artifact. You take no damage on the way.
+
+" +
+		"Nothing is saved or recorded: your own saved run is left alone.", 20, UiTheme.MUTED)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.custom_minimum_size = Vector2(1400, 0)
+	v.add_child(words)
+	var b := UiTheme.button("Start a run test", func(): run_test_requested.emit(), 24)
+	_shape(b, Vector2(360, 64))
+	v.add_child(b)
 	return v
 
 

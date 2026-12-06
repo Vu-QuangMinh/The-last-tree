@@ -47,6 +47,9 @@ func _build() -> void:
 	v.add_child(_font_edit_row())
 	v.add_child(_tick_row("Show Hotkey", "show_hotkeys", true))
 	v.add_child(_tick_row("Show FPS", "show_fps", false))
+	if WindowFit.supported():
+		v.add_child(UiTheme.heading("Display", 22, UiTheme.ACCENT))
+		_display_rows(v)
 	v.add_child(UiTheme.heading("Volume", 22, UiTheme.ACCENT))
 	v.add_child(_volume_row("Overall", Audio.overall_level, func(x): Audio.set_overall_level(x); Audio.play("ui_click")))
 	v.add_child(_volume_row("Sound", Audio.sfx_level, func(x): Audio.set_sfx_level(x); Audio.play("ui_click")))
@@ -87,6 +90,62 @@ func _theme_row() -> Control:
 		Audio.play("ui_click")
 		UiSkin.set_theme(UiSkin.OPTIONS[i])
 		_rebuild.call_deferred())
+	row.add_child(opt)
+	return row
+
+
+## Display (WindowFit): full screen or a window, the window's size (only the sizes that fit this screen,
+## the recommended one marked) and, with more than one screen, which screen the game is on.
+func _display_rows(v: VBoxContainer) -> void:
+	var cur := WindowFit.screen()
+	var area := WindowFit.usable(cur)
+	var info := UiTheme.label("This screen: %s" % WindowFit.describe(cur), 16, UiTheme.MUTED)
+	v.add_child(info)
+	var mode := OptionButton.new()
+	mode.add_item("Full screen")
+	mode.add_item("Window")
+	var windowed := WindowFit.mode_setting() == WindowFit.WINDOWED
+	mode.select(1 if windowed else 0)
+	v.add_child(_option_row("Mode", mode))
+	var sizes := OptionButton.new()
+	var all := WindowFit.sizes_for(area)
+	var rec := WindowFit.recommended(area)
+	var now := WindowFit.window_size_for(area)
+	for i in all.size():
+		var sz: Vector2i = all[i]
+		sizes.add_item("%d x %d%s" % [sz.x, sz.y, "  (recommended)" if sz == rec else ""])
+		if sz == now:
+			sizes.select(i)
+	sizes.disabled = not windowed
+	sizes.tooltip_text = "Full screen always uses the whole screen; this size is for Window mode."
+	v.add_child(_option_row("Window size", sizes))
+	mode.item_selected.connect(func(i):
+		Audio.play("ui_click")
+		WindowFit.set_mode(WindowFit.WINDOWED if i == 1 else WindowFit.FULLSCREEN)
+		sizes.disabled = i != 1)
+	sizes.item_selected.connect(func(i):
+		Audio.play("ui_click")
+		WindowFit.set_window_size(all[i]))
+	var count := DisplayServer.get_screen_count()
+	if count > 1:
+		var screens := OptionButton.new()
+		for s in count:
+			screens.add_item("Screen %d: %s" % [s + 1, WindowFit.describe(s)])
+		screens.select(cur)
+		screens.item_selected.connect(func(i):
+			Audio.play("ui_click")
+			WindowFit.move_to_screen(i)
+			_rebuild.call_deferred())  # (the sizes that fit are the new screen's)
+		v.add_child(_option_row("Screen", screens))
+
+
+func _option_row(text: String, opt: OptionButton) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	var l := UiTheme.label(text, 18)
+	l.custom_minimum_size = Vector2(160, 0)
+	row.add_child(l)
+	opt.custom_minimum_size = Vector2(360, 0)
 	row.add_child(opt)
 	return row
 

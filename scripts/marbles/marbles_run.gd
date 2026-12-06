@@ -275,7 +275,7 @@ func _roll_rarity(odds: Dictionary) -> String:
 
 const OFFER_ODDS := {"common": 0.6, "rare": 0.33, "legendary": 0.07}
 const BOSS_ODDS := {"rare": 0.7, "legendary": 0.3}
-const NEVER_OFFERED := ["a_brothers_cleverness", "bite"]  # (Cleverness: only by Cluelessness; Bite: Curse of the Night makes them, and it is its own card too)
+const NEVER_OFFERED := ["a_brothers_cleverness", "bite", "ghost_of_the_well"]  # (Cleverness: only by Cluelessness; Bite: Curse of the Night makes them, and it is its own card too)
 
 
 ## Cards to choose from: each gets a rarity first, then a card of it. A card you have can come (taking it upgrades

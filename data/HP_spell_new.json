@@ -220,14 +220,14 @@
    "pattern": "FFW",
    "text": "Trigger the card to the right. Cooldown 1.",
    "upgrades": [
-    "Trigger the card to the right.",
-    "Trigger the card to the right twice."
+    "Trigger the card to the right. Cooldown 1.",
+    "Trigger the card to the right. Cooldown 1."
    ],
    "notes": "Lengendary",
    "text_user": "Trigger the card to the right. CD1",
    "upgrades_user": [
-    "Trigger the card to the right (remove the cd)",
-    "Trigger the card to the right twice"
+    "Shorten",
+    "Shorten"
    ]
   },
   {
@@ -628,14 +628,14 @@
    "pattern": "FFFW",
    "text": "Trigger the card to the left. Cooldown 2.",
    "upgrades": [
-    "Trigger the card to the left. Cooldown 1.",
-    "Trigger the card to the left."
+    "Trigger the card to the left. Cooldown 2.",
+    "Trigger the card to the left. Cooldown 2."
    ],
    "notes": "(Note, triggering does not use durability)",
    "text_user": "Trigger the card to the left. CD2",
    "upgrades_user": [
-    "Trigger the card to the left. CD1",
-    "Trigger the card to the left (remove cd)"
+    "Shorten",
+    "Shorten"
    ]
   },
   {
@@ -692,13 +692,13 @@
    "pattern": "FFAW",
    "text": "Power: your Might adds to the Burn you apply.",
    "upgrades": [
-    "Power: your Might adds to the Burn you apply. Each turn, apply 1 Burn to a random enemy.",
-    "Power: your Might adds to the Burn you apply. Each turn, apply 1 Burn to a random enemy and gain 1 Might."
+    "Power: your Might adds to the Burn you apply.",
+    "Power: your Might adds to the Burn you apply."
    ],
    "text_user": "Power: Your burn benefit from your power",
    "upgrades_user": [
-    "AND apply 1 burn each turn",
-    "AND gain 1 power each turn"
+    "Shorten",
+    "Shorten"
    ]
   },
   {
@@ -875,14 +875,14 @@
    "pattern": "WFWF",
    "text": "Apply 1 Stun. Durability 2.",
    "upgrades": [
-    "Apply 1 Stun. Durability 3.",
-    "Apply 1 Stun. Durability 4."
+    "Apply 1 Stun. Durability 2.",
+    "Apply 1 Stun. Durability 2."
    ],
    "notes": "Legendary",
    "text_user": "Stun 1. Durability 2",
    "upgrades_user": [
-    "Duraibility 3",
-    "Durability 4"
+    "Shorten",
+    "Shorten"
    ]
   },
   {
@@ -1227,7 +1227,10 @@
    "pattern": "AAAA",
    "text": "Power: get 2 more marbles each turn.",
    "text_user": "Power: Gain 2 more essence each turn.",
-   "upgrades_user": [],
+   "upgrades_user": [
+    "Shorten",
+    "Shorten"
+   ],
    "upgrades": [
     "Power: get 2 more marbles each turn.",
     "Power: get 2 more marbles each turn."
@@ -1669,7 +1672,10 @@
    ],
    "notes": "",
    "text_user": "Power: All your shield become lasting",
-   "upgrades_user": []
+   "upgrades_user": [
+    "Shorten",
+    "Shorten"
+   ]
   },
   {
    "marbles": "Water, Water, Wind",
@@ -1919,6 +1925,16 @@
     "Infuse 2 marbles of your choice from your bag."
    ],
    "notes": "Rare. New, 2026-11-27: open your bag and pick the marble that is added to the end of your chant."
+  },
+  {
+   "marbles": "Water Wind",
+   "name": "Ghost of the Well",
+   "text": "Heal 3. Apply 3 Weakened to yourself.",
+   "upgrades": [
+    "Heal 5. Apply 2 Weakened to yourself.",
+    "Heal 7."
+   ],
+   "notes": "Unique. The Whispering Well (jump in), the user 2026-12-05: comes with the Curse of Binding, never offered."
   }
  ]
 }

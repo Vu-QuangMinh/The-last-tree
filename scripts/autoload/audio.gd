@@ -20,7 +20,7 @@ const MUSIC_SLOTS := [
 	["elite_3", "Mini boss, Act 3", "Fights", "An elite fight (a mini boss) in Act 3.", "fight_3"],
 	["boss_3", "Boss, Act 3", "Fights", "A boss fight in Act 3.", "boss"],
 	["ev_default", "Event: a fork in the path", "Events", "The ordinary \"?\" events: Lost Sprite, A Note to Yourself, The Mystery Shed, The Recycler.", ""],
-	["ev_spooky", "Event: whispers", "Events", "Eerie events: The Whispering Well, A Cursed Shrine, The Mushroom Ring, The Wax Witch, The Mausoleum.", ""],
+	["ev_spooky", "Event: whispers", "Events", "Eerie events: The Whispering Well, The Cursed Idol, The Mushroom Ring, The Wax Witch, The Mausoleum.", ""],
 	["ev_comic", "Event: cheeky sideshow", "Events", "Comic events: A Travelling Bard, The Flying Turtle, Something Is Falling, The Farmer's Farm, They See Me Rolling, The Bear Comes Back, The Hollow Stump.", ""],
 	["ev_rest", "Event: rest", "Events", "Quiet events: An Abandoned Camp, Climate Change.", ""],
 	["ev_danger", "Event: danger", "Events", "Tense events: Far from Any Road, The Overgrown Vine, The Ruined Watchtower, The Broken Bridge.", ""],

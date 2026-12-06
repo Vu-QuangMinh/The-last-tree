@@ -8,17 +8,17 @@ extends Control
 ## rises out of the grass, showing a second board with what the choice does, while the post and the choice stay lit; click
 ## the BOARD to do it (clicking the choice again, or anywhere else, cancels).
 
-signal chosen(which: String)  # "seal" | "fuse" | "rest"
+signal chosen(which: String)  # "upgrade" | "rest"
 
-const CHOICES := {"fuse": "fuse", "rest": "rest"}  # picture -> choice (the fire pit itself is just scenery)
-const WORDS := {"seal": "SEAL", "fuse": "FUSE", "rest": "REST"}
+const CHOICES := {"fuse": "upgrade", "rest": "rest"}  # picture -> choice (the log and books: Upgrade a card, 2026-12-05; the fire pit itself is just scenery)
+const WORDS := {"upgrade": "UPGRADE", "rest": "REST"}
 const IDLE_WORD := "CAMPFIRE"
 const RISE_TIME := 0.42
 const CONFIRM_HINT := "Click the signboard to confirm  ·  click anywhere else to cancel"
 
 var run: RunState
-var enabled := {"fuse": true, "rest": true}
-var hints := {"fuse": "", "rest": ""}  # what each choice does (or why it can't be chosen): the second board
+var enabled := {"upgrade": true, "rest": true}
+var hints := {"upgrade": "", "rest": ""}  # what each choice does (or why it can't be chosen): the second board
 var extra: Control  # shown at the bottom left (your HP)
 
 var _stage: Control

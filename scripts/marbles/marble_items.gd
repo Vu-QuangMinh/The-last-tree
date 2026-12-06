@@ -25,8 +25,8 @@ const ARTIFACTS := {
 }
 
 ## Card prices by rarity; a marble's (plain / carved); a "bag" (choose 1 of 3) costs BAG_DISCOUNT of the normal price.
-const CARD_PRICE := {"common": 6, "rare": 9, "legendary": 13}
-const MARBLE_PRICE := {"plain": 3, "carved": 6}
+const CARD_PRICE := {"common": 5, "rare": 7, "legendary": 10}
+const MARBLE_PRICE := {"plain": 3, "carved": 5}
 const BAG_DISCOUNT := 0.6
 
 
