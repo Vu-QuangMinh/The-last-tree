@@ -16,7 +16,7 @@ func _init(p_fs: FightScreen) -> void:
 	size = SIZE
 	custom_minimum_size = SIZE
 	focus_mode = Control.FOCUS_NONE
-	tooltip_text = "Backpack: rearrange your cards."
+	tooltip_text = "Backpack: rearrange your spells."
 	flat = true
 	z_index = PuppetStage.CEILING_Z + 3  # (over the screen laid on the stage, an event's or a choice's (CEILING_Z + 2), which ate its clicks; the open
 	# backpack (also CEILING_Z + 3, added later) still covers it)

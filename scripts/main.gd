@@ -484,7 +484,7 @@ func _jump_to(f: int, col: int) -> void:
 	for line in said:
 		print("[Run test] ", line)
 	var fights := said.filter(func(l): return String(l).contains(" won: ")).size()
-	Events.toast.emit("Run test: %d fight%s won on the way. You have %d coins, %d cards, %d marbles, %d artifacts." % [
+	Events.toast.emit("Run test: %d fight%s won on the way. You have %d coins, %d spells, %d marbles, %d artifacts." % [
 		fights, "" if fights == 1 else "s", run.amber, run.spellbook.size(), run.marble_bag.size(), run.artifacts.size()], Color(0.7, 1, 0.8))
 	_on_node(col)
 
@@ -587,7 +587,7 @@ func _show_shop(stock: Array, first := true) -> void:
 			_marble_choice("A bag of marbles", "Choose one for your bag.", run.marble_offer(3), func(): _show_shop(stock, false))
 			return
 		var offer := run.spell_offer(3, "shop")
-		var ch := _choice("A bag of cards", "Choose one card. One you already have is upgraded instead.", offer, [], true)
+		var ch := _choice("A bag of spells", "Choose one spell. One you already have is upgraded instead.", offer, [], true)
 		ch.chosen.connect(func(k):
 			if k < 0:
 				_show_shop(stock, false)
@@ -836,7 +836,7 @@ at their last level",
 		cs.chosen.connect(func(which: String): _campfire_choice({"rest": 0, "upgrade": 1}[which]))
 		_swap(cs)
 		return
-	var s := _message("A campfire", "Rest (heal %d HP, you have %d / %d), or upgrade one of your cards by a level." % [heal, run.player.hp, run.player.max_hp], ["Rest  (+%d HP)" % heal, "Upgrade a card"], Color(1, 0.75, 0.45), _hp_box())
+	var s := _message("A campfire", "Rest (heal %d HP, you have %d / %d), or upgrade one of your spells by a level." % [heal, run.player.hp, run.player.max_hp], ["Rest  (+%d HP)" % heal, "Upgrade a spell"], Color(1, 0.75, 0.45), _hp_box())
 	s.disabled = [false, not can_up]
 	s.pressed.connect(_campfire_choice)
 
@@ -849,7 +849,7 @@ func _campfire_choice(i: int) -> void:
 		show_map()
 		return
 	var ids := run.upgradable_cards()
-	var got := await PickOverlay.ask(overlay_layer, "Upgrade a card", "It goes up one level.", ids.map(func(sid): return PickOverlay.spell_view(run.spell(String(sid)), 0.75)))
+	var got := await PickOverlay.ask(overlay_layer, "Upgrade a spell", "It goes up one level.", ids.map(func(sid): return PickOverlay.spell_view(run.spell(String(sid)), 0.75)))
 	if got.is_empty():
 		_show_rest()
 		return

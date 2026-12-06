@@ -35,11 +35,30 @@ func _place(c: Control, r: Rect2) -> void:
 func _bag_slot(k: int, n: int) -> Vector2:
 	if not scr._h_hud._circus_strips():
 		return Vector2(minf(scr._stock_row.size.x - FightScreen.BAG_PX, k * (FightScreen.BAG_PX + FightScreen.BAG_GAP)), 0)
+	if scr._h_hud._puppet_strips() and NewUiLayout.FEED_LEFT:  # (the carnival console: from the row's right end leftwards, the first one rightmost)
+		var froom := NewUiLayout.REST_END - NewUiLayout.REST_START - FightScreen.BAG_PX
+		var fstep := minf(NewUiLayout.RING_STEP, froom / maxf(1.0, n - 1))
+		return Vector2(NewUiLayout.REST_END - FightScreen.BAG_PX - minf(k * fstep, froom), PuppetLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)
 	if scr._h_hud._puppet_strips():
 		var proom := NewUiLayout.REST_END - PuppetLayout.REST_X - FightScreen.BAG_PX
 		var pstep := minf(NewUiLayout.RING_STEP, proom / maxf(1.0, n - 1))
 		return Vector2(PuppetLayout.REST_X + minf(k * pstep, proom), PuppetLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)
 	return Vector2(minf(scr._stock_row.size.x - FightScreen.BAG_PX, k * (FightScreen.BAG_PX + FightScreen.BAG_GAP)), 0)
+
+
+## The carnival console's Bag lies from right to left and its Essence overlap when there are many: the ones further right are drawn in front.
+func _sort_bag_z() -> void:
+	if not NewUiLayout.FEED_LEFT or scr._stock_row == null:
+		return
+	var icons: Array = scr._bag_icons.values().filter(func(c): return is_instance_valid(c) and c.get_parent() == scr._stock_row)
+	icons.sort_custom(func(a: Control, b: Control) -> bool: return _z_x(a) < _z_x(b))
+	for ic in icons:
+		scr._stock_row.move_child(ic, -1)
+
+
+func _z_x(ic: Control) -> float:
+	var goal: Vector2 = ic.get_meta("goal", ic.position)
+	return goal.x
 
 
 ## A rolling ball may not go through the ones in front of it (smaller x, on the same row): it stays one ball's width behind the nearest.
@@ -220,12 +239,23 @@ func _path_point(pts: Array, at: float) -> Vector2:
 ## New UI: how long an Essence's trip takes from the start of `mode` until it has come up out of the circle (see _slot_route).
 func _slot_route_time(mode: String, from_local: Vector2) -> float:
 	var m := scr._machine
-	var pts: Array = [from_local, m.funnel_bottom_in()] if mode == "reel" else _funnel_sink(m)
-	if mode == "reel":
-		pts = [from_local, Vector2(from_local.x, NewUiLayout.TUBE_ROW_Y)]
+	var pts: Array = _reel_path(from_local) if mode == "reel" else _funnel_sink(m)
 	pts.append_array(m.tube_path())
 	var fly: float = {"from": 0.5, "pop": 0.28, "tray": 0.2}.get(mode, 0.0)
 	return fly + _path_len(pts) / FightScreen.NU_TUBE_SPEED
+
+
+## A reel's Essence's way to the tube: straight down from its reel to the tube's row, so the three come to the tube in the order of the reels. (The carnival
+## console: down to the cabinet's bottom, along it to the chute, all hidden behind the cabinet; tube_path then takes it down the chute.)
+func _reel_path(from_local: Vector2) -> Array:
+	if NewUiLayout.FEED_LEFT:
+		return [from_local, Vector2(from_local.x, NewUiLayout.DROP_Y), Vector2(NewUiLayout.MOUTH_X, NewUiLayout.DROP_Y)]
+	return [from_local, Vector2(from_local.x, NewUiLayout.TUBE_ROW_Y)]
+
+
+## Where a ball waits, unseen, until its turn to come out (out of the way, so it never counts as a ball in front of the others).
+func _park_x() -> float:
+	return scr._machine.port_center().x + (-400.0 if NewUiLayout.FEED_LEFT else 400.0)
 
 
 ## A bonus Essence's way from the funnel's mouth to where it enters the tube.
@@ -244,13 +274,11 @@ func _slot_route(ic: ElementIcon, delay: float, mode: String, from_local := Vect
 	var m := scr._machine
 	var half := ic.size / 2.0
 	var row_y := PuppetLayout.AXIS_Y - FightScreen.BAG_PX / 2.0
-	var pts: Array = [from_local, m.funnel_bottom_in()] if mode == "reel" else _funnel_sink(m)
-	if mode == "reel":  # (straight down from its reel to the tube's row, so the three come to the tube in the order of the reels)
-		pts = [from_local, Vector2(from_local.x, NewUiLayout.TUBE_ROW_Y)]
+	var pts: Array = _reel_path(from_local) if mode == "reel" else _funnel_sink(m)
 	pts.append_array(m.tube_path())
 	var total := _path_len(pts)
 	var dur := total / FightScreen.NU_TUBE_SPEED
-	ic.position = Vector2(m.port_center().x + 400.0, row_y)  # (parked out of the way until its turn: it must not count as a ball in front of the others)
+	ic.position = Vector2(_park_x(), row_y)  # (parked out of the way until its turn: it must not count as a ball in front of the others)
 	ic.rotation = 0.0
 	ic.modulate.a = 0.0
 	ic.scale = Vector2.ONE * _ball_k()
@@ -430,7 +458,7 @@ func _puppet_launch(balls: Array) -> void:
 		hidden_ic.set_meta("rolling", true)
 		hidden_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hidden_ic.modulate.a = 0.0
-		hidden_ic.position = Vector2(scr._machine.port_center().x + 400.0, PuppetLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)  # (out of the way)
+		hidden_ic.position = Vector2(_park_x(), PuppetLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)  # (out of the way)
 	# who is who. The first hand: one of each element is already in the Bag ("preset"). At a spawn, a ball whose twin lies in the tray (a spell gave it "for next
 	# turn") comes from the tray ("tray"); the first three of the others come out of the reels ("reel"); the rest pop over the top funnel ("extra").
 	var n := balls.size()
@@ -467,7 +495,7 @@ func _puppet_launch(balls: Array) -> void:
 	# Essence already in the Bag take the first homes; then the reels' balls, then the tray's, then the rest (the order they come out in). Which Essence is which does
 	# not change; the ones that swapped homes slide into their types after (_resort_bag).
 	var homes: Array = balls.map(func(b): return b[1])
-	homes.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	homes.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x > b.x if NewUiLayout.FEED_LEFT else a.x < b.x)  # (the carnival console: they roll right, the first out goes furthest)
 	var slots_in_order: Array = []  # the places in _bag_order the batch holds
 	var batch_uids: Array = balls.map(func(b): return b[2])
 	for k in scr._bag_order.size():
@@ -491,6 +519,7 @@ func _puppet_launch(balls: Array) -> void:
 			(balls[j][0] as Control).set_meta("goal", homes[k])
 		if k < slots_in_order.size():
 			scr._bag_order[slots_in_order[k]] = uid_j
+	_sort_bag_z()
 	# the first hand's one of each element: in its place at once, no trip through the machine
 	for j in n:
 		if role[j] == "preset" and is_instance_valid(balls[j][0]):
@@ -593,7 +622,7 @@ func _puppet_launch(balls: Array) -> void:
 func _nu_brake(from_x: float, homes: Array) -> float:
 	var shortest := 99999.0
 	for h in homes:
-		shortest = minf(shortest, from_x - float(h.x))
+		shortest = minf(shortest, absf(from_x - float(h.x)))
 	return clampf(shortest * 1.6, 24.0, FightScreen.NU_ROLL_BRAKE)
 
 
@@ -603,7 +632,8 @@ func _nu_brake(from_x: float, homes: Array) -> float:
 ## allows, and the Bag's places are further apart than an orb is wide. `b` = the length of the smooth stop (the same for the whole launch, see _nu_brake).
 ## Returns when it is in place (seconds from now).
 func _nu_roll(ic: ElementIcon, home: Vector2, delay: float, from_x: float, b: float, v0 := 0.0) -> float:
-	var r0 := from_x - home.x
+	var dir := 1.0 if from_x >= home.x else -1.0  # (1: it rolls left, -1: right, the carnival console)
+	var r0 := absf(from_x - home.x)
 	scr._launching += 1
 	var tw := ic.create_tween()
 	tw.tween_interval(delay)
@@ -624,8 +654,8 @@ func _nu_roll(ic: ElementIcon, home: Vector2, delay: float, from_x: float, b: fl
 			var s := v * u if a == 0.0 else (v * u * u / (2.0 * a) if u < a else v * (u - a / 2.0))
 			var r := maxf(0.0, big - s)
 			var soft := r * r / (2.0 * b) if r < b else r - b / 2.0
-			ic.position.x = home.x + soft
-			ic.rotation = -TAU * turns * clampf(1.0 - soft / r0, 0.0, 1.0), 0.0, dur, dur)
+			ic.position.x = home.x + soft * dir
+			ic.rotation = -dir * TAU * turns * clampf(1.0 - soft / r0, 0.0, 1.0), 0.0, dur, dur)
 	tw.tween_callback(func() -> void:
 		scr._launching -= 1
 		if is_instance_valid(ic):

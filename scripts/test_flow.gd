@@ -101,7 +101,7 @@ func _card_fx_lab() -> void:
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", 6)
 	top.add_child(tv)
-	tv.add_child(UiTheme.heading("Card animations", 22, UiTheme.ACCENT))
+	tv.add_child(UiTheme.heading("Spell animations", 22, UiTheme.ACCENT))
 	var target := [1]  # (which enemy a targeted card aims at: 0 left, 1 middle, 2 right)
 	var tgt_row := HBoxContainer.new()
 	tgt_row.add_theme_constant_override("separation", 6)

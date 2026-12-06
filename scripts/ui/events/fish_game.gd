@@ -1,26 +1,50 @@
 class_name FishGame
 extends Control
-## Fisher's Fish (an Act 2 event): fish swim right to left across the top half of the stage, their Essence on
-## their bodies. You line up a chant from three Essence that never run out (click one, or drag it down: a copy goes
-## into the chant) and press Chant (or Enter / Space): every fish loses the longest start of its row that the chant
-## contains, the fight's own rule (Chant.prefix_match). No turns: chant again at once. A fish with no Essence left is
-## caught. 3 s countdown, then GAME_TIME seconds; `finished` with how many of each you caught. Fish that reach the
-## left edge get away. No art yet: the fish are drawn (placeholders).
+## Fisher's Fish (an Act 2 event; the user 2026-12-06: an orb gun, not a chant): fish swim right to left across the top
+## half of the stage, their Essence on their bodies. You have a gun at the bottom of the stage, fed by a glass tube that
+## runs in from off the left edge: the orbs in the tube come pseudo-randomly from a shuffled bag (_roll_el), and the gun's round
+## window shows the one loaded. First the rules, on a board, with the gun there to try; a left click starts the 3-2-1.
+## Aim with the crosshair (the mouse) and click (or Space): the orb flies straight to the
+## crosshair, over anything in the way, and lands exactly there (the user 2026-12-06: not blocked as in Zuma). On a fish,
+## the right colour (the fish's FRONT orb, the one by its head) pops that orb; a fish with none left is caught. The wrong
+## colour bounces off and startles the fish: it swims faster for a moment. Right click throws the loaded orb away (no
+## swapping). 3 s countdown, then GAME_TIME seconds; `finished` with how many of each you caught and their points. Fish
+## that reach the left edge get away.
 
-signal finished(big: int, medium: int, small: int)
+signal finished(big: int, medium: int, small: int, points: int)  # (points: what the fish caught are worth, KINDS.points)
 
 const GAME_TIME := 60.0
 const COUNTDOWN := 3.0
-const SPAWN_EVERY := 6.0  # seconds between fish at the start (a little random) ...
-const SPAWN_RAMP := 6.0  # ... and by the end, this many times as many fish (rising fast early on: see _process)
-const CHANT_MAX := 10
+const SPAWN_EVERY := 5.2  # seconds between fish at the start (a little random) ... (the user 2026-12-06: half as many as 2.6)
+const SPAWN_RAMP := 4.0  # ... and by the end, this many times as many fish (rising fast early on: see _process)
+const RUN_ODDS := 0.45  # a fish's next orb is the same colour as the one before this often (else any of the 3)
+const SHARE_RAMP := 0.75  # the sizes reach their caps (KINDS.share) at this much of the minute (45 s), then hold
+const HIT_MARGIN := 40.0  # px round a fish's picture that still counts as a hit
+const SHOT_SPEED := 1700.0  # px/s, an orb out of the gun
+const FEED_TIME := 0.22  # s for the tube to push the next orb into the gun (no shooting until it is in)
+const FAST_TIME := 1.3  # s a fish startled by a wrong colour swims faster ...
+const FAST_MULT := 2.2  # ... at most this many times as fast (easing back)
+## The gun, the tube and their orbs are big, easy to see (the user 2026-12-06: half as big again).
+const GUN := Vector2(960, 928)  # the pivot of the barrel, the middle of the gun's round housing
+const HOUSING := 88.0
+const BARREL := 192.0
+const TUBE := [Vector2(-130, 1000), Vector2(760, 1000), Vector2(838, 978), Vector2(GUN.x - HOUSING + 10, GUN.y + 16)]  # (in from off the left edge, into the housing)
+const TUBE_W := 92.0  # the glass, wide enough for TUBE_ORB
+const TUBE_ORB := 68.0
+const TUBE_SPACING := 78.0
+const SHOT_ORB := 72.0
+const LOADED_ORB := 84.0
+const TUBE_SHOWN := 14  # orbs queued in the tube (off-screen ones too)
 const SPEED := 1.1  # every fish swims this much faster than its "cross" time says
-## The size classes, by how many Essence orbs the fish carries (each fish rolls its count in "orbs"): small 3-5, medium 5-7, big 8 or more. The picture really is that size (w =
-## the width of the picture, at most "max_h" tall), and the bigger, the slower ("cross": seconds to cross the stage) and the more Leaves.
+## The size classes, by how many Essence orbs the fish carries (the user 2026-12-06): most fish are small, 1 orb, worth
+## 1 point; medium ones 2 orbs, worth 3; big ones 3 orbs, worth 5 ("+N" when caught; fish_reward pays for the points). The picture really is that size (w =
+## the width of the picture, at most "max_h" tall), and the bigger, the slower ("cross": seconds to cross the stage).
+## "share": how often that size comes, at the start and at its cap (big 20%, medium 33%: the user 2026-12-06); it rises
+## in a straight line from the start to the cap at SHARE_RAMP of the minute, then stays there: the bigger fish come later.
 const KINDS := {
-	"small": {"orbs": [3, 5], "cross": 12.0, "leaves": 4, "w": 225.0, "max_h": 158.0, "col": Color(0.9, 0.6, 0.3), "share": 0.4},
-	"medium": {"orbs": [5, 7], "cross": 16.0, "leaves": 6, "w": 375.0, "max_h": 158.0, "col": Color(0.4, 0.58, 0.85), "share": 0.4},
-	"big": {"orbs": [8, 10], "cross": 24.0, "leaves": 10, "w": 570.0, "max_h": 202.0, "col": Color(0.3, 0.38, 0.55), "share": 0.2},
+	"small": {"orbs": [1, 1], "points": 1, "cross": 12.0, "w": 225.0, "max_h": 158.0, "col": Color(0.9, 0.6, 0.3), "share": [0.9, 0.47]},
+	"medium": {"orbs": [2, 2], "points": 3, "cross": 16.0, "w": 375.0, "max_h": 158.0, "col": Color(0.4, 0.58, 0.85), "share": [0.1, 0.33]},
+	"big": {"orbs": [3, 3], "points": 5, "cross": 24.0, "w": 570.0, "max_h": 202.0, "col": Color(0.3, 0.38, 0.55), "share": [0.0, 0.2]},
 }
 ## The pictures (Events/event_fish_*.png) of each size class.
 const ART := {
@@ -40,7 +64,7 @@ var _spawn_in := 0.5
 var _fish: Array = []  # {kind, lane, x, els: Array, icons: HBoxContainer, node: Control, dead_t}
 var _pops: Array = []
 var _score := {"big": 0, "medium": 0, "small": 0}
-var _chant: Array = []
+var _points := 0
 var _rng := RandomNumberGenerator.new()
 var _over := false
 var _last_tick := 99
@@ -49,12 +73,15 @@ var _tally: Label
 var _big: Label
 var _big_art: Control  # (the same words written in the wooden alphabet)
 var _big_shown := ""
-var _chant_row: HBoxContainer
-var _tray: Array = []  # the three Essence you chant from: [{el, icon}]
-var _drag_el := ""  # an Essence being dragged from the tray
-var _drag_icon: ElementIcon
-var _press_at := Vector2.ZERO
-
+var _queue: Array = []  # the tube's orbs, the next one first
+var _tube_icons: Array = []  # their ElementIcons, in step with _queue
+var _loaded := ""  # the orb in the gun ("" while the tube is pushing the next one in)
+var _loaded_icon: ElementIcon
+var _feed := 0.0  # 1 -> 0 while the tube moves up one place
+var _recoil := 0.0
+var _aim := -PI / 2.0
+var _shots: Array = []  # {pos, vel, el, icon}
+var _bursts: Array = []  # {at, col, age, good}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -69,6 +96,13 @@ func _ready() -> void:
 		bd.show_behind_parent = true
 		bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(bd)
+	var cross := _Cross.new()
+	cross.game = self
+	cross.z_index = 60
+	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cross.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(cross)
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN  # (the crosshair is the pointer while the game is on: given back at the end)
 	var bubbles := _Bubbles.new()  # (rising from the sea floor: the merchant's bubble pictures, as when he is drunk)
 	bubbles.z_index = 49
 	bubbles.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -82,45 +116,13 @@ func _ready() -> void:
 	_big = _label("3", 160, Color(1, 0.92, 0.6), Vector2(0, 300), Vector2(1920, 200))
 	_big.add_theme_constant_override("outline_size", 14)
 	_big.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.02))
-	# the chant: a row of empty rings, filled as you add Essence (click one to take it back out)
-	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.1, 0.06, 0.04, 0.9)
-	sb.border_color = Color(0.75, 0.58, 0.3)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(14)
-	sb.set_content_margin_all(12)
-	var board := UiSkin.frame("bubble_dark", 16, [16, 12, 16, 12])
-	panel.add_theme_stylebox_override("panel", (board as StyleBox) if board != null else sb)
-	panel.position = Vector2(560, 770)
-	panel.custom_minimum_size = Vector2(800, 0)
-	add_child(panel)
-	_chant_row = HBoxContainer.new()
-	_chant_row.add_theme_constant_override("separation", 8)
-	_chant_row.custom_minimum_size = Vector2(0, ORB)
-	panel.add_child(_chant_row)
-	var go := UiTheme.button("Chant", _release, 24)
-	go.custom_minimum_size = Vector2(180, 64)
-	go.position = Vector2(1390, 770)
-	go.focus_mode = Control.FOCUS_NONE
-	add_child(go)
-	var clear := UiTheme.button("Clear", func(): _chant.clear(); _show_chant(), 20)
-	clear.custom_minimum_size = Vector2(120, 50)
-	clear.position = Vector2(1590, 777)
-	clear.focus_mode = Control.FOCUS_NONE
-	add_child(clear)
-	# the tray: Fire, Water, Air, never used up
-	for k in 3:
-		var el: String = ["F", "W", "A"][k]
-		var ic := ElementIcon.make(el, 72.0)
-		ic.position = Vector2(960 - 150 + k * 110 - 36, 890)
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(ic)
-		_tray.append({"el": el, "icon": ic})
-	_label("Click or drag Essence into the chant (F, W, A)  ·  Chant: Enter / Space  ·  Backspace: take one out", 20, Color(0.92, 0.88, 0.78), Vector2(0, 975), Vector2(1920, 30))
-	_show_chant()
+	for k in TUBE_SHOWN:
+		_queue.append(_roll_el())
+	_loaded = _roll_el()
+	_show_tube()
+	_show_loaded()
+	_show_rules()
 	Audio.play("ui_click", -4.0, 0.8)
-
 
 func _label(text: String, px: int, col: Color, at: Vector2, sz: Vector2) -> Label:
 	var l := UiTheme.label(text, px, col)
@@ -153,76 +155,247 @@ func _show_big(text: String, plain := "", cap := 200.0) -> void:
 	create_tween().tween_property(art, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## How to play, on a cream board, with the gun already there to try the aim: the game (its 3-2-1) starts at a left click.
+var _waiting := true
+var _rules: Control
+
+
+func _show_rules() -> void:
+	var panel := PanelContainer.new()
+	var board := UiTheme.dialogue_board([56, 40, 56, 40])
+	if board != null:
+		panel.add_theme_stylebox_override("panel", board)
+	panel.custom_minimum_size = Vector2(1000, 0)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 55
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(col)
+	var ink := UiTheme.BOARD_INK if board != null else Color(0.95, 0.9, 0.8)
+	var head := UiTheme.label("How to fish", 40, UiTheme.BOARD_NAME if board != null else Color(1, 0.85, 0.5))
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(head)
+	for line in ["Aim with the crosshair.",
+			"Left click: shoot the orb in your gun. It lands right on the crosshair.",
+			"Hit a fish's front orb with the same colour to pop it. Pop them all to catch the fish.",
+			"The wrong colour only scares it, and it swims faster.",
+			"Right click: throw away the orb in your gun.",
+			"The bigger the fish, the more it is worth."]:
+		var l := UiTheme.label(line, 28, ink)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(880, 0)
+		col.add_child(l)
+	var go := UiTheme.label("Press left click when you are ready.", 32, UiTheme.BOARD_NAME if board != null else Color(1, 0.85, 0.5))
+	go.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(go)
+	add_child(panel)
+	_rules = panel
+	_place_rules.call_deferred()  # (once the wrapped lines know their height)
+
+
+func _place_rules() -> void:
+	if not is_instance_valid(_rules):
+		return
+	_rules.reset_size()
+	_rules.position = Vector2((1920.0 - _rules.size.x) / 2.0, 170.0)
+
+
+func _start() -> void:
+	_waiting = false
+	if is_instance_valid(_rules):
+		var tw := create_tween()
+		tw.tween_property(_rules, "modulate:a", 0.0, 0.2)
+		tw.tween_callback(_rules.queue_free)
+	Audio.play("ui_click", -4.0, 1.0)
+
+
 func _playing() -> bool:
 	return _t >= 0.0 and _t < GAME_TIME and not _over
 
 
-func _add(el: String) -> void:
-	if not _playing() or _chant.size() >= CHANT_MAX:
+## The colour of the orb joining the tube: pseudo-random, from a shuffled bag (the user 2026-12-06): each bag holds
+## two of every colour, plus one more of the colour the fish on the stage need most (their front orbs, the Zuma way),
+## so a colour never stays away long, and long runs of one colour are rare. A new bag when it is empty.
+var _bag: Array = []
+
+
+func _roll_el() -> String:
+	if _bag.is_empty():
+		_bag = ["F", "F", "W", "W", "A", "A"]
+		var need := {"F": 0, "W": 0, "A": 0}
+		for f in _fish:
+			if f.dead_t < 0.0 and not f.els.is_empty():
+				need[f.els[0]] += 1
+		var most: String = need.keys().reduce(func(a, b): return a if int(need[a]) >= int(need[b]) else b)
+		if int(need[most]) > 0:
+			_bag.append(most)
+		for i in range(_bag.size() - 1, 0, -1):  # (shuffled with the game's own rng)
+			var j := _rng.randi_range(0, i)
+			var tmp: String = _bag[i]
+			_bag[i] = _bag[j]
+			_bag[j] = tmp
+	return String(_bag.pop_back())
+
+
+## A point of the tube, this far back from its end (the gun).
+func _tube_at(back: float) -> Vector2:
+	var left := back
+	for i in range(TUBE.size() - 1, 0, -1):
+		var a: Vector2 = TUBE[i]
+		var b: Vector2 = TUBE[i - 1]
+		var seg := a.distance_to(b)
+		if left <= seg:
+			return a.lerp(b, left / seg)
+		left -= seg
+	var first: Vector2 = TUBE[0]
+	return first + Vector2(-left, 0.0)
+
+
+## The tube's orbs, as ElementIcons (made again from _queue).
+func _show_tube() -> void:
+	for ic in _tube_icons:
+		(ic as Node).queue_free()
+	_tube_icons.clear()
+	for el in _queue:
+		var ic := ElementIcon.make(String(el), TUBE_ORB)
+		ic.size = Vector2(TUBE_ORB, TUBE_ORB)
+		add_child(ic)
+		_tube_icons.append(ic)
+	_place_tube()
+
+
+func _place_tube() -> void:
+	for k in _tube_icons.size():
+		var ic: ElementIcon = _tube_icons[k]
+		ic.position = _tube_at((k + 1 + _feed) * TUBE_SPACING) - ic.size / 2.0
+
+
+## The orb in the gun's window (none while the tube pushes the next one in).
+func _show_loaded() -> void:
+	if is_instance_valid(_loaded_icon):
+		_loaded_icon.queue_free()
+	_loaded_icon = null
+	if _loaded == "":
 		return
-	_chant.append(el)
-	Audio.play("ui_click", -8.0, 1.2)
-	_show_chant()
+	_loaded_icon = ElementIcon.make(_loaded, LOADED_ORB)
+	_loaded_icon.size = Vector2(LOADED_ORB, LOADED_ORB)
+	_loaded_icon.position = GUN - _loaded_icon.size / 2.0
+	_loaded_icon.pivot_offset = _loaded_icon.size / 2.0
+	_loaded_icon.scale = Vector2(0.4, 0.4)
+	add_child(_loaded_icon)
+	create_tween().tween_property(_loaded_icon, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _show_chant() -> void:
-	for f in _fish:
-		_light(f)
-	for c in _chant_row.get_children():
-		c.queue_free()
-	for i in CHANT_MAX:
-		if i < _chant.size():
-			var ic := ElementIcon.make(_chant[i], ORB)
-			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_chant_row.add_child(ic)
-		else:
-			var ring := Panel.new()
-			ring.custom_minimum_size = Vector2(ORB, ORB)
-			var rs := StyleBoxFlat.new()
-			rs.bg_color = Color(0, 0, 0, 0.25)
-			rs.border_color = Color(0.6, 0.48, 0.3, 0.7)
-			rs.set_border_width_all(2)
-			rs.set_corner_radius_all(int(ORB / 2.0))
-			var socket := UiSkin.box("frame_round_socket")
-			ring.add_theme_stylebox_override("panel", (socket as StyleBox) if socket != null else rs)
-			ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_chant_row.add_child(ring)
-
-
-## Chant: every fish loses the longest start of its row the chant contains; then the chant is empty again at once.
-func _release() -> void:
-	if not _playing() or _chant.is_empty():
+## Shoot the loaded orb where the barrel points; the tube pushes the next one in.
+## Shoot the loaded orb (or, `throw`, throw it away: it drops out of the gun and the tube feeds the next).
+func _fire(throw := false) -> void:
+	if not _playing() or _loaded == "":
 		return
-	var c := "".join(_chant)
-	var any := false
-	var killed := ""  # (the biggest kind of fish speared by this chant: its own sound)
+	if throw:
+		var junk := ElementIcon.make(_loaded, LOADED_ORB)
+		junk.size = Vector2(LOADED_ORB, LOADED_ORB)
+		junk.pivot_offset = junk.size / 2.0
+		junk.position = GUN - junk.size / 2.0
+		junk.z_index = 5
+		add_child(junk)
+		var tw := create_tween().set_parallel()
+		tw.tween_property(junk, "position", junk.position + Vector2(_rng.randf_range(-90.0, 90.0), 160.0), 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(junk, "scale", Vector2(0.5, 0.5), 0.45)
+		tw.tween_property(junk, "modulate:a", 0.0, 0.45)
+		tw.chain().tween_callback(junk.queue_free)
+		Audio.play("ui_click", -6.0, 0.4)
+		_loaded = ""
+		_show_loaded()
+		_feed = 1.0
+		_feed_next()
+		return
+	var dir := Vector2.from_angle(_aim)
+	var aim_at := aim_point()
+	var ic := ElementIcon.make(_loaded, SHOT_ORB)
+	ic.size = Vector2(SHOT_ORB, SHOT_ORB)
+	ic.z_index = 5
+	add_child(ic)
+	var at := GUN + dir * (BARREL + 6.0)
+	ic.position = at - ic.size / 2.0
+	_shots.append({"pos": at, "from": at, "to": aim_at, "t": 0.0, "time": maxf(0.05, at.distance_to(aim_at) / SHOT_SPEED), "el": _loaded, "icon": ic})
+	_loaded = ""
+	_show_loaded()
+	_recoil = 1.0
+	_feed = 1.0
+	Audio.play("ui_click", -3.0, 0.55)
+	_feed_next()
+
+
+## The first orb of the tube goes into the gun (when the tube has moved up: _step_gun); a new one joins the far end.
+func _feed_next() -> void:
+	# the first orb of the tube goes into the gun (when the tube has moved up: _process); a new one joins the far end
+	(_tube_icons.pop_front() as Node).queue_free()
+	var next: String = _queue.pop_front()
+	_queue.append(_roll_el())
+	var ic2 := ElementIcon.make(String(_queue[-1]), TUBE_ORB)
+	ic2.size = Vector2(TUBE_ORB, TUBE_ORB)
+	add_child(ic2)
+	_tube_icons.append(ic2)
+	_place_tube()
+	_pending = next
+
+
+var _pending := ""  # the orb on its way from the tube into the gun
+var test_aim := Vector2.INF  # (tools: aim here, not at the mouse)
+
+
+## Where you aim: the mouse (kept above the gun).
+func aim_point() -> Vector2:
+	var at := get_local_mouse_position() if test_aim == Vector2.INF else test_aim
+	return Vector2(clampf(at.x, 0.0, 1920.0), clampf(at.y, 0.0, GUN.y - HOUSING - 20.0))
+
+
+## The first fish this orb is touching (by its body), or {}.
+func _fish_at(pos: Vector2) -> Dictionary:
 	for f in _fish:
 		if f.dead_t >= 0.0:
 			continue
-		var k := Chant.prefix_match(f.els, c)
-		if k > 0:
-			any = true
-			f.els = f.els.slice(k)
-			if f.els.is_empty():
-				f.dead_t = 0.0
-				if killed != "big" and (killed == "" or f.kind == "big" or (f.kind == "medium" and killed == "small")):
-					killed = f.kind
-				_score[f.kind] += 1
-				_pops.append({"at": Vector2(f.x, LANES[f.lane] - 40.0), "text": "+%d" % int(KINDS[f.kind].leaves), "age": 0.0})
-			_show_els(f)
-	if killed != "":
-		Audio.play("fish_spear_" + killed, -2.0)
+		var half := Vector2(float(f.w) * 0.5 + HIT_MARGIN, _fish_h(f) * 0.5 + HIT_MARGIN)  # (the whole picture and a bit round it: easy to hit, the user 2026-12-06)
+		var d: Vector2 = pos - Vector2(f.x, LANES[f.lane])
+		if (d.x * d.x) / (half.x * half.x) + (d.y * d.y) / (half.y * half.y) <= 1.0:
+			return f
+	return {}
+
+
+func _fish_h(f: Dictionary) -> float:
+	var pic: Texture2D = UiSkin.tex(String(f.get("art", "")))
+	if pic != null:
+		return float(f.w) * pic.get_height() / float(pic.get_width())
+	return float(f.w) * 0.35
+
+
+## An orb hits a fish: the right colour pops its front orb (the last one catches it); the wrong one startles it.
+func _hit(f: Dictionary, el: String, at: Vector2) -> void:
+	if String(f.els[0]) == el:
+		f.els = f.els.slice(1)
+		f.hit_t = 0.25
+		_bursts.append({"at": at, "col": Elements.COLORS.get(el, Color.WHITE), "age": 0.0, "good": true})
+		if f.els.is_empty():
+			f.dead_t = 0.0
+			_score[f.kind] += 1
+			_points += int(KINDS[f.kind].points)
+			_pops.append({"at": Vector2(f.x, LANES[f.lane] - 40.0), "text": "+%d" % int(KINDS[f.kind].points), "age": 0.0})
+			Audio.play("fish_spear_" + String(f.kind), -2.0)
+		else:
+			Audio.play("sfx_damage_hit", -4.0, 1.1)
+		_show_els(f)
 	else:
-		Audio.play("sfx_damage_hit" if any else "ui_click", -4.0, 1.0)
-	_chant.clear()
-	_show_chant()
+		f.fast = FAST_TIME
+		_bursts.append({"at": at, "col": Color(0.75, 0.75, 0.75), "age": 0.0, "good": false})
+		Audio.play("ui_click", -2.0, 0.45)
 
 
 func _spawn() -> void:
 	var r := _rng.randf()
 	var kind := "big"
 	for k in KINDS:
-		r -= float(KINDS[k].share)
+		r -= lerpf(float(KINDS[k].share[0]), float(KINDS[k].share[1]), clampf(_t / (GAME_TIME * SHARE_RAMP), 0.0, 1.0))
 		if r < 0.0:
 			kind = k
 			break
@@ -246,13 +419,13 @@ func _spawn() -> void:
 	var lane: int = lanes[_rng.randi() % lanes.size()]
 	var orbs: Array = KINDS[kind].orbs
 	var els := []
-	for i in _rng.randi_range(int(orbs[0]), int(orbs[1])):
-		els.append(["F", "W", "A"][_rng.randi() % 3])
+	for i in _rng.randi_range(int(orbs[0]), int(orbs[1])):  # (in runs of one colour, as a Zuma chain: the next orb often matches the last)
+		els.append(els[-1] if not els.is_empty() and _rng.randf() < RUN_ODDS else ["F", "W", "A"][_rng.randi() % 3])
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 2)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
-	var f := {"kind": kind, "lane": lane, "art": art_name, "w": w, "x": 1920.0 + w / 2.0, "els": els, "icons": row, "dead_t": -1.0}
+	var f := {"kind": kind, "lane": lane, "art": art_name, "w": w, "x": 1920.0 + w / 2.0, "els": els, "icons": row, "dead_t": -1.0, "fast": 0.0, "hit_t": 0.0}
 	_fish.append(f)
 	_show_els(f)
 
@@ -296,29 +469,19 @@ func _show_els(f: Dictionary) -> void:
 	var row: HBoxContainer = f.icons
 	for c in row.get_children():
 		c.queue_free()
-	for el in f.els:
-		var ic := ElementIcon.make(el, 39.0)
+	for i in f.els.size():
+		var ic := ElementIcon.make(f.els[i], 64.0 if i == 0 else 50.0)  # (the front orb, the one to hit, a little bigger)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(ic)
-	_light(f)
-
-
-## The Essence of a fish your chant would take now are marked, like an enemy's in a fight (the chant preview).
-func _light(f: Dictionary) -> void:
-	var k := Chant.prefix_match(f.els, "".join(_chant)) if not _chant.is_empty() else 0
-	var row: HBoxContainer = f.icons
-	var i := 0
-	for ic in row.get_children():
-		if ic.is_queued_for_deletion():
-			continue
-		(ic as ElementIcon).ghost = i < k
-		(ic as ElementIcon).queue_redraw()
-		i += 1
 
 
 func _process(d: float) -> void:
 	queue_redraw()
 	if _over:
+		return
+	if _waiting:  # (the rules are up: the gun aims, nothing else moves)
+		_step_gun(d)
 		return
 	_t += d
 	if _t < 0.0:
@@ -352,13 +515,17 @@ func _process(d: float) -> void:
 	else:
 		_end()
 		return
+	_step_gun(d)
 	for f in _fish:
 		var k: Dictionary = KINDS[f.kind]
-		f.x -= (1920.0 + float(f.w)) / float(k.cross) * SPEED * d
+		var startle: float = 1.0 + (FAST_MULT - 1.0) * clampf(float(f.fast) / FAST_TIME, 0.0, 1.0)
+		f.fast = maxf(0.0, float(f.fast) - d)
+		f.hit_t = maxf(0.0, float(f.hit_t) - d)
+		f.x -= (1920.0 + float(f.w)) / float(k.cross) * SPEED * startle * d
 		if f.dead_t >= 0.0:
 			f.dead_t += d
 		var row: HBoxContainer = f.icons
-		row.position = Vector2(f.x - row.size.x / 2.0, LANES[f.lane] - 13.0)
+		row.position = Vector2(f.x - row.size.x / 2.0, LANES[f.lane] - 25.0)
 		row.modulate.a = 1.0 if f.dead_t < 0.0 else 0.0
 	var gone := _fish.filter(func(f): return f.x < -float(f.w) or f.dead_t > 0.5)
 	for f in gone:
@@ -368,75 +535,91 @@ func _process(d: float) -> void:
 		p.age += d
 	_pops = _pops.filter(func(p): return p.age < 0.9)
 	_tally.text = "Big %d   ·   Medium %d   ·   Small %d" % [_score.big, _score.medium, _score.small] if _t >= 0.0 else ""
-	if is_instance_valid(_drag_icon):
-		_drag_icon.position = get_local_mouse_position() - Vector2(ORB, ORB) / 2.0
 	queue_redraw()
 
 
+## The gun: it turns to the mouse (upwards only), its recoil eases off, the tube moves up, the shots fly.
+func _step_gun(d: float) -> void:
+	var to := aim_point() - GUN
+	if to.length() > 4.0:
+		_aim = clampf(to.angle() if to.angle() < 0.0 else (-PI + 0.18 if to.x < 0.0 else -0.18), -PI + 0.18, -0.18)
+	_recoil = maxf(0.0, _recoil - d * 6.0)
+	if _feed > 0.0:
+		_feed = maxf(0.0, _feed - d / FEED_TIME)
+		_place_tube()
+		if _feed == 0.0 and _pending != "":
+			_loaded = _pending
+			_pending = ""
+			_show_loaded()
+			Audio.play("ui_click", -10.0, 1.6)
+	for sh in _shots:  # (straight to the crosshair, over whatever is in the way; what is there when it lands is hit)
+		sh.t += d
+		var u: float = minf(1.0, sh.t / sh.time)
+		sh.pos = (sh.from as Vector2).lerp(sh.to, u)
+		var ic: ElementIcon = sh.icon
+		ic.position = sh.pos - ic.size / 2.0
+		ic.scale = Vector2.ONE * lerpf(1.0, 0.8, u)
+		ic.pivot_offset = ic.size / 2.0
+		if u >= 1.0:
+			var f := _fish_at(sh.to)
+			if not f.is_empty():
+				_hit(f, String(sh.el), sh.to)
+			else:  # (a miss: a splash in the water)
+				_bursts.append({"at": sh.to, "col": Color(0.75, 0.9, 1.0), "age": 0.0, "good": false})
+			sh.done = true
+	var gone := _shots.filter(func(sh): return sh.get("done", false))
+	for sh in gone:
+		(sh.icon as Node).queue_free()
+	_shots = _shots.filter(func(sh): return not (sh in gone))
+	for b in _bursts:
+		b.age += d
+	_bursts = _bursts.filter(func(b): return b.age < 0.45)
+
+
 func _gui_input(ev: InputEvent) -> void:
-	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
-		if ev.pressed:
-			_press_at = ev.position
-			for t in _tray:
-				var ic: ElementIcon = t.icon
-				if Rect2(ic.position, ic.size).grow(6.0).has_point(ev.position):
-					_drag_el = t.el
-					_drag_icon = ElementIcon.make(t.el, ORB)
-					_drag_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					_drag_icon.z_index = 20
-					add_child(_drag_icon)
-					accept_event()
-					return
-			# a click on an Essence in the chant takes it back out
-			for i in _chant_row.get_child_count():
-				var c: Control = _chant_row.get_child(i)
-				if i < _chant.size() and c.get_global_rect().has_point(get_global_mouse_position()):
-					_chant.remove_at(i)
-					_show_chant()
-					accept_event()
-					return
-		elif _drag_el != "":
-			# a click (no real drag) or a drop: either way a copy goes into the chant
-			_add(_drag_el)
-			_drag_el = ""
-			if is_instance_valid(_drag_icon):
-				_drag_icon.queue_free()
-			accept_event()
+	if not (ev is InputEventMouseButton and ev.pressed):
+		return
+	if ev.button_index == MOUSE_BUTTON_LEFT:
+		if _waiting:
+			_start()
+		else:
+			_fire()
+		accept_event()
+	elif ev.button_index == MOUSE_BUTTON_RIGHT:
+		_fire(true)
+		accept_event()
 
 
 func _unhandled_key_input(ev: InputEvent) -> void:
-	if not (ev is InputEventKey and ev.pressed and not ev.echo):
-		return
-	match ev.keycode:
-		KEY_F:
-			_add("F")
-		KEY_W:
-			_add("W")
-		KEY_A:
-			_add("A")
-		KEY_BACKSPACE:
-			if not _chant.is_empty():
-				_chant.pop_back()
-				_show_chant()
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			_release()
-		_:
-			return
-	get_viewport().set_input_as_handled()
+	if ev is InputEventKey and ev.pressed and not ev.echo and ev.keycode == KEY_SPACE:
+		if _waiting:
+			_start()
+		else:
+			_fire()
+		get_viewport().set_input_as_handled()
+
+
+func _exit_tree() -> void:
+	if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _end() -> void:
 	_over = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_clock.text = "0:00"
 	_clock.modulate.a = 1.0
 	for f in _fish:
 		(f.icons as Node).queue_free()
 	_fish.clear()
+	for sh in _shots:
+		(sh.icon as Node).queue_free()
+	_shots.clear()
 	_show_big("Time Up", "Time's up!", 130.0)
 	Audio.play("ui_click", 0.0, 0.6)
 	queue_redraw()
 	await get_tree().create_timer(1.4).timeout
-	finished.emit(_score.big, _score.medium, _score.small)
+	finished.emit(_score.big, _score.medium, _score.small, _points)
 
 
 # ------------------------------------------------------------------ drawing (placeholders until there is art)
@@ -446,6 +629,16 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 0, 1920, 1080), Color(0, 0, 0, 0.3))
 	for f in _fish:
 		_draw_fish(f)
+	for b in _bursts:  # (a popped orb: a ring of its colour and sparks; a wrong one: a grey puff)
+		var u: float = b.age / 0.45
+		var bc: Color = b.col
+		draw_arc(b.at, lerpf(14.0, 70.0 if b.good else 40.0, u), 0.0, TAU, 32, Color(bc, 1.0 - u), 6.0 * (1.0 - u) + 1.0)
+		if b.good:
+			for k in 8:
+				var dir := Vector2.from_angle(TAU * k / 8.0 + 0.3)
+				draw_circle(b.at + dir * lerpf(10.0, 90.0, u), 6.0 * (1.0 - u), Color(bc.lightened(0.3), 1.0 - u))
+	_draw_tube()
+	_draw_gun()
 	var font := get_theme_default_font()
 	for p in _pops:
 		var a: float = 1.0 - p.age / 0.9
@@ -460,8 +653,9 @@ func _draw_fish(f: Dictionary) -> void:
 		var pw: float = f.w
 		var ph := pw * pic.get_height() / float(pic.get_width())
 		var pfade := 1.0 if f.dead_t < 0.0 else maxf(0.0, 1.0 - f.dead_t / 0.5)
-		draw_set_transform(c, sin(Time.get_ticks_msec() / 220.0 + f.x * 0.01) * 0.04, Vector2.ONE)
-		draw_texture_rect(pic, Rect2(Vector2(-pw / 2.0, -ph / 2.0), Vector2(pw, ph)), false, Color(1, 1, 1, pfade))
+		var flinch: float = float(f.get("hit_t", 0.0)) / 0.25  # (a hit: it jerks back and squashes, like an enemy taking a blow)
+		draw_set_transform(c + Vector2(18.0 * flinch * sin(flinch * 18.0), 0.0), sin(Time.get_ticks_msec() / 220.0 + f.x * 0.01) * 0.04 + 0.12 * flinch, Vector2(1.0 - 0.08 * flinch, 1.0 + 0.06 * flinch))
+		draw_texture_rect(pic, Rect2(Vector2(-pw / 2.0, -ph / 2.0), Vector2(pw, ph)), false, Color(1, 1, 1, pfade).lerp(Color(1.6, 1.6, 1.6, pfade), flinch))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	var w: float = f.w
@@ -478,6 +672,74 @@ func _draw_fish(f: Dictionary) -> void:
 	draw_colored_polygon(body, col)
 	draw_circle(c + Vector2(-w * 0.3, -h * 0.15), h * 0.09, Color(1, 1, 1, fade))
 	draw_circle(c + Vector2(-w * 0.31, -h * 0.15), h * 0.045, Color(0, 0, 0, fade))
+
+
+## The glass tube the orbs come down: in from off the left edge, along the bottom, into the gun.
+func _draw_tube() -> void:
+	var pts := PackedVector2Array(TUBE)
+	draw_polyline(pts, Color(0.12, 0.1, 0.08, 0.85), TUBE_W + 10.0, true)
+	draw_polyline(pts, Color(0.55, 0.75, 0.85, 0.28), TUBE_W, true)
+	draw_polyline(PackedVector2Array(TUBE.map(func(v): return v + Vector2(0, -TUBE_W * 0.32))), Color(1, 1, 1, 0.3), 6.0, true)
+	for x in range(40, 860, 160):  # (brass clamps along it)
+		var at := _tube_at(float(TUBE[-1].x - x) + 60.0)
+		var clamp_r := Rect2(at + Vector2(-10, -TUBE_W / 2.0 - 8.0), Vector2(20, TUBE_W + 16.0))
+		draw_rect(clamp_r, Color(0.62, 0.46, 0.2))
+		draw_rect(clamp_r, Color(0.3, 0.2, 0.08), false, 3.0)
+
+
+## The gun: a brass barrel that turns to the mouse (kicking back when it shoots) on a round wooden housing; the
+## housing's window shows the loaded orb (its ElementIcon, a child, drawn on top).
+func _draw_gun() -> void:
+	var dir := Vector2.from_angle(_aim)
+	var nrm := dir.orthogonal()
+	var back := GUN - dir * (22.0 * _recoil)
+	var tip := back + dir * BARREL
+	var brass := Color(0.74, 0.56, 0.24)
+	var dark := Color(0.3, 0.2, 0.08)
+	var hw := 36.0
+	var body := PackedVector2Array([back + nrm * hw, tip + nrm * (hw - 5.0), tip - nrm * (hw - 5.0), back - nrm * hw])
+	draw_colored_polygon(body, brass)
+	draw_polyline(PackedVector2Array([body[0], body[1], body[2], body[3]]), dark, 3.0, true)
+	draw_line(back + nrm * (hw - 9.0) + dir * 30.0, tip + nrm * (hw - 12.0) - dir * 14.0, Color(1, 0.9, 0.6, 0.55), 6.0, true)  # (a shine)
+	for t: float in [0.55, 0.8]:  # (bands)
+		var at := back + dir * (BARREL * t)
+		draw_line(at + nrm * (hw - 2.0), at - nrm * (hw - 2.0), dark, 7.0)
+	var mz := tip
+	draw_line(mz + nrm * (hw + 3.0), mz - nrm * (hw + 3.0), brass.darkened(0.2), 20.0)  # (the muzzle ring)
+	draw_line(mz + nrm * (hw + 3.0), mz - nrm * (hw + 3.0), dark, 2.0)
+	# the housing, the tube's collar, the window
+	draw_circle(GUN + Vector2(0, 6), HOUSING + 6.0, Color(0, 0, 0, 0.35))
+	draw_circle(GUN, HOUSING, Color(0.36, 0.2, 0.1))
+	draw_arc(GUN, HOUSING - 3.0, 0.0, TAU, 48, brass, 10.0, true)
+	for k in 8:  # (rivets)
+		draw_circle(GUN + Vector2.from_angle(TAU * k / 8.0 + 0.2) * (HOUSING - 3.0), 5.0, brass.lightened(0.3))
+	draw_circle(GUN, LOADED_ORB * 0.6, Color(0.05, 0.08, 0.1))
+	draw_arc(GUN, LOADED_ORB * 0.6, 0.0, TAU, 40, dark, 5.0, true)
+	draw_arc(GUN, LOADED_ORB * 0.5, PI * 1.1, PI * 1.45, 10, Color(1, 1, 1, 0.35), 4.0, true)  # (glass glint)
+
+
+## The crosshair: where the orb will land. Its ring takes the loaded orb's colour (grey while the tube feeds the next).
+class _Cross extends Control:
+	var game: FishGame
+
+	func _process(_d: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		if game == null or game._over:
+			return
+		var at := game.aim_point()
+		var col: Color = Elements.COLORS.get(game._loaded, Color(0.8, 0.8, 0.8)) if game._loaded != "" else Color(0.7, 0.7, 0.7)
+		var ink := Color(0.08, 0.05, 0.03, 0.9)
+		for pass_i in 2:  # (a dark outline under the coloured lines)
+			var w := 9.0 if pass_i == 0 else 4.0
+			var c := ink if pass_i == 0 else col.lightened(0.25)
+			draw_arc(at, 30.0, 0.0, TAU, 40, c, w, true)
+			for k in 4:
+				var dir := Vector2.from_angle(PI / 2.0 * k)
+				draw_line(at + dir * 18.0, at + dir * 46.0, c, w, true)
+		draw_circle(at, 5.0, ink)
+		draw_circle(at, 3.0, col.lightened(0.4))
 
 
 ## Bubbles float up through the water: one every so often from a random spot of the sea floor, each on a wobbling path of its own, a little bigger as it rises, fading out

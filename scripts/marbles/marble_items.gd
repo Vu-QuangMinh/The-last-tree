@@ -16,7 +16,7 @@ const BOTTLES := {
 }
 ## id -> {name, icon, text, price}
 const ARTIFACTS := {
-	"whetstone": {"name": "Whetstone", "icon": "🗡", "text": "Your cards deal +1 damage per hit.", "price": 14},
+	"whetstone": {"name": "Whetstone", "icon": "🗡", "text": "Your spells deal +1 damage per hit.", "price": 14},
 	"leather_armor": {"name": "Leather Armor", "icon": "🦺", "text": "Each attack on you deals 1 less.", "price": 14},
 	"healing_herb": {"name": "Healing Herb", "icon": "🌿", "text": "Heal 3 after each fight.", "price": 10},
 	"coin_purse": {"name": "Coin Purse", "icon": "👛", "text": "+2 coins after each fight.", "price": 12},

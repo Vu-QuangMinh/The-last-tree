@@ -20,7 +20,7 @@ const WIZARD_SPELLS := [
 	{"id": "cold_snap", "name": "Cold Snap", "cut": 2, "text": "Apply 3 Vulnerable to you, and 1 damage to you 3 times.", "cast": {"kind": "vulnerable", "n": 3, "also": {"kind": "attack", "n": 1, "hits": 3}}},
 	{"id": "ghost_walk", "name": "Ghost Walk", "cut": 1, "text": "He is Ethereal for 1 turn.", "cast": {"kind": "ethereal"}},
 	{"id": "ice_wall", "name": "Ice Wall", "cut": 3, "text": "He gains 9 Block.", "cast": {"kind": "block", "n": 9}},
-	{"id": "emp", "name": "EMP", "cut": 4, "text": "3 damage to you, and Silence 1 of your cards.", "cast": {"kind": "attack", "n": 3, "hits": 1, "also": {"kind": "silence", "n": 1, "turns": 1}}},
+	{"id": "emp", "name": "EMP", "cut": 4, "text": "3 damage to you, and Silence 1 of your spells.", "cast": {"kind": "attack", "n": 3, "hits": 1, "also": {"kind": "silence", "n": 1, "turns": 1}}},
 	{"id": "tornado", "name": "Tornado", "cut": 3, "text": "Freeze 1 of your dice, and 3 damage to you.", "cast": {"kind": "freeze", "also": {"kind": "attack", "n": 3, "hits": 1}}},
 	{"id": "alacrity", "name": "Alacrity", "cut": 2, "text": "He and his Forge Spirits gain 2 Might.", "cast": {"kind": "power", "n": 2, "who": "wizard_team"}},
 	{"id": "sun_strike", "name": "Sun Strike", "cut": 6, "text": "10 damage to you.", "cast": {"kind": "attack", "n": 10, "hits": 1}},
@@ -962,7 +962,7 @@ static func intent_text(m: Dictionary, f: Foe = null) -> String:
 		"freeze":
 			s = "❄ Freeze 1 die"
 		"ignite":
-			s = "🔥 Ignite %s" % ("all" if int(m.n) >= 99 else "%d card%s" % [int(m.n), "" if int(m.n) == 1 else "s"])
+			s = "🔥 Ignite %s" % ("all" if int(m.n) >= 99 else "%d spell%s" % [int(m.n), "" if int(m.n) == 1 else "s"])
 		"confuse":
 			s = "🌀 Confuse" + (" (all fight)" if m.get("fight", false) else "")
 		"hold":
@@ -972,7 +972,7 @@ static func intent_text(m: Dictionary, f: Foe = null) -> String:
 		"deflect":
 			s = "🗡 Deflect"
 		"steal_card":
-			s = "🕸 Steal a card"
+			s = "🕸 Steal a spell"
 		"summon":
 			s = "📯 Summon"
 		"clock":

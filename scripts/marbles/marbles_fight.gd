@@ -102,6 +102,7 @@ func setup(p_run: MarblesRun, ids: Array) -> void:
 	weak = maxi(weak, int(mrun.start.get("weak", 0)))  # (an event's Weakened: the Whispering Well's water, n of your turns)
 	super.setup(p_run, ids)
 	my_power += int(mrun.start.get("might", 0))  # (an event's Might: the red mushroom)
+	expose = maxi(expose, int(mrun.start.get("expose", 0)))  # (an event's Expose: the cacti ripped your breeches)
 	block += int(mrun.start.get("shield", 0))  # (an event's Shield: the Mausoleum's blue light)
 	if run.has_artifact("iron_ward"):
 		block += 6
@@ -132,14 +133,14 @@ func _me_extra() -> String:
 	var pw := []
 	for k in powers:
 		pw.append("%s L%d" % [k, int(powers[k])])
-	return ", Power %d (own %d), Thorns %d, Powers [%s], dmg carvings %s, shield carvings %s" % [power_now(), my_power, my_thorns, ", ".join(pw), str(dmg_ops), str(shield_ops)]
+	return ", Power %d (own %d), Thorns %d, Powers [%s], dmg engravings %s, shield engravings %s" % [power_now(), my_power, my_thorns, ", ".join(pw), str(dmg_ops), str(shield_ops)]
 
 
 func _log_fight_start() -> void:
 	super()
 	for ci in run.cards.size():
 		var c := card(ci)
-		CombatLog.line("  card %d: %s [pattern %s]: %s" % [ci, String(c.get("name", "?")), String(c.get("pattern", "")), String(c.get("text", ""))])
+		CombatLog.line("  spell %d: %s [pattern %s]: %s" % [ci, String(c.get("name", "?")), String(c.get("pattern", "")), String(c.get("text", ""))])
 	CombatLog.line("  bag: %d marbles" % mrun.bag.size())
 
 
@@ -757,7 +758,7 @@ func do_chant() -> void:
 		var woke := []
 		for ci in charges:
 			woke.append("%s x%d" % [String(card(int(ci)).get("name", "?")), int(charges[ci])])
-		CombatLog.line("  chant spoken: %s | woke: %s | damage carvings %s, shield carvings %s" % [
+		CombatLog.line("  chant spoken: %s | woke: %s | damage engravings %s, shield engravings %s" % [
 			" ".join(chant.map(func(x): return String(x.c) + (":" + String(x.sym) if String(x.get("sym", "")) != "" else ""))),
 			", ".join(woke) if not woke.is_empty() else "nothing", str(dmg_ops), str(shield_ops)])
 
@@ -844,7 +845,7 @@ func cast(ci: int, target := -1) -> void:
 	_damaged.clear()
 	if CombatLog.on:
 		var cp: Dictionary = c.get("p", {})
-		CombatLog.line("> CAST %s [card %d] on %s | card text now: \"%s\" | its numbers: %s | Power %d, damage carvings %s, shield carvings %s%s" % [
+		CombatLog.line("> CAST %s [spell %d] on %s | spell text now: \"%s\" | its numbers: %s | Power %d, damage engravings %s, shield engravings %s%s" % [
 			String(c.name), ci, _fname(foes[target]) if target >= 0 and target < foes.size() else "(auto/none)", String(c.get("text", "")), str(cp),
 			power_now(), str(dmg_ops), str(shield_ops), ", YOU ARE WEAKENED (%d): every hit is halved" % weak if weak > 0 else ""])
 	_ev({"type": "cast", "ci": ci, "name": String(c.name), "target": target, "fx": fx_of(c)})
@@ -1034,7 +1035,7 @@ func _deal(t: Foe, base: int, hits := 1) -> void:
 ## Damage of yours that isn't a card's (Water Gun, Thunderstorm, Thorns): no Power, no carvings.
 func _hit_plain(t: Foe, n: int) -> void:
 	if t != null and not t.dead():
-		CombatLog.line("    damage on %s: fixed %d (not a card hit: no Power, no carvings)" % [_fname(t), n])
+		CombatLog.line("    damage on %s: fixed %d (not a spell hit: no Power, no engravings)" % [_fname(t), n])
 		_hit(t, n)
 
 

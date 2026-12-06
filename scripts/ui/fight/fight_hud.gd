@@ -27,12 +27,25 @@ func _set_hud_shift(v: float) -> void:
 		n.position.y += d
 	if scr._menu_btn != null:
 		scr._menu_btn.position = _menu_rest().position
+	_carnival_corner()
 	_sync_menu_low()
 	if _book_btn != null:
 		var k := clampf(v / FightScreen.HUD_DOWN, 0.0, 1.0)
 		_book_btn.visible = k > 0.02 and not scr.hold_hud
 		_book_btn.modulate.a = clampf((k - 0.4) / 0.6, 0.0, 1.0)  # (it appears as the cards sink into it)
 		_book_btn.mouse_filter = Control.MOUSE_FILTER_STOP if k > 0.95 else Control.MOUSE_FILTER_IGNORE
+
+
+## The carnival console: Menu and the Act line stand in the screen's top-right corner, not on the console. They stay up there while the HUD rises or
+## sinks (their layer moves with it) and slide up out of the screen as it sinks (between fights the map has its own).
+func _carnival_corner() -> void:
+	if not NewUiLayout.carnival or scr._top_layer == null:
+		return
+	var up := Vector2(0.0, scr._top_layer.position.y + minf(scr._hud_shift * 0.25, 90.0))
+	if scr._menu_btn != null:
+		scr._menu_btn.position = _menu_rest().position - up
+	if scr._info != null and scr._info.get_parent() == scr._top_layer:
+		scr._info.position = NewUiLayout.ACT_TEXT.position - up
 
 
 ## Where the Menu button stands during a fight.
@@ -149,7 +162,8 @@ func _arrive() -> void:
 	await FightWait.seconds(scr, PuppetStage.DROP_AT)  # (the pop-ups alone for a moment: then the drops and the HUD, together)
 	_set_enemy_drop(-(_enemy_rest_y() + maxf(scr._enemy_row.size.y, 480.0) + 30.0))  # (the user 2026-12-03: they start just above the top of the screen, not far up in the flies: they show at once)
 	_let_enemies_down(PuppetStage.DROP_FALL)  # (the user 2026-12-03: the props popping up, the props and the enemies let down, and the HUD coming up all begin together)
-	var hud_early := not scr.hold_hud and not scr._talk_pending
+	var turtle: EnemyState = scr.fight.turtle_target() if scr.fight is MarbleBridge else null  # (the Flying Turtle comes first: the HUD waits)
+	var hud_early := not scr.hold_hud and not scr._talk_pending and turtle == null
 	if hud_early:
 		_hud_up(0.8, false)  # (no clicks yet: they are freed once the enemies hang still, below)
 	await FightWait.seconds(scr, 1.6)
@@ -164,6 +178,12 @@ func _arrive() -> void:
 			await scr.hud_released
 	while _dropping and scr.is_inside_tree():  # (the HUD comes up once the enemies hang in their places)
 		await FightWait.frame(scr)
+	if turtle != null:
+		if tw.is_running():
+			await tw.finished
+		await scr._h_talk._turtle_visit(turtle)
+		if scr.fight.over:
+			return
 	if scr._talk_pending:
 		scr._talk_pending = false
 		await _hud_up()
@@ -452,6 +472,13 @@ func _rebuild_character_panel() -> void:
 	if oblique != null:
 		scr._info.add_theme_font_override("font", oblique)
 	scr._info.z_index = 4
+	if L.carnival:  # (up in the corner, over the curtain; its words end at the Menu plate)
+		scr._info.z_index = PuppetStage.CEILING_Z + 1
+		scr._info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		scr._info.add_theme_font_size_override("font_size", 17)
+		scr._info.add_theme_constant_override("outline_size", 6)
+		scr._info.add_theme_color_override("font_outline_color", Color(0.1, 0.04, 0.02))
+		_carnival_corner()
 	scr._info.visible = true
 	scr._status_row = Control.new()  # (the debuff icons stand on the green circles of _nu_back, placed by _fit_debuff_board)
 	scr._status_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -490,9 +517,20 @@ func _style_nu_menu(b: Button) -> void:
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
 	b.z_index = 4
-	if NewUiLayout.carnival:  # (the carnival console: the word stands on its own plate, MENU_BTN; the New UI keeps the 130 x 44 its word was placed with)
+	if NewUiLayout.carnival:  # (the carnival console: the word stands on its own plate up in the screen's corner, MENU_BTN; the New UI keeps the 130 x 44 its word was placed with)
 		b.custom_minimum_size = _menu_rest().size
 		b.set_deferred("size", _menu_rest().size)
+		b.z_index = PuppetStage.CEILING_Z + 1  # (over the curtain at the top of the stage)
+		b.flat = false  # (a flat button draws no plate)
+		b.add_theme_font_size_override("font_size", 16)
+		for st in ["normal", "hover", "pressed"]:
+			var plate := StyleBoxFlat.new()
+			var lit: float = {"normal": 1.0, "hover": 1.35, "pressed": 0.6}[st]
+			plate.bg_color = Color(0.2 * lit, 0.11 * lit, 0.06 * lit, 0.92)
+			plate.border_color = CarnivalHud.BRASS
+			plate.set_border_width_all(2)
+			plate.set_corner_radius_all(7)
+			b.add_theme_stylebox_override(st, plate)
 		if b.has_meta("hg_orig"):  # (the font settings put back the colour the button had when it was made, the menu style's dark ink: white on this plate)
 			var orig: Dictionary = b.get_meta("hg_orig")
 			orig["color"] = Color(1.0, 0.93, 0.78)
@@ -862,8 +900,8 @@ func _build_fan() -> void:
 	var spells := scr.fight.shown_spells()
 	var n := maxi(spells.size(), FAN_SLOTS)
 	var room := CarnivalHud.P_CARDS.size.x - 24.0 - FAN_GAP * (n - 1)
-	var w := floorf(SpellCard.PW * minf(1.0, room / (n * SpellCard.PW)))
-	var fit := w / SpellCard.PW
+	var tall := NewUiLayout.SPELL_BOTTOM - CarnivalHud.CARD_TOP  # (they reach up over the console's top edge, onto the stage's front)
+	var fit := floorf(SpellCard.PW * minf(room / (n * SpellCard.PW), tall / SpellCard.PH)) / SpellCard.PW
 	scr._spell_row.add_theme_constant_override("separation", roundi(FAN_GAP))
 	for i in n:
 		var holder := Control.new()  # (in the row: the row's container resets its children's rotation, so the turned one is the arm inside it)
@@ -1200,7 +1238,7 @@ Turn %d" % [scr.run.act, scr.run.floor_no(), scr.fight.turn]))  # (two lines on 
 		if scr.phase == "build" and scr.fight.player.stun_turns > 0:
 			scr._prompt.text = "You are Stunned: your turn is skipped."
 		elif scr.phase == "build" and scr.fight.no_release:
-			scr._prompt.text = "" if chant != "" else "Build a chant: the cards whose pattern it makes come alive."
+			scr._prompt.text = "" if chant != "" else "Build a chant: the spells whose pattern it makes come alive."
 		elif scr.phase == "build":
 			scr._prompt.text = "" if chant != "" else "Build a chant: when it is Released, enemies lose the longest start of their Essence found in it. Matching spells come alive."
 		elif live_spells:
@@ -1406,6 +1444,7 @@ func _refresh_stock() -> void:
 			ic.set_meta("slide", tw)
 	if swapped:
 		scr._h_anim._ball_sound("swap", -3.0)
+	scr._h_machine._sort_bag_z()  # (the carnival console: the right ones in front)
 	if not rolled.is_empty():
 		scr._h_machine._tube_launch(rolled)
 
@@ -1438,10 +1477,10 @@ func _bag_target_center(uid: int) -> Vector2:
 	return scr._stock_row.global_position + scr._bag_target.get(uid, Vector2.ZERO) + Vector2(FightScreen.BAG_PX, FightScreen.BAG_PX) / 2.0
 
 
-## How many empty rings to show: 8, or fewer under a Toll (its cap).
+## How many empty rings to show: never more than a chant can hold (PlayerState.CHANT_MAX), fewer under Water Prison (its cap).
 func _chant_rings() -> int:
 	var cap := scr.fight.player.passive("chant_max") if scr.fight.player.passive("chant_max") > 0 else PlayerState.UNLIMITED  # (Burden: the rings stay, the last ones turn to stone)
-	return mini(FightScreen.CHANT_RINGS_PUPPET if _puppet_strips() else FightScreen.CHANT_RINGS, cap)
+	return mini(mini(FightScreen.CHANT_RINGS_PUPPET if _puppet_strips() else FightScreen.CHANT_RINGS, PlayerState.CHANT_MAX), cap)
 
 
 ## [orb size, gap between orbs] for a chant of `count` Essence. The gap goes negative (orbs overlap) when the
@@ -1546,7 +1585,7 @@ func _status_badges() -> Array:
 		out.append(["🤐 Silenced", Color(0.8, 0.45, 1.0), "silence"])
 	if int(p.get_meta("power", 0)) > 0:  # (the new fight: your Power, 2026-11-27)
 		var mt := int(p.get_meta("power", 0))  # (your Power is called Might now: the user 2026-12-03)
-		out.append(["💪 Might %d" % mt, Color(1.0, 0.6, 0.3), "might", Keywords.tooltip("Might %d" % mt, "+%d damage on every hit, and +%d Shield from your cards. It lasts the whole fight." % [mt, mt])])
+		out.append(["💪 Might %d" % mt, Color(1.0, 0.6, 0.3), "might", Keywords.tooltip("Might %d" % mt, "+%d damage on every hit, and +%d Shield from your spells. It lasts the whole fight." % [mt, mt])])
 	# every Power you've cast this fight: a badge for the rest of it (hover: what it does)
 	for id in p.used_powers:
 		var sp := scr.fight._find_spell(id)

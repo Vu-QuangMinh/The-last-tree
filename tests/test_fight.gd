@@ -689,9 +689,9 @@ func test_rewritten_events() -> void:
 	assert_true(run.stump_trade("A").is_empty(), "no Wind marble to throw")
 	var back := run.stump_trade("F")
 	assert_eq(String(back.c), "F")
-	assert_true(String(back.sym) != "", "it comes back carved")
+	assert_true(String(back.sym) != "", "it comes back engraved")
 	assert_eq(run.marble_bag.size(), 3)
-	assert_true(run.marble_bag.any(func(m): return String(m.c) == "F" and String(m.sym) == "sword"), "the plain one went in, not the carved one")
+	assert_true(run.marble_bag.any(func(m): return String(m.c) == "F" and String(m.sym) == "sword"), "the plain one went in, not the engraved one")
 	assert_true(not ("broken_bottle" in Bottles.random(run.rng, 30)), "broken bottles are never offered")
 	# the Bard: "Can I have it?" opens a second page; the lute, once you have it, keeps the Bard away
 	var ask := _ev_opt("bard", "Can I have it?")
@@ -933,6 +933,14 @@ func test_the_recycler_trades_like_for_like() -> void:
 	assert_eq(run.player.bottles, [bot[2]])
 	run.player.bottles = []
 	assert_true(not run.can_choose(ev.options[2]), "no bottle: greyed out")
+	# tickets (2026-12-06): any other ticket, one of three
+	assert_eq(ev.options[3].label, "Give him a ticket")
+	assert_true(not run.can_choose(ev.options[3]), "no ticket: no button")
+	run.tickets = ["health", "marble"]
+	var tk := run.recycle_offer("ticket", "health")
+	assert_true(tk.size() == 3 and not ("health" in tk), "three other tickets")
+	run.recycle("ticket", "health", tk[0])
+	assert_eq(run.tickets, [tk[0], "marble"], "it takes the given one's slot")
 
 
 func test_abandoned_camp() -> void:
@@ -946,11 +954,11 @@ func test_abandoned_camp() -> void:
 	assert_eq(run.player.hp, 10.0 + floorf(50 * RunState.REST_HEAL * 0.5), "half a campfire's rest")
 	assert_true(not String(res.text).contains("{n}"))
 	run.spellbook = ["fire_ball"]
-	assert_true(not run.can_choose(ev.options[0]), "studying needs a card that can still go up a level")
+	assert_true(not run.can_choose(ev.options[0]), "studying needs a spell that can still go up a level")
 	run.spellbook = ["spark"]
 	assert_true(run.can_choose(ev.options[0]))
 	var up := run.event_outcome(ev.options[0], -1, "spark")
-	assert_eq(int(run.card_levels.get("spark", 0)), 1, "studying by the fire upgrades the card you picked")
+	assert_eq(int(run.card_levels.get("spark", 0)), 1, "studying by the fire upgrades the spell you picked")
 	assert_true(not String(up.text).contains("{spell}"))
 
 
@@ -988,29 +996,6 @@ func test_overgrown_vine_follows_the_spell_category() -> void:
 	assert_eq(run.spellbook.size(), 3, "you keep the spell you cast")
 
 
-func test_broken_bridge() -> void:
-	var ev := MapEvents.get_event("broken_bridge")
-	assert_eq(ev.acts, [2])
-	var run := RunState.new()
-	run.setup(db, ["fire_ball", "water_wall"], [], 3)
-	run.loadout = ["fire_ball"]
-	var gifts := 0
-	var wet := 0
-	for k in 40:
-		run.fight_gift.clear()
-		run.burdens.clear()
-		var res := run.event_outcome(ev.options[0])
-		if not run.fight_gift.is_empty():
-			gifts += 1
-		elif run.burdens.get("fire_ball", "") == "W":
-			wet += 1
-			assert_true(String(res.text).contains("Fire Ball") and String(run.spell("fire_ball").pattern).ends_with("W"))
-	assert_true(gifts > 5 and wet > 5 and gifts + wet == 40, "half and half")
-	run.player.hp = 20
-	run.event_outcome(ev.options[1])
-	assert_eq(run.player.hp, 15.0)
-
-
 func test_elemental_fishing_pays_per_fish() -> void:
 	var ev := MapEvents.get_event("elemental_fishing")
 	assert_eq(ev.acts, [2])
@@ -1018,8 +1003,8 @@ func test_elemental_fishing_pays_per_fish() -> void:
 	var run := RunState.new()
 	run.setup(db, ["fire_ball"], [], 3)
 	run.amber = 0
-	var res := run.fish_reward(1, 2, 3)  # 10 + 12 + 12
-	assert_eq([res.total, run.amber], [3, 3])  # (a tenth of 34)
+	var res := run.fish_reward(1, 2, 3, 5 + 6 + 3)  # (big 5 points, medium 3, small 1)
+	assert_eq([res.total, run.amber], [1, 1])  # (a coin for every 10 points)
 	assert_true(String(res.text).contains("1 big fish,"))
 
 
@@ -1081,7 +1066,26 @@ func test_skipping_stones() -> void:
 		if not res.get("again", false):
 			break
 		assert_true(String(res.text).begins_with("Your stone skips"))
-	assert_true(res.has("artifact") and Artifacts.get_def(res.artifact).tier == "common", "20 or more: a common artifact")
+	assert_true(not res.has("artifact"), "no artifact any more")
+	assert_eq(res.marbles.size(), 3, "20 or more: three enchanted marbles to choose from")
+	assert_true(res.marbles.all(func(mb): return String(mb.sym) != ""), "all of them engraved")
+
+
+func test_broken_bridge() -> void:
+	var ev := MapEvents.get_event("broken_bridge")
+	var jump: Array = ev.options[0].outcomes
+	var run := RunState.new()
+	run.setup(db, ["fire_ball"], [], 3)
+	var hp := run.player.hp
+	var fell := run.event_outcome({"label": "Jump over it", "outcomes": [jump[1]]})
+	assert_eq(run.player.hp, hp - 5.0, "the fall hurts your knee: 5 HP")
+	assert_eq(fell.marbles.size(), 3, "three marbles in the stream")
+	assert_true(fell.marbles.all(func(mb): return String(mb.sym) == ""), "all of them plain (unengraved)")
+	run.event_outcome({"label": "Jump over it", "outcomes": [jump[0]]})
+	assert_eq(int(run.marble_start.get("might", 0)), 1, "a clean jump: 1 Might next fight")
+	run.player.hp = 20
+	run.event_outcome(ev.options[1])
+	assert_eq(run.player.hp, 15.0, "round through the thorns: 5 HP")
 
 
 func _skips_of(text: String) -> int:
@@ -1310,7 +1314,7 @@ func test_mana_hungry_normal_moves_plain() -> void:
 	var f := MarblesFight.new()
 	f.setup(r, ["ashling"])
 	assert_eq(String(f.foes[0].intent.get("orbs", "")), "", "a normal move has no anti-spell (only the big moves do)")
-	assert_eq(f.snap().foes[0].anti.size(), 0, "no card for an enemy that isn't significant")
+	assert_eq(f.snap().foes[0].anti.size(), 0, "no spell for an enemy that isn't significant")
 
 
 ## The significant enemies' big move: it charges for its turns, then goes off; chanting its 5 marbles cancels it.
@@ -1330,7 +1334,7 @@ func test_mana_hungry_big_move() -> void:
 	var st: Dictionary = f.bigs[bear]
 	assert_eq(String(st.b.orbs).length(), 3, "Avalanche's pattern is 3 long (an ordinary enemy: 2-3, the user 2026-12-03)")
 	assert_eq(int(st.left), int(st.b.turns), "it is charging from the start")
-	assert_eq(f.snap().foes[0].anti.size(), 1, "one card: its big move")
+	assert_eq(f.snap().foes[0].anti.size(), 1, "one spell: its big move")
 	assert_eq(String(bear.intent.kind), "hold", "charging, it has no other intent")
 	var turns := int(st.b.turns)
 	for k in turns:
@@ -1409,9 +1413,9 @@ func test_mana_hungry_overgrowth_locks() -> void:
 	var her: StageFight.Foe = f.foes.filter(func(x): return x.id == "bramble_matron")[0]
 	assert_eq(int(f.bigs[her].left), 1, "Overgrowth: one turn")
 	f.end_turn()
-	assert_eq(f.locks.size(), 2, "2 cards locked")
+	assert_eq(f.locks.size(), 2, "2 spells locked")
 	var ci: int = f.locks.keys()[0]
-	assert_true(not f.usable(ci), "a locked card can't be cast")
+	assert_true(not f.usable(ci), "a locked spell can't be cast")
 	_mh_chant(f, String(f.locks[ci]))
 	assert_true(not f.locks.has(ci), "chanting its 2 marbles breaks the lock")
 
@@ -1555,6 +1559,17 @@ func test_act2_pool_keeps_summons_out() -> void:
 		assert_true(not (id in pool), id + " is not a random Act 2 enemy")
 
 
+func test_the_flying_turtle_pays_you_back_next_fight() -> void:
+	var run := RunState.new()
+	run.setup(db, ["fire_ball"], [], 3)
+	var ev := MapEvents.get_event("flying_turtle")
+	run.event_outcome(ev.options[1])
+	assert_eq(run.marble_start.get("turtle", 0), 0, "walking away: no visit")
+	run.event_outcome(ev.options[0])
+	assert_eq(run.marble_start.get("turtle", 0), 10, "helped him up: he comes, and knocks one enemy for 10")
+	assert_eq(run.marble_run().start.get("turtle", 0), 10, "the next fight takes it")
+
+
 func test_cactus_maze() -> void:
 	var run := RunState.new()
 	run.setup(db, ["fire_ball", "water_wall", "tailwind"], [], 3)
@@ -1562,10 +1577,14 @@ func test_cactus_maze() -> void:
 	run.loadout = ["fire_ball", "water_wall"]
 	var ev := MapEvents.get_event("cactus_maze")
 	# cast a spell (you keep it): offensive -> 10 damage, defensive -> nothing, utility -> 2 random Essence next fight
-	assert_eq(ev.options[1].label, "Use a card")
+	assert_eq(ev.options[1].label, "Use a spell")
 	run.player.hp = 40
 	var res := run.event_outcome(ev.options[1], -1, "fire_ball")
-	assert_eq(run.player.hp, 30)
+	assert_eq([run.player.hp, run.marble_start.get("might", 0)], [30.0, 1], "10 HP, and the rage: 1 Might next fight")
+	run.event_outcome(ev.options[1], -1, "water_wall")
+	assert_eq(run.marble_start.get("expose", 0), 2, "ripped breeches: 2 Expose next fight")
+	var mr := run.marble_run()
+	assert_eq([mr.start.get("might", 0), mr.start.get("expose", 0)], [1, 2], "the next fight takes them")
 	run.event_outcome(ev.options[1], -1, "tailwind")
 	assert_eq(run.fight_gift.size(), 2)
 	assert_true("water_wall" in run.spellbook)
@@ -1860,7 +1879,7 @@ func test_rewards_follow_rarity() -> void:
 				elite_better += 1
 	# (2026-11-22, the user: about 1 offer in 5 has a Rare; an elite's cards are a little better: more Legendaries)
 	assert_true(with_rare > 80 and with_rare < 170, "about 20%% of offers have a Rare, got %d of 600" % with_rare)
-	assert_true(elite_better > 110 and elite_better < 260, "elites: about 1 card in 10 Rare or better, got %d of 1800" % elite_better)
+	assert_true(elite_better > 110 and elite_better < 260, "elites: about 1 spell in 10 Rare or better, got %d of 1800" % elite_better)
 
 
 func test_reward_offers_mix_kinds() -> void:
@@ -1979,7 +1998,7 @@ func test_fuse_keeps_every_element_first_card_first() -> void:
 	run.setup(db, [], [], 4)
 	run.learn_spell("inferno")  # F?F
 	var prev := run.fuse_preview("water_wall", "inferno")  # WW then F?F
-	assert_eq(prev.pattern, "WWF?F", "the first card's pattern, then all of the second's")
+	assert_eq(prev.pattern, "WWF?F", "the first spell's pattern, then all of the second's")
 	assert_eq(prev.size, 5)
 	assert_eq(prev.effects.size(), 2, "does both spells' effects")
 	var other := run.fuse_preview("inferno", "water_wall")
@@ -2904,7 +2923,7 @@ func test_trinity_fragments_combine_when_all_cast_in_one_turn() -> void:
 	assert_true(not f.trinity_formed, "two of three: not yet")
 	f.resolve_spell("trinity_second", 0)
 	assert_true(f.trinity_formed, "all three, in any order")
-	assert_eq(f.loadout.map(func(s): return s.id), ["trinity"], "one card in their place")
+	assert_eq(f.loadout.map(func(s): return s.id), ["trinity"], "one spell in their place")
 	assert_eq([f.player.hp, f.enemies[0].size()], [31.0, 7], "the Fragments still did their own effects")
 	f._recount()
 	assert_true(not f.charges.has("trinity"), "asleep until next turn, even with FWA in the chant")

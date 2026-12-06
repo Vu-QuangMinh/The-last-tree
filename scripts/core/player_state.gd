@@ -4,6 +4,7 @@ extends RefCounted
 ## Stock entries are {el, temp (conjured: vanishes at end of turn), frozen}.
 
 const UNLIMITED := 1 << 20
+const CHANT_MAX := 6  # a chant holds at most this many Essence (the user 2026-12-06); a Toll / Water Prison can make it fewer
 const TOLL_CAP := 5  # under a Toll, your next chant holds at most this many Essence
 const BASE_DRAW := 3
 const START_ELEMENTS := 6
@@ -99,10 +100,9 @@ func passive(key: String) -> int:
 	return int(passives.get(key, 0))
 
 
-## The chant has no length limit (only your bag limits it), except under a Toll: then the next chant holds at
-## most TOLL_CAP Essence.
+## A chant holds at most CHANT_MAX Essence; under a Toll the next one holds at most TOLL_CAP, under Water Prison at most its number.
 func chant_slots() -> int:
-	var cap := toll if toll > 0 else UNLIMITED
+	var cap := mini(CHANT_MAX, toll) if toll > 0 else CHANT_MAX
 	if passive("chant_max") > 0:
 		cap = mini(cap, passive("chant_max"))  # Water Prison: your chant holds at most this many
 	return cap

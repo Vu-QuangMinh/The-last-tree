@@ -20,9 +20,9 @@ signal item_picked(opt: int, ids: Array)  # an item shown on the stage was chose
 const FEET_DY := 35.0
 const WORLD_Z := 20  # (the props stand on the stage: under the ceiling's valance, over the stage's own pieces)
 const CACTI := {"event_cactus_1": 330.0, "event_cactus_2": 170.0, "event_cactus_3": 380.0, "event_cactus_4": 210.0, "event_cactus_5": 420.0}
-const NOTE := "Take the card in the box, and drop one of yours in"
+const NOTE := "Take the spell in the box, and drop one of yours in"
 const LAYOUTS := {
-	"note_to_self": {"no_hud": true, "offer_on_stage": true, "offer_keep_props": true, "item_tags": {NOTE: "Drop this card in the box"}, "props": [
+	"note_to_self": {"no_hud": true, "offer_on_stage": true, "offer_keep_props": true, "item_tags": {NOTE: "Drop this spell in the box"}, "props": [
 			{"img": "event_note_box", "x": 0.47, "h": 220.0, "tag": "box", "opt": NOTE},  # (the box: the user 2026-12-06; until its picture exists, the old tray and scroll)
 			{"img": "event_tray", "x": 0.47, "h": 96.0, "from": "top", "opt": NOTE, "unless": "event_note_box"},
 			{"img": "event_scroll", "x": 0.47, "h": 64.0, "dy": -50.0, "from": "top", "delay": 0.35, "tag": "scroll", "opt": NOTE, "unless": "event_note_box"}],
@@ -35,7 +35,7 @@ const LAYOUTS := {
 			{"img": "event_water_wisp", "role": "wisp", "x": 0.45, "h": 95.0, "dy": -34.0, "from": "right", "bob": true, "opt": "Give it a spell"}]},
 	"church_of_aole": {"props": [{"img": "event_church", "x": 0.5, "h": 530.0, "dy": -20.0, "from": "right"},
 			{"img": "event_priest", "x": 0.455, "h": 187.0, "dy": -18.0, "from": "left", "opt": "Stay awhile and listen"}], "sky": true, "no_hud": true},
-	"flying_turtle": {"result_how": {"Help him": "turtle_help"}, "no_hud": true, "center": true, "result_on_stage": true, "props": [{"img": "enemy:winged_tortoise_fallen", "role": "turtle", "x": 0.45, "h": 200.0, "from": "top", "wriggle": true, "opt": "Help him"}]},
+	"flying_turtle": {"result_how": {"Help him": "turtle_help"}, "spotlight": "turtle", "no_hud": true, "center": true, "result_on_stage": true, "props": [{"img": "enemy:winged_tortoise_fallen", "role": "turtle", "x": 0.45, "h": 200.0, "from": "top", "wriggle": true, "opt": "Help him"}]},
 	"turtle_falls": {"props": [], "center": true, "result_on_stage": true, "outro": {0: "shell_fall"}},
 	"mystery_shack": {"offer_on_stage": true, "offer_keep_props": true, "items_center_x": true, "result_on_stage": true, "result_artifact": true, "item_tags": {"Give each of them a new toy, so they don't have to fight (give 2 artifacts)": "Give each a new toy"},
 		"result_how": {"Side with the boy": "boy_wins", "Side with the girl": "girl_wins", "Give each": "toys"},
@@ -44,7 +44,7 @@ const LAYOUTS := {
 			{"img": "event_girl", "role": "girl", "x": 0.66, "h": 260.0, "from": "right", "opt": "Side with the girl"}]},
 	"wax_witch": {"voice_open": "witch_blood", "voice_next": true, "offer_grid": true, "center": true, "offer_on_stage": true, "offer_keep_props": true, "result_on_stage": true, "props": [{"img": "event_witch", "x": 0.5, "h": 530.0, "from": "top", "opt": "Give two drops of blood"},
 			{"img": "event_cauldron", "x": 0.385, "h": 180.0, "dy": 10.0, "from": "left", "opt": "Give one drop of blood"}], "night": 0.62},
-	"recycler": {"no_hud": true, "items_center_x": true, "item_tags": {"Give him a spell": "Trade this?", "Give him an artifact": "Trade this?", "Give him a bottle": "Trade this?"}, "props": [{"img": "event_recycler_happy", "role": "recycler", "x": 0.45, "h": 510.0, "from": "right", "slow": 5.0, "voice_in": "recycler_reuse", "sfx_in": "shop_cart_roll", "voice_arrive": "recycler_trade"}]},
+	"recycler": {"no_hud": true, "items_center_x": true, "item_tags": {"Give him a spell": "Trade this?", "Give him an artifact": "Trade this?", "Give him a bottle": "Trade this?", "Give him a ticket": "Trade this?"}, "props": [{"img": "event_recycler_happy", "role": "recycler", "x": 0.45, "h": 510.0, "from": "right", "slow": 5.0, "voice_in": "recycler_reuse", "sfx_in": "shop_cart_roll", "voice_arrive": "recycler_trade"}]},
 	"overgrown_vine": {"center": true, "cards_dy": -80.0, "result_on_stage": true, "item_tags": {"Cast a spell to help the tree": "Cast this spell to help the tree"}, "props": [{"img": "event_vine_tree", "role": "tree", "x": 0.42, "h": 530.0, "from": "left"}]},
 	"broken_bridge": {"night": 0.62, "result_on_stage": true, "props": [{"img": "event_bridge_stream", "role": "bridge", "x": 0.5, "h": 760.0, "floor_edge": true, "from": "top", "opt": "Jump over it"}]},
 	# ---- the older "?" events (batch 2, 2026-11-01): the sheet is docs/events_batch2_plan.csv
@@ -391,16 +391,28 @@ func _ready() -> void:
 	if lay.get("sky", false):
 		_make_sky()
 	if lay.get("wheat", false):  # (the Farmer's Farm: his field across the whole stage, edge to edge, from the start)
-		var field := Control.new()
-		field.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# laid bush by bush where his minigame draws it (FarmGame.draw_wheat_row), each one growing up out of the ground
+		var row: Texture2D = UiSkin.tex("event_wheat_row")
 		var wheat_feet: float = _stage.floor_center_y() if _stage != null else FarmGame.FEET_Y
-		field.draw.connect(func(): FarmGame.draw_wheat_row(field, wheat_feet))
-		_world.add_child(field)
-		if not again:
-			field.pivot_offset = Vector2(960, wheat_feet)
-			field.scale = Vector2(1, 0)
-			create_tween().tween_property(field, "scale:y", 1.0, 0.5).set_delay(0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if row != null:
+			var w := float(row.get_width()) * FarmGame.WHEAT_H / float(row.get_height())
+			var x := -w * 0.35
+			var k := 0
+			while x < 1920.0:
+				var bush := TextureRect.new()
+				bush.texture = row
+				bush.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				bush.stretch_mode = TextureRect.STRETCH_SCALE
+				bush.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				bush.size = Vector2(w, FarmGame.WHEAT_H)
+				_world.add_child(bush)
+				var home := Vector2(x, wheat_feet - FarmGame.WHEAT_H)
+				if again:
+					bush.position = home
+				else:
+					_walk_on(bush, home, "", 0.1 + 0.09 * k)
+				x += w * 0.92
+				k += 1
 	var entries: Array = lay.get("props", [])
 	var forest := int(lay.get("forest", 0))
 	if forest > 0:
@@ -983,10 +995,18 @@ func _item_icon(it: Dictionary) -> Control:
 	box.add_theme_stylebox_override("pressed", frame(4, 4))
 	box.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var art: Control = UiSkin.artifact_icon(String(it.id), 72) if it.kind == "artifact" else UiSkin.icon(String(it.id), 72)
+	if it.kind == "ticket":  # (a carnival ticket: the ticket itself, and what it does under the mouse)
+		var tv := TicketView.make(String(it.id), 64.0)
+		tv.ready.connect(func(): tv.mouse_filter = Control.MOUSE_FILTER_IGNORE)  # (the frame is what is clicked)
+		box.custom_minimum_size = Vector2(maxf(88.0, tv.size.x + 24.0), 88)
+		tv.position = (box.custom_minimum_size - tv.size) / 2.0
+		box.add_child(tv)
+		box.tooltip_text = Tickets.tooltip(String(it.id))
+		art = null
 	if art != null:
 		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
 		box.add_child(art)
-	else:
+	elif it.kind != "ticket":
 		box.text = String(it.id).replace("_", " ")
 	box.pressed.connect(func(): _item_click(it))
 	return box
@@ -1099,7 +1119,8 @@ func show_result(text: String, how := "", keep_items := false, card := {}, card_
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dim)
 	move_child(_dim, _box.get_index())
-	_dim.create_tween().tween_property(_dim, "color:a", 0.0 if how == "skip" else 0.55, 0.35)  # (a 20+ throw is told like any other throw)
+	var spot_lit := String(LAYOUTS.get(String(ev.get("id", "")), {}).get("spotlight", "")) != ""  # (the theatre light dims the stage already)
+	_dim.create_tween().tween_property(_dim, "color:a", 0.0 if how == "skip" or spot_lit else 0.55, 0.35)  # (a 20+ throw is told like any other throw)  # (a 20+ throw is told like any other throw)
 	if not keep_items:
 		for r: Dictionary in _item_views:
 			if is_instance_valid(r.node):
@@ -1118,6 +1139,11 @@ func show_result(text: String, how := "", keep_items := false, card := {}, card_
 		_item_views.append({"node": c, "opt": -1, "id": "", "tw": null})
 	if how == "skip" and is_instance_valid(_box):
 		_box.modulate.a = 0.0  # (the count is told once the stone has stopped)
+	# the words come at once, as the choice is made (the user 2026-12-06: never wait on the stage's little scene);
+	# the scene plays under them, and the button to go on comes once it is over
+	_page_text(text, [])
+	while _outro_running and is_inside_tree():  # (the choice's farewell finishes first: the result's scene follows it)
+		await get_tree().process_frame
 	if how == "burn":
 		await _burn_props()
 	elif how == "shatter":
@@ -1137,9 +1163,22 @@ func show_result(text: String, how := "", keep_items := false, card := {}, card_
 		ac.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(ac)
 		_item_views.append({"node": ac, "opt": -1, "id": "", "tw": null})
-	var b := dialogue_button(continue_label, func(): stop_voice(); continued.emit())
+	var b := dialogue_button(continue_label, func():
+		stop_voice()
+		if _fly_on_continue:
+			_fly_on_continue = false
+			for c in _btn_row.get_children():
+				if c is Button:
+					(c as Button).disabled = true
+			await _turtle_flies_off()
+		continued.emit())
 	b.custom_minimum_size = Vector2(0, 48)
-	_page_text(text, [b])
+	_page_last = [b]  # (the words are up already: only the button joins them, on their last page)
+	if _page_i >= _pages.size() - 1:
+		_btn_row.add_child(b)
+		_even_buttons()
+		await get_tree().process_frame
+		_fit_box()
 	if is_instance_valid(_box) and _box.modulate.a < 1.0:
 		_box.create_tween().tween_property(_box, "modulate:a", 1.0, 0.25)
 
@@ -1283,9 +1322,8 @@ func _react(how: String) -> void:
 					tn.rotation = 0.0
 					Audio.play("wooden_ball_colide", 0.0, 0.7)
 					_shake(10.0))
-				ttw.tween_interval(0.6)
-				ttw.tween_property(tn, "position", Vector2(1920.0 + 160.0, 80.0), 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 				await ttw.finished
+				_fly_on_continue = true  # (he stays to say his piece; he flies off when you answer him: show_result's button)
 		"bridge_ok":  # across: the bridge springs
 			if not bridge.is_empty():
 				var n2: TextureRect = bridge.node
@@ -1766,6 +1804,48 @@ func _skip_hops(n: int) -> void:
 	create_tween().tween_property(stone, "modulate:a", 0.0, 0.4)
 	await get_tree().create_timer(0.4).timeout
 	stone.queue_free()
+
+
+## The Flying Turtle (the user 2026-12-06): the house lights are down and a spotlight follows him the whole event
+## (the fight's StageLight, its beam from the flies), until he is gone.
+func _follow_spot() -> void:
+	var role := String(LAYOUTS.get(String(ev.get("id", "")), {}).get("spotlight", ""))
+	if role == "":
+		return
+	if not is_instance_valid(_spot_light):  # (its own: the fight's is under the stage's drapes, which it could not dim)
+		_spot_light = StageLight.new()
+		_spot_light.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_spot_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_spot_light)
+		move_child(_spot_light, _world.get_index() if is_instance_valid(_world) and _world.get_parent() == self else 0)  # (behind him, over the stage)
+	var sl := _spot_light
+	var r := _prop_role(role)
+	if sl == null or r.is_empty() or not is_instance_valid(r.node):
+		return
+	var n: Control = r.node
+	var at: Vector2 = sl.get_global_transform_with_canvas().affine_inverse() * (n.get_global_transform_with_canvas() * (n.size / 2.0))
+	if at.x < -200.0 or at.x > 2120.0 or at.y < -300.0:
+		return  # (gone: the lights come back up by themselves)
+	sl.focus([Vector3(at.x, at.y, maxf(n.size.x, n.size.y) * 0.62)], 0.3)
+
+
+var _fly_on_continue := false
+var _spot_light: StageLight
+
+
+## "You're welcome, I guess?": only now he takes off, up and away off the stage (the spotlight after him); the event
+## ends once he is out of sight.
+func _turtle_flies_off() -> void:
+	var turtle := _prop_role("turtle")
+	if turtle.is_empty() or not is_instance_valid(turtle.node):
+		return
+	var tn: TextureRect = turtle.node
+	Audio.play("sfx_throw_whoosh", -4.0, 0.8)
+	var tw := create_tween()
+	tw.tween_property(tn, "position:y", tn.position.y - 40.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(tn, "position", Vector2(1920.0 + 200.0, -tn.size.y - 120.0), 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	await tw.finished
+	await get_tree().create_timer(0.3).timeout
 
 
 ## The flying turtle drops to the floor (and stays there): a thud, a small bounce.
@@ -2276,6 +2356,8 @@ func _roll_in(node: Control, home: Vector2, p: Dictionary) -> void:
 ## one pops up from its feet like the cut-out of a pop-up book; a tall one (and every person) is let down from the flies on
 ## strings, bobs on them, and the strings are pulled back up. ("from" in the layouts no longer matters.)
 const POP_MAX_H := 190.0
+## Plants always grow up out of the ground, however tall (the user 2026-12-06: the cacti, the farmer's wheat): never let down on strings.
+const GROWS := ["cactus", "wheat", "bush", "tree", "mushroom", "flower"]
 const PEOPLE := ["bard", "priest", "witch", "farmer", "fisherman", "boy", "girl", "merchant", "recycler", "fairy", "wind_sprite", "deer", "water_wisp"]
 
 
@@ -2285,12 +2367,16 @@ func _walk_on(node: Control, home: Vector2, _from: String, delay: float) -> void
 	if node is TextureRect and (node as TextureRect).texture != null:
 		tex_path = (node as TextureRect).texture.resource_path.get_file()
 	var person := PEOPLE.any(func(w: String) -> bool: return tex_path.contains(w))
-	if node.size.y < POP_MAX_H and not person:
+	var grows := GROWS.any(func(w: String) -> bool: return tex_path.contains(w))
+	if grows or (node.size.y < POP_MAX_H and not person):
 		node.pivot_offset = Vector2(node.size.x / 2.0, node.size.y)
 		var sc := node.scale
-		node.scale = Vector2(sc.x, 0.0)
-		var pop := create_tween()
-		pop.tween_property(node, "scale:y", sc.y, 0.45).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		node.scale = Vector2(sc.x * (0.55 if grows else 1.0), 0.0)
+		var pop := create_tween().set_parallel()
+		var up := 0.6 if grows else 0.45  # (a plant shoots up out of the ground like a sprout, thin at first, then fills out)
+		pop.tween_property(node, "scale:y", sc.y, up).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if grows:
+			pop.tween_property(node, "scale:x", sc.x, up * 1.2).set_delay(delay + 0.08).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		return
 	# let down on strings
 	var from := -node.size.y - 80.0 - home.y
@@ -2381,7 +2467,16 @@ func _button(i: int, w: float) -> Button:
 	b.custom_minimum_size = Vector2(maxf(w, 0.0), 48)  # (as wide as its words)
 	if opts[i].get("leave", false):
 		b.set_meta("leave", true)  # (a way out, on every page of a long text too: "That's enough, old man")
+	if is_way_out(opts[i]):
+		b.set_meta("out", true)  # (laid last, on the right: _show_page)
 	return b
+
+
+## A way out of an event ("That's enough, old man", "Walk away", "Leave ..."): always the right-most button, so going on
+## is always on the left and clicking quickly through a long talk never leaves it by mistake (the user 2026-12-06).
+static func is_way_out(opt: Dictionary) -> bool:
+	var l := String(opt.get("label", "")).to_lower()
+	return opt.get("leave", false) or l.begins_with("walk away") or l.begins_with("leave") or l.begins_with("that's enough") or l.begins_with("no way")
 
 
 ## A button in the box: an option that asks for one of your things opens their row first, any other is chosen.
@@ -2389,7 +2484,7 @@ func _pressed_option(i: int) -> void:
 	if _has_items(i):
 		_open_items(i)
 	else:
-		await _choose(i)
+		_choose(i)
 
 
 ## An option that asks for one of your things (a spell, an artifact, a bottle): its row comes up under the stage, the
@@ -2452,14 +2547,15 @@ func _show_page() -> void:
 			Audio.play("ui_click", -6.0)
 			_show_page())
 		more.custom_minimum_size = Vector2(0, 48)
+		_btn_row.add_child(more)  # (going on always on the left, the way out on the right: quick clicks never leave by mistake)
 		for b in _page_last:
 			if is_instance_valid(b) and b.has_meta("leave"):
 				_btn_row.add_child(b)
-		_btn_row.add_child(more)
 	else:
-		for b in _page_last:
-			if is_instance_valid(b):
-				_btn_row.add_child(b)
+		for leaving in [false, true]:  # (the ways out last, on the right: "That's enough, old man", "Walk away")
+			for b in _page_last:
+				if is_instance_valid(b) and b.has_meta("out") == leaving:
+					_btn_row.add_child(b)
 		_even_buttons()
 	await get_tree().process_frame
 	_fit_box()
@@ -2614,6 +2710,7 @@ func _exit_tree_cart() -> void:
 
 func _process(d: float) -> void:
 	_t += d
+	_follow_spot()
 	_move_whispers(d)
 	for o in _opt_tags:  # (the option tags follow their props: they walk on, bob and fly)
 		var e: Dictionary = _opt_tags[o]
@@ -2823,8 +2920,17 @@ func _choose(i: int) -> void:
 		kind = "shuffle"
 	if how_for(String(ev.get("id", "")), String(ev.get("options", [])[i].label)) == "whisper":
 		Audio.play("sfx_cactus_whisper", 0.0)  # (every time the voice is followed: at the click, not after the cacti have moved)
-	await _outro(kind)
+	_outro_running = true
+	_run_outro(kind)  # (the farewell plays on: the next words come at once, show_result)
 	picked.emit(i)
+
+
+var _outro_running := false
+
+
+func _run_outro(kind: String) -> void:
+	await _outro(kind)
+	_outro_running = false
 
 
 func _outro(kind: String) -> void:

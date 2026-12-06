@@ -23,7 +23,7 @@ static func spell_chooser(scr: FightScreen, spells: Array, why := "grimoire") ->
 	overlay.add_child(v)
 	var title := "Your Power takes hold: choose a spell to take its place for this fight" if why == "power" else "Grimoire Ink: choose a spell to join your active spells for this fight"
 	if why == "swap":
-		title = "Self-replace: choose a card from your backpack to take its place"
+		title = "Self-replace: choose a spell from your backpack to take its place"
 	var t := UiTheme.heading(title, 28, Color(1, 0.9, 0.55))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var ribbon := UiSkin.box("banner_grimoire_ink", [184, 0, 174, 0], [110, 10, 110, 22]) if why == "grimoire" else null
@@ -72,7 +72,7 @@ static func placer(inp: FightInput, spell: Dictionary, el: String) -> int:
 	scr.chant_mode = "insert"
 	scr.tut.emit("placing", null)
 	scr.chant_i = scr.fight.chant.size()
-	scr._prompt.text = "%s: drag the glowing %s from the card into your chant" % [spell.name, Elements.NAMES.get(el, "marble")]
+	scr._prompt.text = "%s: drag the glowing %s from the spell into your chant" % [spell.name, Elements.NAMES.get(el, "marble")]
 	scr._h_hud._refresh_all()
 	scr._h_anim._spawn_infuse_orb(spell, el)
 	var i: int = await scr._chant_done

@@ -43,8 +43,8 @@ func _show_event(ev: Dictionary) -> void:
 		if o.get("minigame", "") == "fish":
 			var g := FishGame.new()
 			g.act = main.run.act
-			g.finished.connect(func(wh, ba, sw):
-				var reward := main.run.fish_reward(wh, ba, sw)
+			g.finished.connect(func(wh, ba, sw, points):
+				var reward := main.run.fish_reward(wh, ba, sw, points)
 				if UiSkin.is_puppet():
 					_tally_on_stage(ev, String(reward.text), "Enjoy your fish!")  # (the old man and his stream stay; the tally goes in the box)
 					return
@@ -68,12 +68,12 @@ func _show_event(ev: Dictionary) -> void:
 			var sym := String(got_m.get("sym", ""))
 			var words := String(MarbleView.SYM_WORDS.get(sym, sym))
 			var oc: Dictionary = o2.outcomes[0]
-			oc.text = String(oc.text).replace("{carving}", "a " + words.get_slice(":", 0)) + ("\n\n" + words if words != "" else "")
+			oc.text = String(oc.text).replace("{engraving}", "a " + words.get_slice(":", 0)) + ("\n\n" + words if words != "" else "")
 			_event_result(ev, o2, -1)
 			return
 		if o.get("upgrade_pick", false):  # (the Abandoned Camp: pick a card to go up a level; backing out leaves you at the camp)
 			var up_ids := main.run.upgradable_cards()
-			var got := await PickOverlay.ask(main.overlay_layer, "Upgrade a card", "It goes up one level.", up_ids.map(func(sid): return PickOverlay.spell_view(main.run.spell(String(sid)), 0.75)))
+			var got := await PickOverlay.ask(main.overlay_layer, "Upgrade a spell", "It goes up one level.", up_ids.map(func(sid): return PickOverlay.spell_view(main.run.spell(String(sid)), 0.75)))
 			if not got.is_empty():
 				_event_result(ev, o, -1, String(up_ids[int(got[0])]))
 			return
@@ -211,6 +211,14 @@ func _event_result(ev: Dictionary, opt: Dictionary, bottle_at: int, spell_id := 
 				pic.add_child(c)
 			await WinBanner.play(main.overlay_layer, words, Color(1.0, 0.9, 0.55), pic)
 			after_banner.call()
+	if res.has("marbles"):  # (a marble to choose, after the words: the lake spirit's enchanted marbles)
+		var after_marble := go_on
+		var ms: Array = res.marbles
+		go_on = func():
+			var got := await PickOverlay.ask(main.overlay_layer, String(res.get("marble_title", "")) if String(res.get("marble_title", "")) != "" else "The lake spirit's gift", String(res.get("marble_sub", "")) if String(res.get("marble_sub", "")) != "" else "Take one engraved marble for your bag.", ms.map(func(mb): return PickOverlay.marble_view(mb)), 1)
+			for i in got:
+				main.run.marble_bag.append(ms[i])
+			after_marble.call()
 	if res.has("ticket"):  # (a fixed ticket: offered on its own scene before you go on; the user 2026-11-27)
 		var after_ticket := go_on
 		var tid := String(res.ticket)
@@ -456,7 +464,7 @@ func _result_how(ev: Dictionary, opt: Dictionary, text: String, spell_id: String
 		return "vine_" + String(main.run.spell(spell_id).get("kind", "utility"))
 	if id == "broken_bridge":
 		if String(opt.label).begins_with("Jump"):
-			return "bridge_fail" if text.contains("splash") else "bridge_ok"
+			return "bridge_fail" if text.contains("never good at math") else "bridge_ok"
 		return "bridge_around"
 	return EventStage.how_for_result(id, String(opt.label), text)
 
@@ -537,22 +545,21 @@ func _event_recycle(ev: Dictionary, opt: Dictionary, give_now := "") -> void:
 			var after := main._message(ev.title, String(opt.text), ["Continue"], Color(0.8, 0.7, 1), shown)
 			after.pressed.connect(func(_k): main.show_map())
 		var sub := "\"RECYCLE!\" He tosses it onto his cart, rummages through the pile, and holds out three things. Take one."
-		if kind == "bottle":
-			_bottle_cards(ev.title, sub, offer, [], finish)
+		if kind in ["bottle", "ticket"]:
+			_bottle_cards(ev.title, sub, offer, [], finish, kind == "ticket")
 		else:
 			var ch := main._choice(ev.title, sub, offer.map(func(x): return main.run.spell(x)) if kind == "spell" else [], offer.map(func(x): return Artifacts.view(x, false)) if kind == "artifact" else [], false, true)
 			ch.chosen.connect(finish)
 	if give_now != "":
 		take_pick.call(give_now)  # (picked on the stage already)
 		return
-	var what := {"spell": "spell", "artifact": "artifact", "bottle": "bottle"}[kind] as String
-	var sub0 := "Which %s do you give him?" % what
-	if kind == "bottle":
-		_bottle_cards(ev.title, sub0, ids, ["Keep my bottles"], func(i):
+	var sub0 := "Which %s do you give him?" % kind
+	if kind in ["bottle", "ticket"]:
+		_bottle_cards(ev.title, sub0, ids, ["Keep my %ss" % kind], func(i):
 			if i >= ids.size():
 				_show_event(ev)
 			else:
-				take_pick.call(ids[i]))
+				take_pick.call(ids[i]), kind == "ticket")
 	else:
 		var ch := main._choice(ev.title, sub0, ids.map(func(x): return main.run.spell(x)) if kind == "spell" else [], ids.map(func(x): return Artifacts.view(x, x in main.run.artifacts_plus)) if kind == "artifact" else [], true, true)
 		ch.chosen.connect(func(i):
@@ -563,11 +570,11 @@ func _event_recycle(ev: Dictionary, opt: Dictionary, give_now := "") -> void:
 
 
 ## Bottles to choose from, as option cards (name and what it does), plus any extra plain options after them.
-func _bottle_cards(title: String, body: String, ids: Array, extra: Array, then: Callable) -> void:
+func _bottle_cards(title: String, body: String, ids: Array, extra: Array, then: Callable, tickets := false) -> void:
 	var s := MessageScreen.new()
 	s.title = title
 	s.body = body
-	s.buttons = ids.map(func(b): var d := Bottles.get_def(b); return "%s: %s" % [d.get("name", b), d.get("desc", "")]) + extra
+	s.buttons = ids.map(func(b): var d := Tickets.get_def(b) if tickets else Bottles.get_def(b); return "%s: %s" % [d.get("name", b), d.get("desc", d.get("text", ""))]) + extra
 	s.title_color = Color(0.8, 0.7, 1)
 	s.act = main.run.act
 	s.cards = true
@@ -633,9 +640,9 @@ func _note_pick(ev: Dictionary) -> void:
 	var ids := main.run.storable_spells()
 	var held: Dictionary = main.run.db.get_spell(main.run.note_spell_id())
 	if _offers_on_stage(ev):  # (your spells stand on the stage, glowing: click the one you leave in the note)
-		(main._overlay as EventStage).offer_items(ids.map(func(id): return {"opt": 0, "kind": "spell", "id": String(id), "need": 1, "spell": main.run.spell(id)}), "Drop this card in the box")
+		(main._overlay as EventStage).offer_items(ids.map(func(id): return {"opt": 0, "kind": "spell", "id": String(id), "need": 1, "spell": main.run.spell(id)}), "Drop this spell in the box")
 		return
-	var ch := main._choice(ev.title, "The box holds %s. Choose one of your cards to drop in it, for a later run." % held.name, ids.map(func(id): return main.run.spell(id)), [], false, true)
+	var ch := main._choice(ev.title, "The box holds %s. Choose one of your spells to drop in it, for a later run." % held.name, ids.map(func(id): return main.run.spell(id)), [], false, true)
 	ch.chosen.connect(func(i):
 		if i < 0:
 			main.show_map()

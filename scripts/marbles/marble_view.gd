@@ -10,10 +10,10 @@ const COLS := {"F": Color(0.85, 0.16, 0.16), "W": Color(0.15, 0.45, 0.85), "A": 
 const SYM := {"sword": "🗡", "shield": "🛡", "coin": "🪙", "heart": "❤", "skull": "💀", "wing": "🪽", "star": "⭐",
 	"fist": "✊", "ghost": "👻"}
 ## What each carving does when a card's pattern counts its marble (2026-11-22: not when the chant is spoken).
-const SYM_WORDS := {"sword": "Sword: the card that counts it deals +3 damage per hit this turn",
-	"shield": "Shield: the card that counts it gives +3 Shield this turn", "coin": "Coin: +1 coin when it is counted",
-	"heart": "Heart: heal 2 when it is counted", "skull": "Skull: the card that counts it deals x1.5 damage this turn (one Skull a card)",
-	"wing": "Wing: the card that counts it gives x1.5 Shield this turn (one Wing a card)", "star": "Star: counts as any colour",
+const SYM_WORDS := {"sword": "Sword: the spell that counts it deals +3 damage per hit this turn",
+	"shield": "Shield: the spell that counts it gives +3 Shield this turn", "coin": "Coin: +1 coin when it is counted",
+	"heart": "Heart: heal 2 when it is counted", "skull": "Skull: the spell that counts it deals x1.5 damage this turn (one Skull a spell)",
+	"wing": "Wing: the spell that counts it gives x1.5 Shield this turn (one Wing a spell)", "star": "Star: counts as any colour",
 	"fist": "Fist: +1 Might for the fight when it is counted", "ghost": "Ghost: gain 1 Dodge when it is counted, then the marble is gone from your bag"}
 
 var colour := "F"
@@ -43,7 +43,7 @@ func _ready() -> void:
 	elif sym == "star":
 		tooltip_text = "Any-colour marble: it counts as any colour."
 	elif sym != "":
-		tooltip_text = "%s marble, carved. %s" % [{"F": "Fire", "W": "Water", "A": "Wind"}[colour], SYM_WORDS.get(sym, sym)]
+		tooltip_text = "%s marble, engraved. %s" % [{"F": "Fire", "W": "Water", "A": "Wind"}[colour], SYM_WORDS.get(sym, sym)]
 	else:
 		tooltip_text = {"F": "Fire", "W": "Water", "A": "Wind"}.get(colour, "") + " marble"
 

@@ -39,6 +39,12 @@ static var LEVER_SHIFT := Vector2(0.0, 1.5)  # in the old machine's px
 static var TUBE_AT := Vector2(810.0, -4.0)  # slot_tube_straight.png (2 px per pt) from the strip's corner
 static var TUBE_CLAMP_AT := Vector2(899.0, -4.0)  # slot_tube_clamp.png
 static var TUBE_ROW_Y := 45.0  # the row the Essence roll along
+static var TUBE_PICS := true  # the straight tube's pictures (TUBE_AT, TUBE_CLAMP_AT) are shown
+## The carnival console (2026-12-06): the machine stands above the Bag row's LEFT end. The Essence fall out of its cabinet at DROP_Y (strip px), down a chute to the
+## row at MOUTH_X and roll RIGHT; the resting ones lie from REST_END leftwards (the first one rightmost), never left of REST_START.
+static var FEED_LEFT := false
+static var REST_START := 0.0
+static var DROP_Y := 0.0
 
 ## The carnival console (theme "carnival", CarnivalHud): the same HUD code path with other values (CarnivalHud.apply sets them; use(false) puts the New UI ones back).
 static var carnival := false
@@ -74,6 +80,10 @@ static func use(on: bool) -> void:
 	MACHINE_POS = Vector2(-374.4, 222.0)
 	LEVER_SHIFT = Vector2(0.0, 1.5)
 	TUBE_ROW_Y = 45.0
+	TUBE_PICS = true
+	FEED_LEFT = false
+	REST_START = 0.0
+	DROP_Y = 0.0
 	TUBE_AT = Vector2(810.0, -4.0)
 	TUBE_CLAMP_AT = Vector2(899.0, -4.0)
 	SPELL_BOTTOM = 863.1

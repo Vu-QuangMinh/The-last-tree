@@ -38,12 +38,12 @@ static func deal(mf: MarblesFight, t: StageFight.Foe, base: int, hits := 1) -> v
 		if t == null or t.dead() or mf.over:
 			return
 		if CombatLog.on:
-			var steps := "card number %d + Might %d%s%s" % [base, power_now(mf) * (2 if mf._hail else 1), " + Whetstone 1" if mf.run.has_artifact("whetstone") else "", " (Hail: Might and carvings doubled)" if mf._hail else ""]
+			var steps := "spell number %d + Might %d%s%s" % [base, power_now(mf) * (2 if mf._hail else 1), " + Whetstone 1" if mf.run.has_artifact("whetstone") else "", " (Hail: Might and engravings doubled)" if mf._hail else ""]
 			for op in mf.dmg_ops:
 				steps += " then %s %s" % ["+" if op[0] == "add" else "x", str(op[1])]
 			if mf.powers.has("all_out"):
 				steps += " then All-Out x%s" % str(1.0 + float(MarbleCards.card("all_out", int(mf.powers.all_out)).p.x) / 100.0)
-			CombatLog.line("    damage %d/%d on %s: %s = %d (this is the number a card text shows, before enemy/weak modifiers)" % [k + 1, hits, mf._fname(t), steps, card_damage(mf, base)])
+			CombatLog.line("    damage %d/%d on %s: %s = %d (this is the number a spell text shows, before enemy/weak modifiers)" % [k + 1, hits, mf._fname(t), steps, card_damage(mf, base)])
 		mf._hit_this_turn = true
 		hit(mf, t, card_damage(mf, base))
 
@@ -109,7 +109,7 @@ static func hit(mf: MarblesFight, f: StageFight.Foe, n: int) -> void:
 		return
 	var soak := mini(f.block, n)
 	CombatLog.line("    -> HIT %s: %s | final %d%s | its Block %d soaks %d | HP %d -> %d (lost %d)%s" % [
-		mf._fname(f), how, n, "  [CHECK: card said %d, final is %d]" % [shown, n] if n != shown else "", f.block, soak, f.hp, maxi(0, f.hp - (n - soak)), n - soak,
+		mf._fname(f), how, n, "  [CHECK: spell said %d, final is %d]" % [shown, n] if n != shown else "", f.block, soak, f.hp, maxi(0, f.hp - (n - soak)), n - soak,
 		"  [CHECK: Block soaked part of the damage]" if soak > 0 else ""])
 	f.block -= soak
 	f.hp = maxi(0, f.hp - (n - soak))
@@ -141,7 +141,7 @@ static func apply_burn(mf: MarblesFight, t: StageFight.Foe, n: int, from_card :=
 		n += mf.air_bonus
 	if mf.powers.has("adams_awakening"):
 		n += power_now(mf)
-	CombatLog.line("    burn on %s: card number %d + Air %d + Adam's Awakening %d = %d (then x burn multiplier %d)" % [mf._fname(t), given, mf.air_bonus if from_card and mf._casting in MarbleCards.BURN_CARDS else 0, power_now(mf) if mf.powers.has("adams_awakening") else 0, n, mf._burn_mult])
+	CombatLog.line("    burn on %s: spell number %d + Air %d + Adam's Awakening %d = %d (then x burn multiplier %d)" % [mf._fname(t), given, mf.air_bonus if from_card and mf._casting in MarbleCards.BURN_CARDS else 0, power_now(mf) if mf.powers.has("adams_awakening") else 0, n, mf._burn_mult])
 	if mf.mono and from_card:
 		n = int(floor(n * 1.5))
 	mf._burn(t, n)
@@ -189,7 +189,7 @@ static func card_shield_value(mf: MarblesFight, n: int) -> int:
 
 static func card_shield(mf: MarblesFight, n: int, t: StageFight.Foe) -> void:
 	var s := card_shield_value(mf, n)
-	CombatLog.line("    card Shield: number %d with carvings %s = %d%s" % [n, str(mf.shield_ops), s, " -> All-Out turns it into damage" if mf.powers.has("all_out") and s > 0 else ""])
+	CombatLog.line("    spell Shield: number %d with engravings %s = %d%s" % [n, str(mf.shield_ops), s, " -> All-Out turns it into damage" if mf.powers.has("all_out") and s > 0 else ""])
 	if s <= 0:
 		return
 	if mf.powers.has("all_out"):

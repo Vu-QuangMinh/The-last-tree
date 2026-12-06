@@ -459,10 +459,10 @@
    "id": "hail",
    "name": "Hail",
    "pattern": "WAA",
-   "text": "Deal 3 damage. Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it.",
+   "text": "Deal 3 damage. Your Might, the enemy's Expose and Vulnerable, and your engraved marbles count double for it.",
    "upgrades": [
-    "Deal 5 damage. Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it.",
-    "Deal 7 damage. Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it."
+    "Deal 5 damage. Your Might, the enemy's Expose and Vulnerable, and your engraved marbles count double for it.",
+    "Deal 7 damage. Your Might, the enemy's Expose and Vulnerable, and your engraved marbles count double for it."
    ],
    "text_user": "Deal 3 damage. This gain double effect from power, exposed,  vulnerable and carving",
    "upgrades_user": [
@@ -1249,9 +1249,9 @@
   "expose_armor": "Expose N (enemy status, 2026-11-21): each damage instance it takes deals +N. It does not go down each turn. Armor N is its opposite (each instance -N); enemies can have it.",
   "upgrade_and": "An upgrade written as \"AND ...\" adds to the card's previous form (it keeps what it had) (2026-11-21).",
   "repeatable": "Repeatable N: cast it up to N times in a turn, once per separate, non-overlapping instance of its pattern in the chant.",
-  "carved": "Carved / carving marble = an upgraded marble (one with a symbol). Enchanted means the same; the cards say Carved.",
+  "carved": "Carved / carving marble = an upgraded marble (one with a symbol). Enchanted means the same; the cards say Engraved (2026-12-06; they said Carved).",
   "defaults_2026_11_21": "Durability N: casts per fight, then broken for the fight. CD N: sleeps N turns after a cast. Power: works for the rest of the fight. Weakened: deals 50% less. Vulnerable: takes 50% more. Both go down by 1 each turn. Stun: skips its next turn, then immune to stun for 1 turn. Dodge: each stack dodges one attack, stays until used. Thorns: hurt each attacker per hit, all fight. Power: +1 damage per hit. Charge: each cast adds 1; at the number it fires and goes back to 0. Trigger (was Activate, 2026-11-27): casts that card's effect without its marbles, not using its Durability. Water-contained card: a W in its pattern. Infuse: a star marble into the chant. Repaint into any: chant marbles become star marbles. 'Every marble / wind in your bag / you have' counts every marble you own. Circle of Life's growth lasts the run. Bottles exist.",
-  "wording": "Card wording (2026-11-21): statuses capitalised (Burn, Weakened, Vulnerable, Expose, Stun, Shield, Thorns, Power, Dodge, Silence); verbs Deal / Apply / Gain / Heal / Take N damage (yourself); keywords last: Repeatable N (Repeatable alone: no limit), Durability N, Cooldown N; Power: first. Each upgrade is written out whole. Words: Charge (a card's counter), Trigger (do what a card does, without its marbles or Durability; was Activate), Infuse (a marble into your chant), Repaint, Carve (upgrade a marble, for good), Cleanse (all your debuffs gone), Water card (a card with Water in its pattern), Extension."
+  "wording": "Card wording (2026-11-21): statuses capitalised (Burn, Weakened, Vulnerable, Expose, Stun, Shield, Thorns, Power, Dodge, Silence); verbs Deal / Apply / Gain / Heal / Take N damage (yourself); keywords last: Repeatable N (Repeatable alone: no limit), Durability N, Cooldown N; Power: first. Each upgrade is written out whole. Words: Charge (a card's counter), Trigger (do what a card does, without its marbles or Durability; was Activate), Infuse (a marble into your chant), Repaint, Engrave (upgrade a marble, for good; was Carve), Cleanse (all your debuffs gone), Water card (a card with Water in its pattern), Extension."
  },
  "fusion_default_names": [
   "Elemental Fury",
@@ -1560,10 +1560,10 @@
   {
    "marbles": "Fire, Wind, Fire",
    "name": "Ludwig's Inspiration",
-   "text": "Permanently carve 2 random marbles in your chant. Ephemeral.",
+   "text": "Permanently engrave 2 random marbles in your chant. Ephemeral.",
    "upgrades": [
-    "Permanently carve 3 random marbles in your chant. Ephemeral.",
-    "Permanently carve 4 random marbles in your chant. Ephemeral."
+    "Permanently engrave 3 random marbles in your chant. Ephemeral.",
+    "Permanently engrave 4 random marbles in your chant. Ephemeral."
    ],
    "notes": "",
    "text_user": "Carve 2 random marble in your current chant. Durability 1",
@@ -1889,10 +1889,10 @@
   {
    "marbles": "Fire Wind",
    "name": "Whim of the Pianist",
-   "text": "Deal 3 damage for each carved marble you own. Cooldown 1.",
+   "text": "Deal 3 damage for each engraved marble you own. Cooldown 1.",
    "upgrades": [
-    "Deal 4 damage for each carved marble you own. Cooldown 1.",
-    "Deal 5 damage for each carved marble you own. Cooldown 1."
+    "Deal 4 damage for each engraved marble you own. Cooldown 1.",
+    "Deal 5 damage for each engraved marble you own. Cooldown 1."
    ],
    "notes": "Rare and only start dropping if you have at least 2 enchanted marble",
    "text_user": "Deal 4 damage for each carved marble you have",

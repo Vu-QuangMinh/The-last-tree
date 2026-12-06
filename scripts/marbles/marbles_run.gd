@@ -354,6 +354,6 @@ func map_head_lines() -> Array:
 	var arts := artifacts.map(func(id): return String(MarbleItems.artifact(id).get("name", id)))
 	var carved := count_marbles("", true)
 	return ["Marble mode · Act %d    ❤ %d/%d    %d coins" % [act, hp, max_hp, leaves],
-		"Marbles: %d Fire, %d Water, %d Wind (%d carved)" % [count_marbles("F"), count_marbles("W"), count_marbles("A"), carved],
-		"Cards: %s    Backpack: %d/%d" % [", ".join(names), backpack.size(), MarbleCards.MAX_BACKPACK],
+		"Marbles: %d Fire, %d Water, %d Wind (%d engraved)" % [count_marbles("F"), count_marbles("W"), count_marbles("A"), carved],
+		"Spells: %s    Backpack: %d/%d" % [", ".join(names), backpack.size(), MarbleCards.MAX_BACKPACK],
 		"Artifacts: %s" % (", ".join(arts) if not arts.is_empty() else "none")]

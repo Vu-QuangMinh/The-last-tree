@@ -139,11 +139,11 @@ func _timeout_swaps(mf: MarblesFight) -> Array:
 		Events.toast.emit("Your backpack is empty", Color(1, 0.8, 0.4))
 		return []
 	while true:
-		var a := await PickOverlay.ask(main.overlay_layer, "Timeout", "Choose a card of your active row to take out%s." % (" (or Back when you are done)" if not swaps.is_empty() else ""),
+		var a := await PickOverlay.ask(main.overlay_layer, "Timeout", "Choose a spell of your active row to take out%s." % (" (or Back when you are done)" if not swaps.is_empty() else ""),
 			cards.map(func(id): return PickOverlay.spell_view(main.run.spell(String(id)), 0.75)))
 		if a.is_empty():
 			break
-		var b := await PickOverlay.ask(main.overlay_layer, "Timeout", "Choose the backpack card that takes its place.",
+		var b := await PickOverlay.ask(main.overlay_layer, "Timeout", "Choose the backpack spell that takes its place.",
 			pack.map(func(id): return PickOverlay.spell_view(main.run.spell(String(id)), 0.75)))
 		if b.is_empty():
 			continue
@@ -187,10 +187,10 @@ func _use_outside(slot: int, id: String, w: String) -> void:
 		"duplication", "removal", "carving":
 			var idx: Array = range(run.marble_bag.size()) if id != "carving" else run.plain_marbles()
 			if idx.is_empty():
-				Events.toast.emit("You have no plain marble to carve" if id == "carving" else "Your bag is empty", Color(1, 0.8, 0.4))
+				Events.toast.emit("You have no plain marble to engrave" if id == "carving" else "Your bag is empty", Color(1, 0.8, 0.4))
 				return
 			var heads := {"duplication": ["Duplicate a marble", "Its copy joins your bag, for good."],
-				"removal": ["Remove a marble", "It leaves your bag, for good."], "carving": ["Carve a marble", "Choose a plain marble to carve."]}
+				"removal": ["Remove a marble", "It leaves your bag, for good."], "carving": ["Engrave a marble", "Choose a plain marble to engrave."]}
 			var got := await PickOverlay.ask(main.overlay_layer, heads[id][0], heads[id][1], idx.map(func(i): return PickOverlay.marble_view(run.marble_bag[i], 72.0)))
 			done = not got.is_empty()
 			if done:
@@ -203,7 +203,7 @@ func _use_outside(slot: int, id: String, w: String) -> void:
 					"carving":
 						var syms := run.carving_offer(3)
 						var c := String(run.marble_bag[bi].c)
-						var s := await PickOverlay.ask(main.overlay_layer, "Carve a marble", "Choose its carving.",
+						var s := await PickOverlay.ask(main.overlay_layer, "Engrave a marble", "Choose its engraving.",
 							syms.map(func(sy): return PickOverlay.marble_view({"c": c, "sym": sy})))
 						done = not s.is_empty()
 						if done:
@@ -236,9 +236,9 @@ func _use_outside(slot: int, id: String, w: String) -> void:
 		"upgrade":
 			var ids := run.upgradable_cards()
 			if ids.is_empty():
-				Events.toast.emit("Your cards are all at their last level", Color(1, 0.8, 0.4))
+				Events.toast.emit("Your spells are all at their last level", Color(1, 0.8, 0.4))
 				return
-			var got := await PickOverlay.ask(main.overlay_layer, "Upgrade a card", "It goes up one level.", ids.map(func(sid): return PickOverlay.spell_view(run.spell(String(sid)), 0.75)))
+			var got := await PickOverlay.ask(main.overlay_layer, "Upgrade a spell", "It goes up one level.", ids.map(func(sid): return PickOverlay.spell_view(run.spell(String(sid)), 0.75)))
 			done = not got.is_empty()
 			if done:
 				run.upgrade_card(String(ids[int(got[0])]))
@@ -271,20 +271,20 @@ func carve(n: int) -> void:
 	_busy = true
 	for k in n:
 		var bag: Array = run.marble_bag
-		var got := await PickOverlay.ask(main.overlay_layer, "The Carver: carve a marble (%d of %d)" % [k + 1, n],
-			"Choose a marble; then choose one of the 3 carvings rolled for it.", bag.map(func(m): return PickOverlay.marble_view(m, 72.0)), 1, false)
+		var got := await PickOverlay.ask(main.overlay_layer, "The Engraver: engrave a marble (%d of %d)" % [k + 1, n],
+			"Choose a marble; then choose one of the 3 engravings rolled for it.", bag.map(func(m): return PickOverlay.marble_view(m, 72.0)), 1, false)
 		if got.is_empty():
 			break
 		var bi := int(got[0])
 		var c := String(bag[bi].c)
 		var syms := run.carving_offer(3)
-		var s := await PickOverlay.ask(main.overlay_layer, "Carve it", "Its carving, for good.",
+		var s := await PickOverlay.ask(main.overlay_layer, "Engrave it", "Its engraving, for good.",
 			syms.map(func(sy): return PickOverlay.marble_view({"c": c, "sym": sy}, 110.0)), 1, false)
 		if s.is_empty():
 			break
 		run.marble_bag[bi].sym = String(syms[int(s[0])])
 		Audio.play("artifact_get")
-		await WinBanner.play(main.overlay_layer, "Carved!", Color(1.0, 0.88, 0.5), MarbleView.make(run.marble_bag[bi], 170.0))
+		await WinBanner.play(main.overlay_layer, "Engraved!", Color(1.0, 0.88, 0.5), MarbleView.make(run.marble_bag[bi], 170.0))
 	_busy = false
 
 

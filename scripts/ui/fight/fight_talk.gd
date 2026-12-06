@@ -341,6 +341,112 @@ func _talk_option(o: Dictionary, seen_ids: Array, chosen: Array) -> Button:
 	return b
 
 
+## The Flying Turtle's thanks (the user 2026-12-06: you helped him up in his event). Once the enemies hang in their
+## places, and before any of the fight's UI comes up, a box tells it: something in the sky... the turtle! He swings in on
+## his string like a pendulum, knocks one enemy (picked at random) for 10, and swings away up off the stage. Then his
+## parting words; your click and the fight starts as usual.
+func _turtle_visit(target: EnemyState) -> void:
+	scr._talking = true
+	var box := PanelContainer.new()
+	var art: StyleBox = UiTheme.dialogue_board([FightScreen.TALK_PAD, 22, FightScreen.TALK_PAD, 24]) if UiTheme.has_dialogue_board() else null
+	box.add_theme_stylebox_override("panel", art if art != null else FightScreen._talk_box_style())
+	box.custom_minimum_size = Vector2(FightScreen.TALK_W, 0)
+	box.position = Vector2((1920.0 - FightScreen.TALK_W) / 2.0, 640)
+	box.z_index = 30
+	box.modulate.a = 0.0
+	scr.add_child(box)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	box.add_child(col)
+	var words := UiTheme.label("", 23, UiTheme.BOARD_INK if UiTheme.has_dialogue_board() else Color(0.95, 0.9, 0.8))
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.custom_minimum_size = Vector2(FightScreen.TALK_W - 2.0 * FightScreen.TALK_PAD, 0)
+	col.add_child(words)
+	box.create_tween().tween_property(box, "modulate:a", 1.0, 0.3)
+	await _turtle_say(words, "There is something in the sky. Is it a bird? Is it an airplane? No, it's the flying turtle!")
+	await FightWait.seconds(scr, 0.9)
+	await _turtle_swing(target)
+	await _turtle_say(words, "\"Now we're even, flat face.\"
+
+You feel a huge sense of relief that you did not make an enemy of such a dangerous creature.")
+	var ok := EventStage.dialogue_button("Phew!", func(): pass)  # (the same plain button as an event's choices)
+	ok.custom_minimum_size = Vector2(200, 50)
+	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(ok)
+	await ok.pressed
+	Audio.play("ui_click", -6.0)
+	var out := box.create_tween()
+	out.tween_property(box, "modulate:a", 0.0, 0.25)
+	out.tween_callback(box.queue_free)
+	scr._talking = false
+
+
+## The words come in letter by letter (a click on the stage is not needed: it reads itself).
+func _turtle_say(l: Label, text: String) -> void:
+	l.text = text
+	l.visible_ratio = 0.0
+	var tw := l.create_tween()
+	tw.tween_property(l, "visible_ratio", 1.0, text.length() * 0.028)
+	await tw.finished
+
+
+## He hangs on a string from far above the target: swings down out of the left (faster and faster), knocks the enemy at
+## the bottom of the arc, swings on up to the right (slower and slower), and the string pulls him up out of sight.
+func _turtle_swing(target: EnemyState) -> void:
+	var v: EnemyView = scr._views.get(target)
+	var tex: Texture2D = EventStage._stage_tex("enemy:winged_tortoise")
+	if v == null or not is_instance_valid(v) or tex == null:
+		await scr.fight.turtle_hit(target)
+		return
+	var inv := scr.get_global_transform_with_canvas().affine_inverse()
+	var aim: Vector2 = inv * (v.get_global_transform_with_canvas() * (v.size * Vector2(0.5, 0.45)))
+	var t := TextureRect.new()
+	t.texture = tex
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size = Vector2(tex.get_width() * 180.0 / tex.get_height(), 180.0)
+	t.pivot_offset = Vector2(t.size.x / 2.0, 0.0)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.z_index = 25
+	var line := Line2D.new()
+	line.width = RopeRig.STRING_W + 0.6
+	line.default_color = RopeRig.STRING_COLOR
+	line.z_index = 24
+	scr.add_child(line)
+	scr.add_child(t)
+	var pivot := [Vector2(aim.x - 60.0, -300.0)]  # (where his string is tied, high up in the flies)
+	var reach: float = aim.y - t.size.y * 0.45 - float(pivot[0].y)  # (the string's length: his middle meets the enemy at the bottom)
+	var place := func(a: float) -> void:
+		var top: Vector2 = pivot[0] + Vector2(sin(a), cos(a)) * reach
+		t.position = top - Vector2(t.size.x / 2.0, 0.0)
+		t.rotation = -a
+		line.points = PackedVector2Array([pivot[0], top])
+	place.call(-1.15)
+	Audio.play("sfx_throw_whoosh", -2.0, 0.7)
+	var down := scr.create_tween()
+	down.tween_method(place, -1.15, 0.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	await down.finished
+	# the knock: a thud, the stage shakes, the enemy takes it (its hit, its number)
+	Audio.play("wooden_ball_colide", 2.0, 0.75)
+	Audio.play("sfx_damage_hit", 0.0)
+	scr._shake(14.0)
+	var hit_done := [false]
+	var hitting := func() -> void:
+		await scr.fight.turtle_hit(target)
+		hit_done[0] = true
+	hitting.call()
+	var up := scr.create_tween()
+	up.tween_method(place, 0.0, 1.2, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	up.tween_method(func(y: float) -> void:
+		pivot[0].y = y
+		place.call(1.2), pivot[0].y, pivot[0].y - 900.0, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)  # (pulled up and away)
+	await up.finished
+	t.queue_free()
+	line.queue_free()
+	while not hit_done[0] and scr.is_inside_tree():
+		await FightWait.frame(scr)
+
+
 ## An enemy says something: a speech bubble over its head for a moment (the Invoker's Quas / Wex / Exort).
 func _speech(e: EnemyState, text: String, hold := 1.0) -> void:
 	var v: EnemyView = scr._views.get(e)

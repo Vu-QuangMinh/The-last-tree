@@ -47,15 +47,15 @@ func after_fight(f: Fight) -> void:
 			go.call()
 	var marbles := kind in ["fight", "elite"] and m.run.reward_kind() == "marble"
 	var offer := [] if marbles else m.run.spell_offer(3, kind)
-	var title: String = {"fight": "Victory", "elite": "The mini boss falls", "boss": "The boss falls: legendary cards"}.get(kind, "Victory")
+	var title: String = {"fight": "Victory", "elite": "The mini boss falls", "boss": "The boss falls: legendary spells"}.get(kind, "Victory")
 	if marbles:
 		var ms := m.run.marble_offer(3, RunState.ELITE_CARVED if kind == "elite" else RunState.CARVED)
 		steps.append(banner.call("You won a Marble!"))
 		steps.append(func(go): marble_choice(title, "Choose a marble for your bag.", ms, go))
 	if not offer.is_empty():
-		steps.append(banner.call("You won a card!"))
+		steps.append(banner.call("You won a spell!"))
 		steps.append(func(go):
-			var ch := choice(title, "Take one card. One you already have is upgraded instead.", offer, [], true)
+			var ch := choice(title, "Take one spell. One you already have is upgraded instead.", offer, [], true)
 			ch.chosen.connect(func(i):
 				if i < 0:
 					go.call()
@@ -111,7 +111,7 @@ func learn(id: String, then: Callable) -> void:
 
 func make_room(id: String, then: Callable, take: bool) -> void:
 	var back := m.run.backpack()
-	var ch := choice("Your backpack is full", "Throw a card away to make room for %s, or skip to leave it." % m.run.db.get_spell(id).get("name", id),
+	var ch := choice("Your backpack is full", "Throw a spell away to make room for %s, or skip to leave it." % m.run.db.get_spell(id).get("name", id),
 		back.map(func(b): return m.run.spell(b)), [], true)
 	ch.chosen.connect(func(k):
 		if k >= 0:

@@ -674,7 +674,7 @@ func _refresh() -> void:
 				holder.add_child(mv)
 				var star := String(m.sym) == "star"  # (a Star marble is the any-colour marble, the user 2026-11-23)
 				var words: String = ("Any-colour" if star else String({"F": "Fire", "W": "Water", "A": "Wind"}[m.c])) + " marble"
-				box.set_meta("tip", Keywords.tooltip(words + (", carved" if String(m.sym) != "" and not star else ""),
+				box.set_meta("tip", Keywords.tooltip(words + (", engraved" if String(m.sym) != "" and not star else ""),
 					String(MarbleView.SYM_WORDS.get(m.sym, "It goes into your bag for good.")) + ("  It goes into your bag for good." if String(m.sym) != "" else "")))
 				box.set_meta("pic_w", 78.0)
 				box.set_meta("pic_h", 78.0)
@@ -688,7 +688,7 @@ func _refresh() -> void:
 					bag = UiTheme.label("🎴" if cb else "🔮", 84, Color.WHITE)
 					(bag as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				bag.mouse_filter = Control.MOUSE_FILTER_PASS
-				box.set_meta("tip", Keywords.tooltip("A bag of cards" if cb else "A bag of marbles",
+				box.set_meta("tip", Keywords.tooltip("A bag of spells" if cb else "A bag of marbles",
 					"Open it and choose 1 of 3 %s. %d%% of the price of one." % ["cards" if cb else "marbles", int(RunState.BAG_DISCOUNT * 100)]))
 				box.set_meta("pic_w", 110.0)
 				box.set_meta("pic_h", 110.0)

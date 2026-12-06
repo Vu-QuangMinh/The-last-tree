@@ -41,7 +41,7 @@ func _ready() -> void:
 	t.position = Vector2(0, 60)
 	t.size = Vector2(1920, 60)
 	add_child(t)
-	_words = UiTheme.label("Pick one orb of its chant. It cracks apart and is gone for good: the card needs one marble less.", 24, Color(0.95, 0.9, 0.8))
+	_words = UiTheme.label("Pick one orb of its chant. It cracks apart and is gone for good: the spell needs one marble less.", 24, Color(0.95, 0.9, 0.8))
 	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_words.position = Vector2(0, 128)
 	_words.size = Vector2(1920, 40)

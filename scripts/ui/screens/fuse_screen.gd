@@ -110,7 +110,7 @@ func _ready() -> void:
 	_name_edit.custom_minimum_size = Vector2(300, 48)
 	_name_edit.add_theme_font_size_override("font_size", 22)
 	_name_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name_edit.tooltip_text = "The new card's name: keep this one or write your own."
+	_name_edit.tooltip_text = "The new spell's name: keep this one or write your own."
 	_name_edit.text_changed.connect(func(t: String):
 		if not _preview.is_empty() and t.strip_edges() != "":
 			_preview.name = t.strip_edges()

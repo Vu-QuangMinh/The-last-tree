@@ -345,7 +345,7 @@ func resolve_spell(id: String, target_idx := -1) -> void:
 	var ci := _ci(id)
 	if ci < 0 or not m.can_cast(ci):
 		return
-	CombatLog.line("  [SCREEN before cast] card \"%s\" shows: \"%s\"" % [String(loadout[ci].get("name", id)), String(loadout[ci].get("desc", ""))])
+	CombatLog.line("  [SCREEN before cast] spell \"%s\" shows: \"%s\"" % [String(loadout[ci].get("name", id)), String(loadout[ci].get("desc", ""))])
 	m.cast(ci, target_idx)
 	await _b_play(_b_take(), false)
 	if m.pending_infuse > 0:
@@ -460,6 +460,28 @@ func use_ticket(slot: int, arg: Dictionary = {}) -> void:
 	await _b_play(_b_take(), false)
 	_b_sync()
 	_cl_ui("after ticket")
+	_b_after()
+
+
+## The Flying Turtle's thanks (you helped him up): before the first turn he swings in on his string and knocks one enemy,
+## picked at random. turtle_target(): the enemy he will hit (null: none, or he isn't coming); turtle_hit(): the knock
+## lands (fixed damage, no Power or carvings), and the screen plays the hit.
+func turtle_target() -> EnemyState:
+	if int(mrun.start.get("turtle", 0)) <= 0:
+		return null
+	var up: Array = []
+	for i in m.foes.size():
+		if not (m.foes[i] as StageFight.Foe).dead():
+			up.append(i)
+	return null if up.is_empty() else _es(int(up[rng.randi() % up.size()]))
+
+
+func turtle_hit(e: EnemyState) -> void:
+	for f: StageFight.Foe in m.foes:
+		if f.es == e:
+			m._hit_plain(f, int(mrun.start.get("turtle", 10)))
+	mrun.start.erase("turtle")
+	await _b_play(_b_take(), false)
 	_b_after()
 
 

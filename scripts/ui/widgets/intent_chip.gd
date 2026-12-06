@@ -76,7 +76,7 @@ const INFO := {
 	"heal": ["Heal", "It heals."],
 	"power": ["Might", "It gains Might: +1 damage per hit for each."],
 	"foe_dodge": ["Dodge", "It gains Dodge: your next hit on it misses."],
-	"thorns": ["Thorns", "It gains Thorns: each card that damages it hurts you this much."],
+	"thorns": ["Thorns", "It gains Thorns: each spell that damages it hurts you this much."],
 	"thorns_team": ["Thorns", "Every enemy gains Thorns."],
 	"weak": ["Weaken", "You are Weakened: you deal 50% less."],
 	"expose": ["Expose", "You are Exposed: each attack hit on you deals this much more. It drops by 1 each turn."],

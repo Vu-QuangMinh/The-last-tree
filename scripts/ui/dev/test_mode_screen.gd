@@ -324,7 +324,7 @@ func _run_test_page() -> Control:
 	v.add_child(UiTheme.heading("Run test", 28, UiTheme.ACCENT))
 	var words := UiTheme.label("A whole run, as in a normal game: you pick a keepsake and go. On the map you can click ANY fight ahead of you " +
 		"(a normal fight, a mini boss or the boss), not just the next room. The run walks there along the paths as if you had won every fight on " +
-		"the way, and you get what they give: coins, a card or a marble (one of the three offered, at random), a mini boss's artifact, the tickets " +
+		"the way, and you get what they give: coins, a spell or a marble (one of the three offered, at random), a mini boss's artifact, the tickets " +
 		"they drop. \"?\" rooms, campfires and the shop on the way are walked past; a treasure room gives an artifact. You take no damage on the way.
 
 " +
@@ -342,7 +342,7 @@ func _run_test_page() -> Control:
 const CUSTOM := [  # [id, label, what it shows]
 	["armadillo_fight", "Anxious Armadillo: the fight", "The whole fight (20 Essence, +2 Thorns a turn, he never attacks), then his ending."],
 	["armadillo_end", "Anxious Armadillo: the ending only", "He starts with 1 Essence (Fire): chant one F and his ending plays."],
-	["card_fx", "Card animations", "Three enemies that never die and every card in a list: click a card to watch its animation (nothing is cast)."],
+	["card_fx", "Spell animations", "Three enemies that never die and every spell in a list: click a spell to watch its animation (nothing is cast)."],
 ]
 
 

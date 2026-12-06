@@ -913,8 +913,8 @@ func bear_choice(what: String) -> void:
 	RunEvents.bear_choice(self, what)
 
 
-func fish_reward(big: int, medium: int, small: int) -> Dictionary:
-	return RunEvents.fish_reward(self, big, medium, small)
+func fish_reward(big: int, medium: int, small: int, points: int) -> Dictionary:
+	return RunEvents.fish_reward(self, big, medium, small, points)
 
 
 func farm_reward(goblins: int, hobgoblins: int, fairies: int) -> Dictionary:
@@ -1037,7 +1037,7 @@ func drop_spell(id: String, to_active: bool, onto := "") -> bool:
 		refusal = "Curse of Binding: %s can't leave your active row." % spell(leaving).name
 		return false
 	if not to_active and from_active and not (onto != "" and onto in spellbook and not onto_active) and backpack().size() >= MAX_BACKPACK:
-		refusal = "Your backpack is full (%d cards)." % MAX_BACKPACK
+		refusal = "Your backpack is full (%d spells)." % MAX_BACKPACK
 		return false
 	if to_active:
 		if onto_active:
@@ -1090,7 +1090,7 @@ func toggle_active(id: String) -> bool:
 			refusal = "Curse of Binding: %s can't leave your active row." % spell(id).name
 			return false
 		if backpack().size() >= MAX_BACKPACK:
-			refusal = "Your backpack is full (%d cards)." % MAX_BACKPACK
+			refusal = "Your backpack is full (%d spells)." % MAX_BACKPACK
 			return false
 		loadout.erase(id)
 		return true

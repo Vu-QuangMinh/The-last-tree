@@ -42,7 +42,7 @@ func _card_zoom(card: SpellCard, big: bool) -> void:
 		return
 	card.z_index = 20 if big else 0
 	var fit := card.base_scale
-	var s := 1.0 if big else fit
+	var s := maxf(1.0, fit * 1.15) if big else fit  # (a card already bigger than its own size, the carnival row, still grows a little)
 	# grow upwards and around its centre so it doesn't cover the chant area
 	var off := Vector2(-(card.size.x * (s - fit)) / 2.0, -(card.size.y * (s - fit)))  # (card.size: landscape, or the carnival's portrait card)
 	var tw := card.create_tween()

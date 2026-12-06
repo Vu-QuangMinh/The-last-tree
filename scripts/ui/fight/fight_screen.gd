@@ -464,6 +464,7 @@ func _ready() -> void:
 	UiTheme.use_heading_font(menu_btn)
 	_h_hud._style_nu_menu(menu_btn)
 	_top_layer.add_child(menu_btn)  # (it is part of the HUD: it sinks with it between fights, where the map has its own Menu button)
+	_h_hud._carnival_corner()  # (the carnival console: up in the screen's corner)
 	# the HUD's own Menu sinks with it: between fights, on the map and the encounter screen, this plate stands top left
 	_menu_low = UiTheme.button("Menu", _h_input._open_pause_menu, 18)
 	_menu_low.custom_minimum_size = PuppetTopHud.MENU.size
@@ -921,8 +922,8 @@ func situation_help() -> String:
 	var alive := _cards.filter(func(c): return c.charges > 0)
 	if fight.no_release:
 		if alive.is_empty():
-			return "Your cards are done: the enemies act."
-		return "Your chant is spoken. These cards are awake (glowing): %s. Click one to use it; if it needs a target it pulls out an arrow, then click an enemy. Your turn ends when they are all used, or when you press Pass (E)." % ", ".join(alive.map(func(c): return c.spell.name))
+			return "Your spells are done: the enemies act."
+		return "Your chant is spoken. These spells are awake (glowing): %s. Click one to use it; if it needs a target it pulls out an arrow, then click an enemy. Your turn ends when they are all used, or when you press Pass (E)." % ", ".join(alive.map(func(c): return c.spell.name))
 	if not alive.is_empty():
 		var names := alive.map(func(c): return c.spell.name)
 		return "Your chant is spoken. These spells are alive (glowing): %s. Click one to cast it; if it needs a target it pulls out an arrow, then click an enemy. When you're done, press Release (E) to fire the chant." % ", ".join(names)

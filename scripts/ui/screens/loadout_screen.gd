@@ -67,7 +67,7 @@ func _ready() -> void:
 	root.add_theme_constant_override("separation", 10)
 	add_child(root)
 	var kind := run.current_kind()
-	root.add_child(UiTheme.label("Your cards" if book_only else {"fight": "An encounter", "elite": "An elite blocks the path", "boss": "The boss of this act"}.get(kind, "Encounter"), 28, Color.WHITE))
+	root.add_child(UiTheme.label("Your spells" if book_only else {"fight": "An encounter", "elite": "An elite blocks the path", "boss": "The boss of this act"}.get(kind, "Encounter"), 28, Color.WHITE))
 	# enemies
 	var er := HBoxContainer.new()
 	er.add_theme_constant_override("separation", 16)
@@ -86,7 +86,7 @@ func _ready() -> void:
 	var ah := HBoxContainer.new()
 	av.add_child(ah)
 	var on_cream := _painted()  # (the active board is cream: dark words)
-	ah.add_child(UiTheme.heading("Active cards", 24, Color(0.5, 0.15, 0.1) if on_cream else UiTheme.ACCENT))
+	ah.add_child(UiTheme.heading("Active spells", 24, Color(0.5, 0.15, 0.1) if on_cream else UiTheme.ACCENT))
 	_count = UiTheme.label("", 20, Color(0.3, 0.2, 0.15) if on_cream else UiTheme.MUTED)
 	ah.add_child(_count)
 	ah.add_child(UiTheme.label("     these come with you into the fight", 17, Color(0.3, 0.2, 0.15) if on_cream else UiTheme.MUTED))
@@ -97,7 +97,7 @@ func _ready() -> void:
 	_active_row.custom_minimum_size = Vector2(1800, SpellCard.H)
 	av.add_child(_active_row)
 	# between the two: how to move spells
-	var hint := UiTheme.label("▲ drag a card up to bring it   ·   drag it down to leave it ▼   ·   drop it on another card to switch them   ·   or just click it", 17, Color(0.95, 0.88, 0.7))
+	var hint := UiTheme.label("▲ drag a spell up to bring it   ·   drag it down to leave it ▼   ·   drop it on another spell to switch them   ·   or just click it", 17, Color(0.95, 0.88, 0.7))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(hint)
 	# the spellbook, in its own darker zone
@@ -110,7 +110,7 @@ func _ready() -> void:
 	var bh2 := HBoxContainer.new()
 	bv.add_child(bh2)
 	bh2.add_child(UiTheme.heading("Backpack (%d/%d)" % [run.backpack().size(), RunState.MAX_BACKPACK], 22, Color(1.0, 0.92, 0.8) if _painted() else Color(0.85, 0.92, 0.8)))
-	bh2.add_child(UiTheme.label("     the cards you carry but don't fight with. Powers work once cast, for the rest of the fight.", 16, Color(0.95, 0.82, 0.72) if _painted() else UiTheme.MUTED))
+	bh2.add_child(UiTheme.label("     the spells you carry but don't fight with. Powers work once cast, for the rest of the fight.", 16, Color(0.95, 0.82, 0.72) if _painted() else UiTheme.MUTED))
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(1800, SpellCard.H + 6)
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -187,7 +187,7 @@ func _build_book() -> void:
 	top.add_child(_go)
 	v.add_child(top)
 	var ah := HBoxContainer.new()
-	ah.add_child(UiTheme.heading("Active cards", 20, Color(1.0, 0.8, 0.45)))
+	ah.add_child(UiTheme.heading("Active spells", 20, Color(1.0, 0.8, 0.45)))
 	_count = UiTheme.label("", 18, Color(0.9, 0.82, 0.7))
 	ah.add_child(_count)
 	ah.add_child(UiTheme.label("   they come with you into the fight", 15, Color(0.8, 0.72, 0.6)))
@@ -200,14 +200,14 @@ func _build_book() -> void:
 	_active_row.add_theme_constant_override("v_separation", int(BOOK_GAP))
 	_active_row.custom_minimum_size = Vector2(row_w, cs.y)
 	_active_zone.add_child(_active_row)
-	var hint := UiTheme.label("click a card to move it  ·  drag it onto another card to switch them  ·  Esc to close", 15, Color(0.85, 0.78, 0.66))
+	var hint := UiTheme.label("click a spell to move it  ·  drag it onto another spell to switch them  ·  Esc to close", 15, Color(0.85, 0.78, 0.66))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(hint)
 	var bh := HBoxContainer.new()
 	bh.add_child(UiTheme.heading("Backpack", 20, Color(0.75, 0.9, 0.7)))
 	_book_count = UiTheme.label("", 18, Color(0.9, 0.82, 0.7))
 	bh.add_child(_book_count)
-	bh.add_child(UiTheme.label("   cards you carry but don't fight with", 15, Color(0.8, 0.72, 0.6)))
+	bh.add_child(UiTheme.label("   spells you carry but don't fight with", 15, Color(0.8, 0.72, 0.6)))
 	v.add_child(bh)
 	_book_zone = PanelContainer.new()
 	_book_zone.add_theme_stylebox_override("panel", StyleBoxEmpty.new())

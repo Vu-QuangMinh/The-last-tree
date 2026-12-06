@@ -249,7 +249,7 @@ static func words(m: Dictionary, power := 0, weak := false) -> String:
 				s += " " + words(nx, power, weak)
 			return s
 		"silence":
-			s = "Silence %d of your cards for a turn." % maxi(1, n)
+			s = "Silence %d of your spells for a turn." % maxi(1, n)
 		"foe_dodge":
 			s = "It gains 1 Dodge."
 		"summon":

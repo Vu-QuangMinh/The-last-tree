@@ -13,7 +13,7 @@ const DEFS := {
 	"armor": ["Armor", "⛨", Color(0.75, 0.78, 0.85), "Each hit on it deals %d less damage.", ["icon_armor_shield"]],
 	"thorns": ["Thorns", "🌵", Color(0.5, 0.85, 0.25), "Whoever hits it with an attack takes %d damage back, per hit.", ["status_thorns"]],
 	"power": ["Might", "💪", Color(1.0, 0.6, 0.3), "+%d damage on every hit. It lasts the whole fight.", []],
-	"might": ["Might", "💪", Color(1.0, 0.6, 0.3), "+%d damage on every hit, and as much more Shield from your cards. It lasts the whole fight.", []],
+	"might": ["Might", "💪", Color(1.0, 0.6, 0.3), "+%d damage on every hit, and as much more Shield from your spells. It lasts the whole fight.", []],
 	"dodge": ["Dodge", "🪽", Color(1.0, 0.9, 0.55), "Dodges the next %d attack(s) completely.", ["status_aegis"]],
 	"stun": ["Stunned", "💫", Color(1.0, 0.85, 0.3), "Skips its next turn.", ["status_stunned", "intent_stunned"]],
 	"flying": ["Flying", "🪶", Color(0.7, 0.9, 1.0), "In the air every hit on it deals only 1 damage. %d more hit(s) knock it down (Stunned, and +1 Might).", []],

@@ -790,7 +790,7 @@ func _process(d: float) -> void:
 	if charges > 0 and state == "" and z_index == 0:
 		# alive: a little tilt left and right, a slow breathing glow (shrunk cards pivot at their corner so they
 		# stay inside their slot)
-		pivot_offset = size / 2.0 if base_scale >= 0.999 else Vector2.ZERO
+		pivot_offset = size / 2.0 if absf(base_scale - 1.0) < 0.001 else Vector2.ZERO  # (a card drawn bigger in its slot, the carnival row, also keeps its corner)
 		_t += d
 		rotation = sin(_t * 6.0) * (0.02 if not aiming else 0.0) + _tilt  # (the lean, _lean, rides on top)
 		var s := (1.06 if aiming else 1.0 + 0.02 * sin(_t * 3.0)) * base_scale

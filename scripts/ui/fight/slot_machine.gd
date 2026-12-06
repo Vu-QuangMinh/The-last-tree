@@ -148,11 +148,11 @@ func build() -> void:
 		behind.add_child(under)
 	# (no port hole in the Bag strip any more: the Essence roll straight out of the tube into the Bag)
 	front.add_child(_art("slot_funnel_top", _funnel()))
-	if straight:
+	if straight and NewUiLayout.TUBE_PICS:
 		# the straight tube (UI/SlotMachine/slot_tube_straight.png, 2 px per pt) lies behind the Bag strip and goes in under the cabinet; its clamp is over the Essence
 		behind.add_child(_strip_pic("slot_tube_straight", NewUiLayout.TUBE_AT))
 		over.add_child(_strip_pic("slot_tube_clamp", NewUiLayout.TUBE_CLAMP_AT))
-	else:
+	elif not straight:
 		# the tube's glass over the Essence (Screen blend, 50 %: it only lightens, so they show through) and its metal (collars, clamps), under the cabinet
 		behind.add_child(_screen(_art("slot_tube_glass", PuppetSlotMachine.TUBE_GLASS)))
 		behind.add_child(_art("slot_tube_metal", PuppetSlotMachine.TUBE_METAL))
@@ -217,6 +217,8 @@ func funnel_top_mouth() -> Vector2:
 
 ## Where an Essence enters the tube: just under the cabinet, still hidden behind it (there is no bottom funnel: the tube starts right under the cabinet).
 func funnel_bottom_in() -> Vector2:
+	if straight and NewUiLayout.FEED_LEFT:  # (the carnival console: they leave the cabinet at its bottom, over the chute)
+		return Vector2(NewUiLayout.MOUTH_X, NewUiLayout.DROP_Y)
 	if straight:  # (the Essence fall down behind the cabinet into the tube's row)
 		return Vector2(drop_x, NewUiLayout.TUBE_ROW_Y)
 	var r: Rect2 = PuppetSlotMachine.BODY

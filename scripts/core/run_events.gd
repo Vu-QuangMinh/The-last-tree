@@ -89,6 +89,8 @@ static func recyclable(run: RunState, kind: String) -> Array:
 			have = run.spellbook.filter(func(id): return not run.fused.has(id))
 		"artifact":
 			have = run.artifacts.filter(func(id): return not Artifacts.is_curse(id) and not (id in ["seed_of_life", "broken_seed_of_life"]))
+		"ticket":
+			have = run.tickets.duplicate()
 		_:
 			have = run.player.bottles.duplicate()
 	var out := []
@@ -114,6 +116,8 @@ static func recycle_offer(run: RunState, kind: String, id: String, all := false)
 			var a := Artifacts.get_def(id)
 			pool = Artifacts.ALL.filter(func(x): return x.pool == a.pool and x.tier == a.tier and x.id != id and (x.id in run.unlocked_artifacts or x.starter) \
 				and (not (x.id in run.artifacts) or x.get("stack", false))).map(func(x): return x.id)
+		"ticket":  # (any other ticket: the user 2026-12-06)
+			pool = Tickets.ids().filter(func(x): return x != id)
 		_:
 			var band := bottle_band(id)
 			pool = Bottles.ALL.filter(func(b): return not b.get("no_offer", false) and b.id != id and bottle_band(b.id) == band).map(func(b): return b.id)
@@ -138,6 +142,10 @@ static func recycle(run: RunState, kind: String, give: String, take: String) -> 
 		"artifact":
 			run.remove_artifact(give)
 			run.gain_artifact(take)
+		"ticket":
+			var k := run.tickets.find(give)
+			if k >= 0:
+				run.tickets[k] = take
 		_:
 			var at := run.player.bottles.find(give)
 			if at >= 0:
@@ -253,12 +261,8 @@ static func event_outcome(run: RunState, opt: Dictionary, bottle_at := -1, spell
 						n += 1
 				if n >= 20:
 					res.ok = "Thank you, lake spirit!"
-					res.text = "Your stone skips %d times, all the way to the far shore! Your stone skipping was so great that it impressed the spirit of the lake. A hand of clear water rises from the surface, and offers you a gift." % n
-					var pool := Artifacts.ALL.filter(func(x): return x.pool == "normal" and x.tier == "common" and (x.id in run.unlocked_artifacts or x.starter) and not (x.id in run.artifacts))
-					if not pool.is_empty():
-						var pick: Dictionary = pool[run.rng.randi() % pool.size()]
-						run.gain_artifact(pick.id)
-						res.artifact = pick.id
+					res.text = "Your stone skips %d times, all the way to the far shore! Your stone skipping was so great that it impressed the spirit of the lake. A hand of clear water rises from the surface, holding three marbles that glow with enchanted engravings. You may take one." % n
+					res.marbles = run.marble_offer(3, 1.0)  # (an enchanted marble, one of three: the user 2026-12-06; it was a common artifact)
 				else:
 					var how := "Plip. It sinks at once." if n == 1 else ("Not bad at all." if n >= 12 else ("A decent throw." if n >= 6 else "A little sad, really."))
 					res.text = "Your stone skips %d time%s across the water before it sinks. %s" % [n, "" if n == 1 else "s", how]
@@ -304,6 +308,14 @@ static func event_outcome(run: RunState, opt: Dictionary, bottle_at := -1, spell
 				run.player.max_hp += float(d.n)
 				if d.get("heal", true):
 					run.player.heal(float(d.n))
+			"turtle_visit":  # (you helped the Flying Turtle: in your next fight he swings in and knocks one enemy for n, FightTalk._turtle_visit)
+				run.marble_start.turtle = int(d.n)
+			"expose_next":  # (you start your next fight Exposed n: Far from Any Road, the cacti ripped your breeches)
+				run.marble_start.expose = maxi(int(run.marble_start.get("expose", 0)), int(d.n))
+			"marble_pick":  # (pick 1 of 3 marbles after the words, engraved this often: the Broken Bridge's plain marbles, 0.0)
+				res.marbles = run.marble_offer(3, float(d.get("engraved", 0.0)))
+				res.marble_title = String(d.get("title", ""))
+				res.marble_sub = String(d.get("sub", ""))
 			"might_next":  # (you start your next fight with n Might: the red mushroom)
 				run.marble_start.might = int(run.marble_start.get("might", 0)) + int(d.n)
 			"amber_double":  # (your coins are doubled: the golden mushroom)
@@ -373,8 +385,10 @@ static func bear_choice(run: RunState, what: String) -> void:
 		run.due_events["bear_revenge"] = 3
 
 
-static func fish_reward(run: RunState, big: int, medium: int, small: int) -> Dictionary:
-	var total := roundi((10 * big + 6 * medium + 4 * small) / 10.0)  # (a tenth: money is tight, the user 2026-12-05)
+## The catch pays by its points (a small fish 1, a medium one 3, a big one 5: FishGame.KINDS, the user 2026-12-06): a
+## coin for every 10 points (money is tight, the user 2026-12-05).
+static func fish_reward(run: RunState, big: int, medium: int, small: int, points: int) -> Dictionary:
+	var total := roundi(points / 10.0)
 	run.amber += total
 	var text := "The old man counts the catch on his bony fingers. \"%d big fish, %d medium and %d small.\" " % [big, medium, small]
 	if total > 0:
