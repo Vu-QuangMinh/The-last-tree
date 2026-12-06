@@ -28,6 +28,7 @@ func _set_hud_shift(v: float) -> void:
 	if scr._menu_btn != null:
 		scr._menu_btn.position = _menu_rest().position
 	_sync_menu_low()
+	scr._sync_amber_counter()
 	if _book_btn != null:
 		var k := clampf(v / FightScreen.HUD_DOWN, 0.0, 1.0)
 		_book_btn.visible = k > 0.02 and not scr.hold_hud
@@ -56,6 +57,7 @@ func _start_down() -> void:
 		scr._peek_pending = false
 		scr._peek = true
 		_sync_menu_low()
+		scr._sync_amber_counter()
 		scr._top_layer.position.y -= FightScreen.HUD_DOWN
 	if scr.arrive:
 		_arrive()
@@ -470,7 +472,7 @@ func _make_arts() -> ArtifactBar:
 	bar.chip_px = NewUiLayout.ART_PX
 	bar.row_width = NewUiLayout.ART_CELL.x * NewUiLayout.ART_COLS
 	bar.slot_step = NewUiLayout.ART_CELL.x
-	bar.per_row = NewUiLayout.ART_COLS
+	bar.per_row = 0 if NewUiLayout.carnival else NewUiLayout.ART_COLS
 	bar.row_gap = NewUiLayout.ART_CELL.y - NewUiLayout.ART_PX
 	bar.z_index = 3
 	return bar
@@ -577,8 +579,9 @@ func _refresh_statuses_compact() -> void:
 		if id.begins_with("attune_"):
 			icon = ElementIcon.make(id.substr(7), _status_px() - 4.0)
 		if icon == null:  # (no picture: the emoji that leads its words)
-			var em := UiTheme.label(String(b[0]).get_slice(" ", 0), 24, Color.WHITE)
+			var em := UiTheme.label(String(b[0]).get_slice(" ", 0), maxi(14, roundi(_status_px() * 0.58)), Color.WHITE)
 			em.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			em.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			em.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			icon = em
 		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -605,11 +608,19 @@ func _refresh_statuses_compact() -> void:
 			elif digits != "":
 				break
 		if digits != "":
-			var n := UiTheme.label(digits, 20, Color.WHITE)
-			n.add_theme_constant_override("outline_size", 6)
+			var px := _status_px()
+			var small := px < 36.0
+			var n := UiTheme.label(digits, 14 if small else 20, Color.WHITE)
+			n.add_theme_constant_override("outline_size", 4 if small else 6)
 			n.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
 			n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			n.position = Vector2(_status_px() - 8.0 - 12.0 * digits.length(), _status_px() - 30.0)
+			if small:
+				n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				n.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+				n.position = Vector2(0.0, 2.0)
+				n.size = Vector2(px + 3.0, px + 2.0)
+			else:
+				n.position = Vector2(px - 8.0 - 12.0 * digits.length(), px - 30.0)
 			holder.add_child(n)
 		var tip: String = Keywords.K.get(id, [0, 0, ""])[2]
 		chip.tooltip_text = b[3] if b.size() > 3 else (Keywords.tooltip(b[0], tip) if tip != "" else String(b[0]))
@@ -831,6 +842,7 @@ func _build_spells() -> void:
 	# them (fewer cards keep that size and gap, centred; only more than that shrink to fit)
 	var fit := minf(1.0, (row_w - gap * (FightScreen.SPELL_ROW_FITS - 1)) / (FightScreen.SPELL_ROW_FITS * SpellCard.W))
 	fit = minf(fit, (row_w - gap * maxf(0, n - 1)) / maxf(1.0, n * SpellCard.W))
+	fit = minf(fit, 174.0 / SpellCard.H)  # (3:4 portrait Studio cards: stay clear of stage floor & enemy feet on New UI; hover magnifies to 1.55x)
 	fit = floorf(SpellCard.W * fit) / SpellCard.W  # (a whole number of pixels wide: every gap comes out exactly the same)
 	scr._spell_row.add_theme_constant_override("separation", roundi(gap))
 	if NewUiLayout.carnival:
@@ -855,7 +867,7 @@ func _build_spells() -> void:
 ## The carnival console: portrait cards side by side in one flat row on the left half of the console (the user's sketch, 2026-12-01), at their full size
 ## when they fit. The hand has FAN_SLOTS places: the empty ones show as faint outlines.
 const FAN_SLOTS := 5
-const FAN_GAP := 10.0
+const FAN_GAP := 8.0
 
 
 func _build_fan() -> void:

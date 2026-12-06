@@ -33,6 +33,7 @@ var highlight := false:
 		highlight = v
 		_sync_process()
 var carve := ""  # a carved marble's symbol (the new fight: "sword", "heart"...): drawn on the ball wherever it is
+var plain := false  # Studio spell card top sockets: draw the plain glass marble without inner sigil
 var dim := false
 var hover_lift := 0.0  # px the icon floats up while the mouse is on it
 var _lift_tween: Tween
@@ -291,6 +292,9 @@ func _draw() -> void:
 		var hf := get_theme_default_font()
 		var hs := int(r * 1.35)
 		draw_string(hf, c + Vector2(-hs * 0.28, hs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, hs, Color(0.85, 0.87, 0.92, a))
+	elif plain and glass == "" and StudioCardData.orb_plain_tex(el) != null:
+		var pt: Texture2D = StudioCardData.orb_plain_tex(el)
+		draw_texture_rect(pt, Rect2(c - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), false, Color(1, 1, 1, a))
 	elif UiSkin.draw_fit(self, glass if glass != "" else String(ART.get(el, "essence_any")), c, r * 2.0 + 2.0, Color(1, 1, 1, a)):
 		pass  # the New theme's art
 	elif CardPip.ICON.has(el):

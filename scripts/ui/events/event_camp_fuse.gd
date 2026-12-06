@@ -2,8 +2,8 @@ class_name EventCampFuse
 extends RefCounted
 ## Abandoned Camp in-stage spell fusion UI for EventStage (extracted from event_stage.gd).
 
-const SLOT_ZOOM := 1.0
-const PREVIEW_ZOOM := 1.0
+const SLOT_ZOOM := 0.84
+const PREVIEW_ZOOM := 0.84
 const ROW_Y := 400.0
 const RIM := 10.5
 
@@ -37,7 +37,7 @@ func start(p_text: String) -> void:
 	ids = stg.run_ref.fusable()
 	slots = ["", ""]
 	row.clear()
-	zoom = clampf(1880.0 / (maxf(1.0, float(ids.size())) * (SpellCard.W + 8.0)), 0.3, 1.0)
+	zoom = clampf(1880.0 / (maxf(1.0, float(ids.size())) * (SpellCard.W + 8.0)), 0.3, 0.8)
 	dim = ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.0)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

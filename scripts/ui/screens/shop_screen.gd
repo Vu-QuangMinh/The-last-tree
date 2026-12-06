@@ -42,6 +42,7 @@ const TC_LOW_FOOT := 1232.0  # the cart's floor: where the artifacts stand
 const TC_UP_X := [867.0, 1017.0, 1235.0, 1441.0, 1647.0]  # the 3 bottles, the wax (candle), the meal (soup)
 const TC_LOW_X := [1173.0, 1403.0, 1616.0]  # the 3 artifacts
 const TC_CARDS := [Vector2(622.0, 738.0), Vector2(622.0, 946.0), Vector2(622.0, 1150.0), Vector2(910.0, 1150.0)]  # the 4 spell cards (their middles)
+const TC_CARD_FIT := 192.0 / 240.0  # (3:4 Studio portrait cards scaled to 192 px tall so the 204 px vertical spacing on the cart never overlaps)
 const TC_MEND := Vector2(760.0, 480.0)
 const TC_MARBLES := [Vector2(670.0, 560.0), Vector2(770.0, 560.0), Vector2(870.0, 560.0)]  # the 3 marbles, on the canopy (picture px; 2026-11-21, to be placed by eye)
 const TC_BAGS := [Vector2(450.0, 560.0), Vector2(560.0, 560.0)]  # the bag of cards and the bag of marbles, hanging on the canopy (bottom middle)  # (the Seed-mending offer, seldom there: on the canopy)
@@ -2313,7 +2314,7 @@ func _cart_layout(old: Array) -> void:
 			"spell":
 				var c: Vector2 = TC_CARDS[mini(n_spell, TC_CARDS.size() - 1)]
 				b.pivot_offset = Vector2(w / 2.0, SpellCard.H / 2.0)
-				b.scale = Vector2.ONE * float(_mult["card"])  # (F6 size)
+				b.scale = Vector2.ONE * (TC_CARD_FIT * float(_mult["card"]))  # (F6 size * portrait cart fit)
 				b.position = c - Vector2(w / 2.0, SpellCard.H / 2.0)
 				b.z_index = 5 - n_spell  # (each card's price box is over the card below it; all over the front wheel (1))
 				var card: SpellCard = null

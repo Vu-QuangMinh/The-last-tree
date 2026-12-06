@@ -150,7 +150,10 @@ func build() -> void:
 	front.add_child(_art("slot_funnel_top", _funnel()))
 	if straight:
 		# the straight tube (UI/SlotMachine/slot_tube_straight.png, 2 px per pt) lies behind the Bag strip and goes in under the cabinet; its clamp is over the Essence
-		behind.add_child(_strip_pic("slot_tube_straight", NewUiLayout.TUBE_AT))
+		var tube := _strip_pic("slot_tube_straight", NewUiLayout.TUBE_AT)
+		if NewUiLayout.carnival:
+			tube.size.x = 150.0  # (stops inside the 170 px carnival cabinet instead of poking out over the lever)
+		behind.add_child(tube)
 		over.add_child(_strip_pic("slot_tube_clamp", NewUiLayout.TUBE_CLAMP_AT))
 	else:
 		# the tube's glass over the Essence (Screen blend, 50 %: it only lightens, so they show through) and its metal (collars, clamps), under the cabinet

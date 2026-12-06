@@ -91,6 +91,7 @@ const MAX_PARTICLES := 200
 static var params_file := "res://data/vfx_pillar_params.json"
 static var _saved_params: Dictionary = {}
 static var _params_loaded: bool = false
+static var _loaded_path: String = ""
 
 const _NOISE_GLSL := """
 float hash21(vec2 p) {
@@ -347,10 +348,9 @@ static func get_preset(idx: int) -> Dictionary:
 	return PRESETS[clampi(idx, 0, PRESETS.size() - 1)]
 
 
-static func default_params(idx: int) -> Dictionary:
-	var preset: Dictionary = get_preset(idx)
+static func default_custom_params(specs: Array[Dictionary], preset: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
-	for spec in PARAM_SPECS:
+	for spec in specs:
 		var k: String = String(spec["key"])
 		if preset.has(k):
 			out[k] = float(preset[k])
@@ -359,10 +359,15 @@ static func default_params(idx: int) -> Dictionary:
 	return out
 
 
+static func default_params(idx: int) -> Dictionary:
+	return default_custom_params(PARAM_SPECS, get_preset(idx))
+
+
 static func _ensure_loaded() -> void:
-	if _params_loaded:
+	if _params_loaded and _loaded_path == params_file:
 		return
 	_params_loaded = true
+	_loaded_path = params_file
 	_saved_params = {}
 	if not FileAccess.file_exists(params_file):
 		return
@@ -371,10 +376,9 @@ static func _ensure_loaded() -> void:
 		_saved_params = parsed
 
 
-static func get_params(idx: int) -> Dictionary:
+static func get_custom_params(id: String, specs: Array[Dictionary], preset: Dictionary) -> Dictionary:
 	_ensure_loaded()
-	var out: Dictionary = default_params(idx)
-	var id: String = String(get_preset(idx).get("id", ""))
+	var out: Dictionary = default_custom_params(specs, preset)
 	var saved_raw: Variant = _saved_params.get(id, {})
 	if saved_raw is Dictionary:
 		var saved: Dictionary = saved_raw
@@ -384,13 +388,17 @@ static func get_params(idx: int) -> Dictionary:
 	return out
 
 
-static func set_saved_params(idx: int, vals: Dictionary) -> void:
+static func get_params(idx: int) -> Dictionary:
+	var preset: Dictionary = get_preset(idx)
+	return get_custom_params(String(preset.get("id", "")), PARAM_SPECS, preset)
+
+
+static func set_custom_params(id: String, specs: Array[Dictionary], vals: Dictionary) -> void:
 	_ensure_loaded()
-	var id: String = String(get_preset(idx).get("id", ""))
 	if id == "":
 		return
 	var clean: Dictionary = {}
-	for spec in PARAM_SPECS:
+	for spec in specs:
 		var k: String = String(spec["key"])
 		if vals.has(k):
 			clean[k] = snappedf(float(vals[k]), 0.001)
@@ -398,12 +406,21 @@ static func set_saved_params(idx: int, vals: Dictionary) -> void:
 	_write_params()
 
 
-static func reset_saved_params(idx: int) -> Dictionary:
-	_ensure_loaded()
+static func set_saved_params(idx: int, vals: Dictionary) -> void:
 	var id: String = String(get_preset(idx).get("id", ""))
+	set_custom_params(id, PARAM_SPECS, vals)
+
+
+static func reset_custom_params(id: String, specs: Array[Dictionary], preset: Dictionary) -> Dictionary:
+	_ensure_loaded()
 	_saved_params.erase(id)
 	_write_params()
-	return default_params(idx)
+	return default_custom_params(specs, preset)
+
+
+static func reset_saved_params(idx: int) -> Dictionary:
+	var preset: Dictionary = get_preset(idx)
+	return reset_custom_params(String(preset.get("id", "")), PARAM_SPECS, preset)
 
 
 static func _write_params() -> void:

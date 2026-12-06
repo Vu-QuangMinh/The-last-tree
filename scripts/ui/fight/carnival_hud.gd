@@ -54,10 +54,10 @@ static func apply() -> void:
 	L.BTN_CLEAR = L.BTN_PASS
 	L.BTN_CHANT = Rect2(527.1, 19.7, 100.0, 50.0)
 	# the statuses in a row on top of the HP; the HP medallion and a long tube
-	L.DEBUFF_AT = Vector2(1300.0, 925.0)
-	L.DEBUFF_STEP = 30.0
-	L.DEBUFF_PX = 26.0
-	L.DEBUFF_COLS = 20
+	L.DEBUFF_AT = Vector2(1300.0, 923.0)
+	L.DEBUFF_STEP = 33.0
+	L.DEBUFF_PX = 30.0
+	L.DEBUFF_COLS = 18
 	L.HP_BAR = Rect2(1304.0, 956.0, 598.0, 46.0)
 	L.HP_FILL = Rect2(10.0, 6.0, 568.0, 34.0)
 	L.HP_CAP = Rect2(-72.0, -10.0, 66.0, 66.0)  # (the round medallion with the heart and the HP number, left of the tube)
@@ -65,15 +65,15 @@ static func apply() -> void:
 	L.BOTTLE_AT = Vector2(957.0, 936.0)
 	L.BOTTLE_CELL = Vector2(52.0, 58.0)
 	# the artifacts along the bottom, Menu and the Act line beside them
-	L.ART_AT = Vector2(1002.0, 1016.0)
-	L.ART_CELL = Vector2(110.0, 59.0)
-	L.ART_COLS = 5
-	L.ART_PX = 52.0
+	L.ART_AT = Vector2(957.0, 1016.0)
+	L.ART_CELL = Vector2(64.0, 59.0)
+	L.ART_COLS = 10
+	L.ART_PX = 50.0
 	L.MENU_BTN = Rect2(1618.0, 1028.0, 72.0, 36.0)
 	L.ACT_TEXT = Rect2(1698.0, 1031.0, 212.0, 30.0)
 	# the cards: a flat row on the left half (FightHud._build_fan)
 	L.SPELL_CENTER_X = 476.0
-	L.SPELL_BOTTOM = 1062.0
+	L.SPELL_BOTTOM = 1066.0
 
 
 ## The old storage jar (Jar below; not used since the sketch of 2026-12-01 put the Bag row back): its inside, where an Essence came in from the tube.

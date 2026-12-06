@@ -1,0 +1,6411 @@
+{
+	"version": 1,
+	"canvas": [
+		750,
+		1000
+	],
+	"artWin": [
+		46,
+		47,
+		658,
+		563
+	],
+	"descCenter": [
+		135,
+		686,
+		480,
+		244
+	],
+	"tubeLeft": [
+		68,
+		688,
+		48,
+		242
+	],
+	"tubeRight": [
+		634,
+		688,
+		48,
+		242
+	],
+	"frameShiftX": {
+		"wood_1": 0.0,
+		"wood_2": 0.0,
+		"wood_3": 0.0,
+		"wood_4": -1.09,
+		"wood_5": 0.0,
+		"iron_1": 0.0,
+		"iron_2": -1.05,
+		"iron_3": 0.0,
+		"iron_4": 0.0,
+		"iron_5": 0.0,
+		"brass_1": 0.0,
+		"brass_2": 0.0,
+		"brass_3": 0.0,
+		"brass_4": 1.05,
+		"brass_5": 0.0
+	},
+	"socketDefaults": {
+		"1": [
+			375.0,
+			50.0,
+			68.0,
+			6.0
+		],
+		"2": [
+			375.0,
+			49.0,
+			68.0,
+			13.0
+		],
+		"3": [
+			375.0,
+			51.0,
+			68.0,
+			13.0
+		],
+		"4": [
+			375.0,
+			51.0,
+			68.0,
+			6.0
+		],
+		"5": [
+			375.0,
+			51.0,
+			68.0,
+			6.0
+		]
+	},
+	"kindIcons": {
+		"damage": "damage.png",
+		"burn": "burn_ignited.png",
+		"weakened": "weaken_weakened.png",
+		"dodge": "evasion_dodge.png",
+		"thorns": "thorns.png",
+		"shield": "shield.png",
+		"expose": "icon_expose.png",
+		"stun": "stun_stunned.png",
+		"might": "power.png",
+		"heal": "heal.png",
+		"vulnerable": "vulnerable.png",
+		"self_hp": "damage.png",
+		"self_max_hp": "heal.png",
+		"marble": "icon_infuse.png",
+		"charge": "charge.png",
+		"durability": "icon_durability.png",
+		"repeatable": "repeatable.png",
+		"cooldown": "icon_cooldown.png",
+		"self_replace": "icon_self_replace.png",
+		"ephemeral": "icon_ephemeral.png"
+	},
+	"global": {
+		"name": {
+			"x": 375.0,
+			"y": 633.0,
+			"maxWidth": 590.0,
+			"fontSize": 36.0,
+			"minFontSize": 20.0,
+			"letterGap": -2.0
+		},
+		"description": {
+			"x": 375.0,
+			"y": 803.0,
+			"width": 452.0,
+			"height": 116.0,
+			"fontSize": 26.0,
+			"minFontSize": 16.0,
+			"color": "#F6F1E6",
+			"strokeColor": "#14100d"
+		},
+		"stats": {
+			"numberGap": -2.0,
+			"slot1": {
+				"visible": true,
+				"x": 202,
+				"y": 728,
+				"iconSize": 62,
+				"fontSize": 52,
+				"gap": 6,
+				"layout": "icon-left",
+				"numberSet": "",
+				"customIcon": ""
+			},
+			"slot2": {
+				"visible": true,
+				"x": 368,
+				"y": 726,
+				"iconSize": 62,
+				"fontSize": 52,
+				"gap": 6,
+				"layout": "icon-left",
+				"numberSet": "",
+				"customIcon": ""
+			},
+			"slot3": {
+				"visible": true,
+				"x": 539,
+				"y": 727,
+				"iconSize": 62,
+				"fontSize": 52,
+				"gap": 6,
+				"layout": "icon-left",
+				"numberSet": "",
+				"customIcon": ""
+			},
+			"slot4": {
+				"visible": true,
+				"x": 195,
+				"y": 887,
+				"iconSize": 62,
+				"fontSize": 52,
+				"gap": 6,
+				"layout": "icon-left",
+				"numberSet": "",
+				"customIcon": ""
+			}
+		}
+	},
+	"cards": {
+		"air": {
+			"name": "Air",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "A",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Your Burn cards apply 1 more Burn."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": "Your Burn cards apply 1 more Burn."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "5"
+						}
+					],
+					"cleanEffect": "Your Burn cards apply 1 more Burn."
+				}
+			]
+		},
+		"paper_cut": {
+			"name": "Paper Cut",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "A",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 374.0,
+				"y": 50.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 365.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1"
+						},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "2"
+						},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "2"
+						},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+2"
+						},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"sharp_wind": {
+			"name": "Sharp Wind",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "A",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 50.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 380.0,
+				"y": 636.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "5"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"adams_finger": {
+			"name": "Adam's Finger",
+			"category": "Offensive",
+			"rarity": "Rare",
+			"code": "F",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 50.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: choose an enemy. Each turn, apply 1 Burn to it."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: choose an enemy. Each turn, apply 2 Burn to it."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: choose an enemy. Each turn, apply 3 Burn to it."
+				}
+			]
+		},
+		"adams_resolve": {
+			"name": "Adam's Resolve",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "F",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 50.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: each time you damage yourself, gain 1 Might."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+1"
+						},
+						{}
+					],
+					"cleanEffect": "Power: each time you damage yourself, gain 1 Might and heal 1."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+2"
+						},
+						{}
+					],
+					"cleanEffect": "Power: each time you damage yourself, gain 2 Might and heal 2."
+				}
+			]
+		},
+		"flicker": {
+			"name": "Flicker",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "F",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 50.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "4"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "INF"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"spark": {
+			"name": "Spark",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "F",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 50.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 368.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "5"
+						},
+						{},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "7"
+						},
+						{},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"a_daughters_secret": {
+			"name": "A Daughter's Secret",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "W",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 50.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "self_max_hp",
+							"icon": "heal.png",
+							"value": "-10"
+						},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Can kill you."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "self_max_hp",
+							"icon": "heal.png",
+							"value": "-7"
+						},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Can kill you."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "self_max_hp",
+							"icon": "heal.png",
+							"value": "-5"
+						},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Can kill you."
+				}
+			]
+		},
+		"drop": {
+			"name": "Drop",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "W",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 50.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+1"
+						},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+1"
+						},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+1"
+						},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "5"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"glass_half_full": {
+			"name": "Glass Half Full",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "W",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 50.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "5"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "50% chance to take 5 damage."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "15"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "50% chance to take 15 damage."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "20"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "50% chance to take 20 damage."
+				}
+			]
+		},
+		"splash": {
+			"name": "Splash",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "W",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 50.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+2"
+						},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+3"
+						},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+4"
+						},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"aoles_magic": {
+			"name": "Aole's Magic",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "AA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Infuse 1 Star marble."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Infuse 1 Star marble."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Infuse 1 Star marble."
+				}
+			]
+		},
+		"insight_of_the_pianist": {
+			"name": "Insight of the Pianist",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "AA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Infuse 1 marble of your choice from your bag."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Infuse 1 marble of your choice from your bag. Repeatable 2."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Infuse 2 marbles of your choice from your bag."
+				}
+			]
+		},
+		"tail_wind": {
+			"name": "Tail Wind",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "AA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "marble",
+							"icon": "icon_infuse.png",
+							"value": "+1"
+						},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "marble",
+							"icon": "icon_infuse.png",
+							"value": "+2"
+						},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "marble",
+							"icon": "icon_infuse.png",
+							"value": "+3"
+						},
+						{
+							"kind": "repeatable",
+							"icon": "repeatable.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"energize": {
+			"name": "Energize",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "AF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Give 1 Charge to the cards on both sides that have Charges."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Give 2 Charges to the cards on both sides that have Charges."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Give 2 Charges to every card that has Charges."
+				}
+			]
+		},
+		"heat_wave": {
+			"name": "Heat Wave",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "AF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"freeze": {
+			"name": "Freeze!",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "AW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"sea_sickness": {
+			"name": "Sea Sickness",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "AW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"firelance": {
+			"name": "Firelance",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+4"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+5"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"warm_up": {
+			"name": "Warm Up",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "0"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Grows by 5 each turn it wakes and you don't cast it (back to 0 once cast)."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "0"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Grows by 10 each turn it wakes and you don't cast it (back to 0 once cast)."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "0"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Grows by 15 each turn it wakes and you don't cast it (back to 0 once cast)."
+				}
+			]
+		},
+		"whim_of_the_pianist": {
+			"name": "Whim of the Pianist",
+			"category": "Offensive",
+			"rarity": "Rare",
+			"code": "FA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Deal 3 damage for each carved marble you own."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Deal 4 damage for each carved marble you own."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Deal 5 damage for each carved marble you own."
+				}
+			]
+		},
+		"adams_fist": {
+			"name": "Adam's Fist",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "This turn, each time you apply Burn, deal 2 damage to that enemy."
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "This turn, each time you apply Burn, deal 3 damage to that enemy."
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "This turn, each time you apply Burn, deal 4 damage to that enemy."
+				}
+			]
+		},
+		"sadistic_nature": {
+			"name": "Sadistic Nature",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "FW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "vulnerable",
+							"icon": "vulnerable.png",
+							"value": "+1"
+						},
+						{}
+					],
+					"cleanEffect": "This turn, heal 1 for each debuff you apply (not Burn)."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "vulnerable",
+							"icon": "vulnerable.png",
+							"value": "+2"
+						},
+						{}
+					],
+					"cleanEffect": "This turn, heal 1 for each debuff you apply (not Burn)."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "vulnerable",
+							"icon": "vulnerable.png",
+							"value": "+2"
+						},
+						{}
+					],
+					"cleanEffect": "This turn, heal 1 for each debuff you apply (not Burn). All enemies."
+				}
+			]
+		},
+		"steam_gun": {
+			"name": "Steam Gun",
+			"category": "Offensive",
+			"rarity": "Rare",
+			"code": "FW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Deal 1 damage for each Wind marble you own."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Deal 1 damage for each Wind marble you own."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": "Deal 1 damage for each Wind marble you own."
+				}
+			]
+		},
+		"nilas_quickstep": {
+			"name": "Nila's Quickstep",
+			"category": "Defensive",
+			"rarity": "Rare",
+			"code": "WA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "dodge",
+							"icon": "evasion_dodge.png",
+							"value": "+1"
+						},
+						{
+							"kind": "might",
+							"icon": "power.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "dodge",
+							"icon": "evasion_dodge.png",
+							"value": "+1"
+						},
+						{
+							"kind": "might",
+							"icon": "power.png",
+							"value": "+2"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "dodge",
+							"icon": "evasion_dodge.png",
+							"value": "+2"
+						},
+						{
+							"kind": "might",
+							"icon": "power.png",
+							"value": "+2"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"wave": {
+			"name": "Wave",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "WA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "Increases by 1 each time this is cast."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "Increases by 2 each time this is cast."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "Increases by 3 each time this is cast."
+				}
+			]
+		},
+		"elizes_hesitation": {
+			"name": "Elize's Hesitation",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "WF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "charge",
+							"icon": "charge.png",
+							"value": "3"
+						},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "charge",
+							"icon": "charge.png",
+							"value": "3"
+						},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "6"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "charge",
+							"icon": "charge.png",
+							"value": "2"
+						},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "6"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"embracing_the_pain": {
+			"name": "Hemomancy",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "WF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+6"
+						},
+						{
+							"kind": "self_hp",
+							"icon": "damage.png",
+							"value": "-2"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+9"
+						},
+						{
+							"kind": "self_hp",
+							"icon": "damage.png",
+							"value": "-2"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+12"
+						},
+						{
+							"kind": "self_hp",
+							"icon": "damage.png",
+							"value": "-2"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"smoke_screen": {
+			"name": "Smoke Screen",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "WF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+1"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+1"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+3"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+3"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+3"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"full_glass": {
+			"name": "Full Glass",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "WW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "5"
+						},
+						{},
+						{
+							"kind": "self_hp",
+							"icon": "damage.png",
+							"value": "-1"
+						},
+						{}
+					],
+					"cleanEffect": "Self-damage (blocked by Shield)."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "7"
+						},
+						{},
+						{
+							"kind": "self_hp",
+							"icon": "damage.png",
+							"value": "-2"
+						},
+						{}
+					],
+					"cleanEffect": "Self-damage (blocked by Shield)."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "10"
+						},
+						{},
+						{
+							"kind": "self_hp",
+							"icon": "damage.png",
+							"value": "-3"
+						},
+						{}
+					],
+					"cleanEffect": "Self-damage (blocked by Shield)."
+				}
+			]
+		},
+		"gone_like_the_wind": {
+			"name": "Gone Like the Wind",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "AAA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 52.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "dodge",
+							"icon": "evasion_dodge.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "dodge",
+							"icon": "evasion_dodge.png",
+							"value": "+2"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "dodge",
+							"icon": "evasion_dodge.png",
+							"value": "+2"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"thousand_cuts": {
+			"name": "Thousand Cuts",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "AAA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1x4"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1x6"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1x8"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"focus_fire": {
+			"name": "Focus Fire",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "AAF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1"
+						},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Hits 1 time + 1 more time for each Wind in your chant."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1"
+						},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+1"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "Hits 1 time + 1 more time for each Wind in your chant."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "2"
+						},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+1"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "Hits 2 time + 1 more time for each Wind in your chant."
+				}
+			]
+		},
+		"snuffing_the_candle": {
+			"name": "Snuffing the Candle",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "AAF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Execute at 8 HP or less."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Execute at 12 HP or less."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Execute at 16 HP or less."
+				}
+			]
+		},
+		"bite": {
+			"name": "Bite",
+			"category": "Offensive",
+			"rarity": "Unique",
+			"code": "AAW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "4"
+						},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+2"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "6"
+						},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+4"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "8"
+						},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+6"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"refreshing_wind": {
+			"name": "Refreshing Wind",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "AAW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Give 1 Durability back to the card to the left."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Give 2 Durability back to the card to the left."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Give 2 Durability back to the card to the left."
+				}
+			]
+		},
+		"backdraft": {
+			"name": "Backdraft",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "AFA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Remove all Burn from an enemy. Deal 2 damage for each Burn removed."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Remove all Burn from an enemy. Deal 2 damage for each Burn removed."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Remove all Burn from an enemy. Deal 2 damage for each Burn removed."
+				}
+			]
+		},
+		"heat_center": {
+			"name": "Heat Center",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "AFA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Choose an enemy: all Burn (yours too) moves onto it."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Choose an enemy: all Burn (yours too) moves onto it."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": "Choose an enemy: all Burn (yours too) moves onto it."
+				}
+			]
+		},
+		"flagellum_of_the_first_apostle": {
+			"name": "Flagellum of the First Apostle",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "AFF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Might adds to your Thorns."
+				},
+				{
+					"slots": [
+						{
+							"kind": "thorns",
+							"icon": "thorns.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Might adds to your Thorns. Gain 1 Thorns each turn."
+				},
+				{
+					"slots": [
+						{
+							"kind": "thorns",
+							"icon": "thorns.png",
+							"value": "+1"
+						},
+						{
+							"kind": "might",
+							"icon": "power.png",
+							"value": "+1"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Might adds to your Thorns. Gain 1 Thorns and 1 Might each turn."
+				}
+			]
+		},
+		"forest_fire": {
+			"name": "Forest Fire",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "AFF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Then every other enemy gains as much Burn as this one has."
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Then every other enemy gains as much Burn as this one has."
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Then every other enemy gains as much Burn as this one has."
+				}
+			]
+		},
+		"a_brothers_cleverness": {
+			"name": "A Brother's Cleverness",
+			"category": "Defensive",
+			"rarity": "Unique",
+			"code": "AFW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "dodge",
+							"icon": "evasion_dodge.png",
+							"value": "+2"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "dodge",
+							"icon": "evasion_dodge.png",
+							"value": "+2"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "dodge",
+							"icon": "evasion_dodge.png",
+							"value": "+2"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "4"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"a_brothers_cluelessness": {
+			"name": "A Brother's Cluelessness",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "AFW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "After 10 casts, it becomes A Brother's Cleverness."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "After 10 casts, it becomes A Brother's Cleverness."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "After 10 casts, it becomes A Brother's Cleverness."
+				}
+			]
+		},
+		"circle_of_life": {
+			"name": "Circle of Life",
+			"category": "Offensive",
+			"rarity": "Rare",
+			"code": "AFW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Each time it kills an enemy, it deals 5 more for the rest of the run."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Each time it kills an enemy, it deals 5 more for the rest of the run."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": "Each time it kills an enemy, it deals 5 more for the rest of the run."
+				}
+			]
+		},
+		"aoles_grace": {
+			"name": "Aole's Grace",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "AWA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Repaint 2 marbles in your chant into Star marbles."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Repaint 3 marbles in your chant into Star marbles."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Repaint 4 marbles in your chant into Star marbles."
+				}
+			]
+		},
+		"cold_feet": {
+			"name": "Cold Feet",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "AWA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "vulnerable",
+							"icon": "vulnerable.png",
+							"value": "+2"
+						},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{
+							"kind": "vulnerable",
+							"icon": "vulnerable.png",
+							"value": "+1"
+						},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"heed_my_call": {
+			"name": "Heed My Call",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "AWF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: whenever you deal damage, deal 1 more."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: whenever you deal damage, deal 2 more."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: whenever you deal damage, deal 4 more."
+				}
+			]
+		},
+		"moth_to_flame": {
+			"name": "Moth to Flame",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "AWF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Choose a burning enemy. This turn, redirect all attacks toward it."
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Choose a burning enemy. This turn, redirect all attacks toward it."
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Choose a burning enemy. This turn, redirect all attacks toward it."
+				}
+			]
+		},
+		"still_lake": {
+			"name": "Still Lake",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "AWW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Silence the cards on both sides. Gain 2 Shield and heal 2 for each card Silenced."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Silence the cards on both sides. Gain 4 Shield and heal 4 for each card Silenced."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Silence the cards on both sides. Gain 6 Shield and heal 6 for each card Silenced."
+				}
+			]
+		},
+		"stream": {
+			"name": "Stream",
+			"category": "Offensive",
+			"rarity": "Rare",
+			"code": "AWW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": "Then double it (scales each cast)."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": "Then double it (scales each cast)."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": "Then double it (scales each cast)."
+				}
+			]
+		},
+		"toxic_wind": {
+			"name": "Toxic Wind",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "FAA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+1"
+						},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+1"
+						},
+						{
+							"kind": "vulnerable",
+							"icon": "vulnerable.png",
+							"value": "+1"
+						},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+1"
+						},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+1"
+						},
+						{
+							"kind": "vulnerable",
+							"icon": "vulnerable.png",
+							"value": "+1"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+1"
+						},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+1"
+						},
+						{
+							"kind": "vulnerable",
+							"icon": "vulnerable.png",
+							"value": "+1"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"updraft": {
+			"name": "Updraft",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "FAA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+2"
+						},
+						{
+							"kind": "marble",
+							"icon": "icon_infuse.png",
+							"value": "+1"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+4"
+						},
+						{
+							"kind": "marble",
+							"icon": "icon_infuse.png",
+							"value": "+1"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+2"
+						},
+						{
+							"kind": "marble",
+							"icon": "icon_infuse.png",
+							"value": "+2"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"ludwigs_inspiration": {
+			"name": "Ludwig's Inspiration",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "FAF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "ephemeral",
+							"icon": "icon_ephemeral.png",
+							"value": ""
+						}
+					],
+					"cleanEffect": "Permanently carve 2 random marbles in your chant."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "ephemeral",
+							"icon": "icon_ephemeral.png",
+							"value": ""
+						}
+					],
+					"cleanEffect": "Permanently carve 3 random marbles in your chant."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "ephemeral",
+							"icon": "icon_ephemeral.png",
+							"value": ""
+						}
+					],
+					"cleanEffect": "Permanently carve 4 random marbles in your chant."
+				}
+			]
+		},
+		"pressure_cooker": {
+			"name": "Pressure Cooker",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FAF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Double against a burning enemy."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "6"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Double against a burning enemy."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "9"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Double against a burning enemy."
+				}
+			]
+		},
+		"chosen_one": {
+			"name": "Chosen One",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FAW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "If it is your only damage card, deal 3 times as much."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "If it is your only damage card, deal 5 times as much."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "If it is your only damage card, deal 10 times as much."
+				}
+			]
+		},
+		"alchemy": {
+			"name": "Forgery",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "FAW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "self_replace",
+							"icon": "icon_self_replace.png",
+							"value": ""
+						}
+					],
+					"cleanEffect": "Get 1 random ticket."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "self_replace",
+							"icon": "icon_self_replace.png",
+							"value": ""
+						}
+					],
+					"cleanEffect": "Get 2 random ticket."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "self_replace",
+							"icon": "icon_self_replace.png",
+							"value": ""
+						}
+					],
+					"cleanEffect": "Get 3 random ticket."
+				}
+			]
+		},
+		"fire_storm": {
+			"name": "Fire Storm",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "FFA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Increases by 2 each time this is cast."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Increases by 3 each time this is cast."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Increases by 5 each time this is cast."
+				}
+			]
+		},
+		"sun_burn": {
+			"name": "Sun Burn",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "FFA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+2"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+3"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "expose",
+							"icon": "icon_expose.png",
+							"value": "+3"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "All enemies."
+				}
+			]
+		},
+		"laser_beam": {
+			"name": "Laser Beam",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FFF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "10"
+						},
+						{},
+						{
+							"kind": "self_hp",
+							"icon": "damage.png",
+							"value": "-3"
+						},
+						{}
+					],
+					"cleanEffect": "Self-damage (blocked by Shield)."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "15"
+						},
+						{},
+						{
+							"kind": "self_hp",
+							"icon": "damage.png",
+							"value": "-3"
+						},
+						{}
+					],
+					"cleanEffect": "Self-damage (blocked by Shield)."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "20"
+						},
+						{},
+						{
+							"kind": "self_hp",
+							"icon": "damage.png",
+							"value": "-3"
+						},
+						{}
+					],
+					"cleanEffect": "Self-damage (blocked by Shield)."
+				}
+			]
+		},
+		"rain_of_pain": {
+			"name": "Rain of Pain",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FFF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1x2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Plus 1 more time for each Fire in your chant."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1x2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Plus 2 more time for each Fire in your chant."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "1x2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Plus 3 more time for each Fire in your chant."
+				}
+			]
+		},
+		"pyrophiliac": {
+			"name": "Pyrophiliac",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "FFW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+1"
+						},
+						{}
+					],
+					"cleanEffect": "This turn, each time you heal, apply 1 Burn to a random enemy."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+1"
+						},
+						{}
+					],
+					"cleanEffect": "This turn, each time you heal, apply 2 Burn to a random enemy."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+1"
+						},
+						{}
+					],
+					"cleanEffect": "This turn, each time you heal, apply 3 Burn to a random enemy."
+				}
+			]
+		},
+		"steam_engine": {
+			"name": "Steam Engine",
+			"category": "Utility",
+			"rarity": "Legendary",
+			"code": "FFW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Trigger the card to the right."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Trigger the card to the right."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Trigger the card to the right."
+				}
+			]
+		},
+		"elemental_core": {
+			"name": "Elemental Core",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FWA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "2"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+2"
+						},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+1"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "4"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+4"
+						},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+2"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "8"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+8"
+						},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+4"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"glass_cannon": {
+			"name": "Glass Cannon",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FWA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Deal 2 damage for each marble in your chant. Those marbles are gone for the rest of this fight."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Deal 3 damage for each marble in your chant. Those marbles are gone for the rest of this fight."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Deal 3 damage for each marble in your chant. Those marbles are gone for the rest of this fight."
+				}
+			]
+		},
+		"geyser": {
+			"name": "Geyser",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FWF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "20"
+						},
+						{},
+						{
+							"kind": "charge",
+							"icon": "charge.png",
+							"value": "3"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "30"
+						},
+						{},
+						{
+							"kind": "charge",
+							"icon": "charge.png",
+							"value": "3"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "30"
+						},
+						{},
+						{
+							"kind": "charge",
+							"icon": "charge.png",
+							"value": "2"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"might_of_the_first_apostle": {
+			"name": "Might of the First Apostle",
+			"category": "Offensive",
+			"rarity": "Rare",
+			"code": "FWF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "If it is your first spell this turn, gain 1 Might."
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+4"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "If it is your first spell this turn, gain 1 Might."
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+5"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "If it is your first spell this turn, gain 1 Might."
+				}
+			]
+		},
+		"hot_blood": {
+			"name": "Hot Blood",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "FWW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: gain 1 Might for every 20% of your HP that is missing."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: gain 1 Might for every 15% of your HP that is missing."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: gain 1 Might for every 10% of your HP that is missing."
+				}
+			]
+		},
+		"hot_spring": {
+			"name": "Hot Spring",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "FWW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+3"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+5"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+7"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"hail": {
+			"name": "Hail",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "WAA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "5"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "7"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it."
+				}
+			]
+		},
+		"knivels_innocence": {
+			"name": "Knivel's Innocence",
+			"category": "Utility",
+			"rarity": "Legendary",
+			"code": "WAA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": "Increase Shield by 1 permanently."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": "Increase Shield by 2 permanently."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "3"
+						}
+					],
+					"cleanEffect": "Increase Shield by 3 permanently."
+				}
+			]
+		},
+		"set_fire_to_the_rain": {
+			"name": "Set Fire to the Rain",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "WAF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "This turn, each time you cast a card with Water: apply 1 Burn to a random enemy."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "This turn, each time you cast a card with Water: apply 2 Burn to a random enemy."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "This turn, each time you cast a card with Water: apply 3 Burn to a random enemy."
+				}
+			]
+		},
+		"mist": {
+			"name": "Mist",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "WAW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+1"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+2"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+1"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+2"
+						},
+						{
+							"kind": "vulnerable",
+							"icon": "vulnerable.png",
+							"value": "+1"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "weakened",
+							"icon": "weaken_weakened.png",
+							"value": "+2"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+2"
+						},
+						{
+							"kind": "vulnerable",
+							"icon": "vulnerable.png",
+							"value": "+2"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"nilas_blades": {
+			"name": "Nila's Blades",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "WAW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "5"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Plus 1 more time for each Dodge you gained."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "5"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Plus 2 more time for each Dodge you gained."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "5"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Plus 3 more time for each Dodge you gained."
+				}
+			]
+		},
+		"heat_armor": {
+			"name": "Heat Armor",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "WFA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "thorns",
+							"icon": "thorns.png",
+							"value": "+2"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+2"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "thorns",
+							"icon": "thorns.png",
+							"value": "+3"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+3"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{
+							"kind": "thorns",
+							"icon": "thorns.png",
+							"value": "+4"
+						},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+4"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"random_things_go": {
+			"name": "Random Things Go!",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "WFA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "self_replace",
+							"icon": "icon_self_replace.png",
+							"value": ""
+						}
+					],
+					"cleanEffect": "Power: gain 1 Might for each Extension."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "self_replace",
+							"icon": "icon_self_replace.png",
+							"value": ""
+						}
+					],
+					"cleanEffect": "Power: gain 2 Might for each Extension."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "self_replace",
+							"icon": "icon_self_replace.png",
+							"value": ""
+						}
+					],
+					"cleanEffect": "Power: gain 3 Might for each Extension."
+				}
+			]
+		},
+		"alcohol": {
+			"name": "Alcohol",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "WFF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "might",
+							"icon": "power.png",
+							"value": "+1"
+						},
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+3"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "might",
+							"icon": "power.png",
+							"value": "+1"
+						},
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+2"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "might",
+							"icon": "power.png",
+							"value": "+1"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"over_exertion": {
+			"name": "Over Exertion",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "WFF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Trigger the cards on both sides, then Silence them for 3 turns."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Trigger the cards on both sides, then Silence them for 2 turns."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Trigger the cards on both sides, then Silence them for 1 turn."
+				}
+			]
+		},
+		"cyclone": {
+			"name": "Cyclone",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "WFW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "For each card with Water you cast this turn: deal 1 damage and gain 1 Shield."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "For each card with Water you cast this turn: deal 2 damage and gain 2 Shield."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "For each card with Water you cast this turn: deal 3 damage and gain 3 Shield."
+				}
+			]
+		},
+		"iron_maiden": {
+			"name": "Iron Maiden",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "WWA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "thorns",
+							"icon": "thorns.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Gain 1 Shield for each Thorns you have."
+				},
+				{
+					"slots": [
+						{
+							"kind": "thorns",
+							"icon": "thorns.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Gain 2 Shield for each Thorns you have."
+				},
+				{
+					"slots": [
+						{
+							"kind": "thorns",
+							"icon": "thorns.png",
+							"value": "+2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Gain 2 Shield for each Thorns you have."
+				}
+			]
+		},
+		"rain": {
+			"name": "Rain",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "WWA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+2"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "Cleanse."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+4"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "Cleanse."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+6"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "Cleanse."
+				}
+			]
+		},
+		"borrowed_warmth": {
+			"name": "Borrowed Warmth",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "WWF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Remove all Burn from an enemy. Heal half as much as was removed."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Remove all Burn from an enemy. Heal half as much as was removed."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Remove all Burn from an enemy. Heal half as much as was removed."
+				}
+			]
+		},
+		"water_gun": {
+			"name": "Water Gun",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "WWF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Increases by 2 for each spell with Water cast this turn."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Increases by 3 for each spell with Water cast this turn."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Increases by 4 for each spell with Water cast this turn."
+				}
+			]
+		},
+		"endless_well": {
+			"name": "Endless Well",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "WWW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Shield stays from turn to turn."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Shield stays from turn to turn."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Shield stays from turn to turn."
+				}
+			]
+		},
+		"ocean": {
+			"name": "Ocean",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "WWW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 634.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+5"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+7"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+9"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"aoles_last_wish": {
+			"name": "Aole's Last Wish",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "AAAA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: get 2 more marbles each turn."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: get 2 more marbles each turn."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: get 2 more marbles each turn."
+				}
+			]
+		},
+		"curse_of_the_night": {
+			"name": "Curse of the Night",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "AAAW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: the cards on both sides become Bites (deal 4 damage, heal 2)."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: the cards on both sides become Bites (deal 6 damage, heal 4)."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: the cards on both sides become Bites (deal 8 damage, heal 6)."
+				}
+			]
+		},
+		"stoke_the_fire": {
+			"name": "Stoke the Fire",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "AAFF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Double an enemy's Burn."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Double an enemy's Burn."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Double an enemy's Burn."
+				}
+			]
+		},
+		"ludwigs_passion": {
+			"name": "Ludwig's Passion",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "AFAF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your spells have a 30% chance to be cast twice."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your spells have a 50% chance to be cast twice."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your spells have a 75% chance to be cast twice."
+				}
+			]
+		},
+		"thunderstorm": {
+			"name": "Thunderstorm",
+			"category": "Offensive",
+			"rarity": "Rare",
+			"code": "AWWA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: each turn, deal 1 damage to a random enemy. It hits 1 time, then 1 more time each turn."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: each turn, deal 1 damage to a random enemy. It hits 1 time, then 2 more times each turn."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: each turn, deal 1 damage to a random enemy. It hits 1 time, then 3 more times each turn."
+				}
+			]
+		},
+		"adams_awakening": {
+			"name": "Adam's Awakening",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "FFAW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Might adds to the Burn you apply."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Might adds to the Burn you apply."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Might adds to the Burn you apply."
+				}
+			]
+		},
+		"all_out": {
+			"name": "All-Out",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "FFFA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: you deal 30% more damage. You can't gain Shield: your Shield cards deal that much damage instead."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: you deal 40% more damage. You can't gain Shield: your Shield cards deal that much damage instead."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: you deal 60% more damage. You can't gain Shield: your Shield cards deal that much damage instead."
+				}
+			]
+		},
+		"burn_them_all": {
+			"name": "Burn Them All",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FFFF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+5"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Then double their Burn."
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+7"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Then double their Burn."
+				},
+				{
+					"slots": [
+						{
+							"kind": "burn",
+							"icon": "burn_ignited.png",
+							"value": "+10"
+						},
+						{},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "1"
+						}
+					],
+					"cleanEffect": "Then double their Burn."
+				}
+			]
+		},
+		"primitive_engine": {
+			"name": "Primitive Engine",
+			"category": "Utility",
+			"rarity": "Common",
+			"code": "FFFW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Trigger the card to the left."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Trigger the card to the left."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{
+							"kind": "cooldown",
+							"icon": "icon_cooldown.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": "Trigger the card to the left."
+				}
+			]
+		},
+		"stick_and_carrot": {
+			"name": "Stick and Carrot",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "FFWW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Deal damage equal to your Shield."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "3"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Deal 3 damage, plus your Shield."
+				},
+				{
+					"slots": [
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "5"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Deal 5 damage, plus your Shield."
+				}
+			]
+		},
+		"flame_of_vengeance": {
+			"name": "Crown of Thorns",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "FWFW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: for every 5 Shield you lose, gain 1 Thorns."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: for every 4 Shield you lose, gain 1 Thorns."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: for every 3 Shield you lose, gain 1 Thorns."
+				}
+			]
+		},
+		"implosion": {
+			"name": "Implosion",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "WFFA",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Deal 1 damage for each marble you own."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Deal 2 damage for each marble you own."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Deal 3 damage for each marble you own."
+				}
+			]
+		},
+		"desperate_drop": {
+			"name": "Cleansing Flame",
+			"category": "Offensive",
+			"rarity": "Common",
+			"code": "WFFF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Cleanse. Apply 3 Burn to all enemies for each debuff removed."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Cleanse. Apply 5 Burn to all enemies for each debuff removed."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Cleanse. Apply 7 Burn to all enemies for each debuff removed."
+				}
+			]
+		},
+		"fervor_of_the_first_apostle": {
+			"name": "Fervor of the First Apostle",
+			"category": "Utility",
+			"rarity": "Rare",
+			"code": "WFFW",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Thorns apply Burn instead of dealing damage."
+				},
+				{
+					"slots": [
+						{
+							"kind": "thorns",
+							"icon": "thorns.png",
+							"value": "+1"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Thorns apply Burn instead of dealing damage. Gain 1 Thorns each turn."
+				},
+				{
+					"slots": [
+						{
+							"kind": "thorns",
+							"icon": "thorns.png",
+							"value": "+2"
+						},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Power: your Thorns apply Burn instead of dealing damage. Gain 2 Thorns each turn."
+				}
+			]
+		},
+		"gaze_of_the_princess": {
+			"name": "Gaze of the Princess",
+			"category": "Utility",
+			"rarity": "Legendary",
+			"code": "WFWF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "stun",
+							"icon": "stun_stunned.png",
+							"value": "+1"
+						},
+						{},
+						{
+							"kind": "durability",
+							"icon": "icon_durability.png",
+							"value": "2"
+						}
+					],
+					"cleanEffect": ""
+				}
+			]
+		},
+		"carrot_and_stick": {
+			"name": "Carrot and Stick",
+			"category": "Defensive",
+			"rarity": "Common",
+			"code": "WWFF",
+			"hasArt": true,
+			"hasTitle": true,
+			"orbs": {
+				"x": 375.0,
+				"y": 51.0,
+				"size": 68.0,
+				"gap": 6.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{},
+						{}
+					],
+					"cleanEffect": "Gain Shield equal to half the damage you dealt this turn."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+3"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "Gain 3 Shield, plus half the damage you dealt this turn."
+				},
+				{
+					"slots": [
+						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+7"
+						},
+						{},
+						{}
+					],
+					"cleanEffect": "Gain 7 Shield, plus half the damage you dealt this turn."
+				}
+			]
+		},
+		"ghost_of_the_well": {
+			"name": "Ghost of the Well",
+			"category": "Defensive",
+			"rarity": "Unique",
+			"code": "WA",
+			"hasArt": false,
+			"hasTitle": false,
+			"orbs": {
+				"x": 375.0,
+				"y": 49.0,
+				"size": 68.0,
+				"gap": 13.0
+			},
+			"nameLayout": {
+				"x": 375.0,
+				"y": 633.0,
+				"center": true
+			},
+			"levels": [
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+3"
+						},
+						{}
+					],
+					"cleanEffect": "Gain 3 Weakened."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+5"
+						},
+						{}
+					],
+					"cleanEffect": "Gain 2 Weakened."
+				},
+				{
+					"slots": [
+						{},
+						{},
+						{
+							"kind": "heal",
+							"icon": "heal.png",
+							"value": "+7"
+						},
+						{}
+					],
+					"cleanEffect": ""
+				}
+			]
+		}
+	}
+}
