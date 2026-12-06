@@ -1,0 +1,21 @@
+{
+  "id": "the-last-tree",
+  "name": "Behind the Curtain (The-last-tree)",
+  "tier": "03_games",
+  "type": "game",
+  "port": null,
+  "resources": [],
+  "calls": [
+    "anyimageset",
+    "anypng",
+    "anysfx",
+    "museset",
+    "readanybook"
+  ],
+  "tags": [
+    "game",
+    "godot",
+    "active"
+  ],
+  "desc": "Game roguelite Godot 4.6 (Behind the Curtain) đang phát triển chính."
+}

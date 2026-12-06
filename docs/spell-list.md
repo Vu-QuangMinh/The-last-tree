@@ -1,205 +1,105 @@
 # Spell list
 
-199 spells, as the game shows them (made by tools/spell_sheet.py).
+99 spells, as the game shows them (made by tools/spell_sheet.py).
 
 | Name | Pattern | Rarity | Category | Type | Cooldown | Effect |
 |---|---|---|---|---|---|---|
-| Alchemist's Breath | AF | Common | Utility | Spell |  | Turn 2 unused Essence into Fire. |
-| Arcane Barrage | WFA | Common | Offensive | Spell |  | Randomly deal 1 damage 3 times. |
-| Bandage | W | Common | Defensive | Spell |  | Cure Poison. Heal 1 HP. Enemy thorns don't hurt you this turn. |
-| Blowtorch | FA | Common | Offensive | Spell |  | Deal 1 Right damage to an enemy. +1 if it has Burn. |
-| Boil | FW | Common | Utility | Spell |  | Wild Repaint 3 Fire. |
-| Borrowed Breath | A | Common | Utility | Spell |  | Gain 1 Random next turn. |
-| Breath Word | FW | Common | Utility | Spell |  | Infuse 1 Air. |
-| Breeze | A | Common | Defensive | Spell |  | Gain 2 Thorns this turn. |
-| Chill | WW | Common | Utility | Spell |  | Break an enemy's Armour. Gain 3 Shield for each Armour broken. |
-| Cinder Shield | FWW | Common | Defensive | Spell |  | Gain 5 Shield. |
-| Clear Sight | F | Common | Defensive | Spell |  | Cure Blind. Cure Confuse. |
-| Coal Toss | FF | Common | Offensive | Spell |  | Deal 2 Right damage to a random enemy. |
-| Conjure Flame | FA | Common | Utility | Spell |  | Conjure 1 offensive spell. |
-| Dab | F | Common | Offensive | Spell |  | Repaint 2 Random. Lose 2 HP. |
-| Drizzle | W | Common | Defensive | Spell |  | Heal 2 HP. |
-| Droplet | W | Common | Defensive | Spell |  | Gain 2 Shield. |
-| Dustdevil | AAF | Common | Utility | Spell |  | Rearrange 2. |
-| Ember | F | Common | Offensive | Spell |  | Apply 1 Burn to an enemy. Lose 2 HP. |
-| Ember Storm | FAF | Common | Offensive | Spell |  | Apply 1 Burn to all enemies. |
-| Fan the Flames | FWF | Common | Offensive | Durability 2 |  | Double an enemy's Burn. Durability 2. |
-| Fire Ball | FF | Common | Offensive | Starter |  | Deal 1 Right damage to an enemy. |
-| Flame Lash | FF | Common | Offensive | Spell |  | Apply 1 Burn to 2 different enemies. |
-| Flare | FF | Common | Offensive | Spell |  | Apply 1 Burn to an enemy for every 2 Fire in your chant. |
-| Fleck | A | Common | Offensive | Spell |  | Repaint 1 Random. |
-| Forge Fire | FFWW | Common | Defensive | Spell |  | Gain 6 Shield. Gain 1 Thorns for the whole fight. |
-| Frost Nova | WW | Common | Defensive | Spell |  | Apply 1 Weaken to all enemies. |
-| Gale Barrier | AA | Common | Defensive | Spell |  | Gain 3 Lasting Shield. |
-| Gale Slash | AFFA | Common | Offensive | Anti-spell |  | Deal 1 Left damage to an enemy. |
-| Graft | WF | Common | Utility | Spell |  | Wild Repaint 2 Water. |
-| Gust | AF | Common | Offensive | Spell |  | Snipe 2. Gain 2 Vulnerable. |
-| Hailstone | AW | Common | Defensive | Spell |  | Apply 2 Weaken to an enemy. |
-| Healing Rain | WWA | Common | Defensive | Spell |  | Heal 5 HP. |
-| Hot Spring | WF | Common | Defensive | Spell |  | Heal 2 HP. Gain 1 Shield. |
-| Hush of Rain | AWW | Common | Defensive | Anti-spell |  | Heal 2 HP. |
-| Ice Lance | WWA | Common | Offensive | Durability 1 |  | Deal 3 Random damage and apply 1 Stun to an enemy. Durability 1. |
-| Mist Step | WA | Common | Utility | Spell |  | Infuse 1 Random. |
-| Mist Veil | WA | Common | Defensive | Durability 1 |  | Become Ethereal this turn. Gain 3 Vulnerable. Durability 1. |
-| Panic Button | WAAW | Common | Defensive | Durability 1 |  | Heal 5 HP. Apply 1 Stun to all enemies. Durability 1. |
-| Quiet Wind | AAWA | Common | Defensive | Anti-spell |  | Gain 2 Shield. |
-| Rain | AW | Common | Defensive | Spell |  | Heal 2 HP. |
-| Rain Song | AWA | Common | Defensive | Spell |  | Heal 2 HP. Gain 1 Water next turn. |
-| Ripple | W | Common | Utility | Spell |  | Self-Repaint 2 Water. |
-| Ripplewind | WA | Common | Utility | Spell |  | Self-Repaint 3 Water. |
-| Riptide | WA | Common | Defensive | Spell |  | Rearrange 1. Apply 2 Weaken to an enemy. |
-| Scald | FW | Common | Offensive | Spell |  | Deal 1 Right damage and apply 1 Weaken to an enemy. |
-| Seasickness | WAW | Common | Defensive | Spell |  | Apply 2 Weaken to all enemies. Break all enemies' Armour. |
-| Sky Lance | AAA | Common | Offensive | Spell |  | Snipe 2. |
-| Smoke Signal | AF | Common | Utility | Spell |  | Conjure 1 spell. |
-| Soothing Mist | WAAF | Common | Defensive | Anti-spell |  | Heal 1 HP. |
-| Spark Shower | F | Common | Utility | Spell |  | Gain 1 Fire next turn. |
-| Spark Word | WA | Common | Utility | Spell |  | Infuse 1 Fire. |
-| Spatter | AF | Common | Offensive | Spell |  | Repaint 1 Random. |
-| Splash | W | Common | Offensive | Spell |  | Snipe 1 Fire. |
-| Spring Word | AF | Common | Utility | Spell |  | Infuse 1 Water. |
-| Steady Mind | AA | Common | Defensive | Spell |  | Cure Confuse. Gain 1 Air next turn. |
-| Steam | WF | Common | Defensive | Spell |  | Gain 2 Shield. Apply 1 Weaken to an enemy. |
-| Steam Burst | FW | Common | Defensive | Spell |  | Gain 3 Shield. |
-| Sulfuric Pit | AFAF | Common | Offensive | Spell | 1 | Apply 2 Burn to all enemies. Cooldown 1. |
-| Summon Rain | WW | Common | Utility | Spell |  | Infuse 2 Water. |
-| Sunlit Grove | WAF | Common | Defensive | Spell |  | Heal 4 HP. |
-| Tailwind | AA | Common | Utility | Starter |  | Gain 1 Random next turn. |
-| Thorn Dart | AW | Common | Offensive | Spell |  | Snipe 1. |
-| Tide Pool | WW | Common | Defensive | Spell |  | Heal 3 HP. |
-| Tide Ward | WW | Common | Defensive | Spell |  | Gain 3 Thorns this turn. |
-| Tinder | F | Common | Offensive | Spell |  | Apply 1 Burn to a random enemy. |
-| Trinity - First Fragment | FF | Common | Offensive | Spell |  | Snipe 1. |
-| Trinity - Second Fragment | WW | Common | Defensive | Spell |  | Gain 1 Shield. |
-| Trinity - Third Fragment | AA | Common | Defensive | Spell |  | Heal 1 HP. |
-| Unbind | AW | Common | Defensive | Spell |  | Cure Silence, Frozen and Ignited. Heal 2 for each one cured. |
-| Undertow | WA | Common | Utility | Spell |  | Rearrange 2. |
-| Updraft | A | Common | Utility | Spell |  | Rearrange 2. |
-| Updraft Lance | AF | Common | Offensive | Spell |  | Deal 1 Right damage to 2 random enemies. |
-| Ward | WA | Common | Defensive | Spell | 2 | Gain 1 Evasion. Cooldown 2. |
-| Water Wall | WW | Common | Defensive | Starter |  | Gain 4 Shield. |
-| Whirl | AA | Common | Utility | Spell |  | Wild Rearrange 1. |
-| Whisper | A | Common | Defensive | Spell |  | Apply 1 Weaken to an enemy. |
-| Wildfire | FA | Common | Offensive | Spell |  | Apply 1 Burn to all enemies. |
-| Wind Shear | AWF | Common | Offensive | Spell |  | Deal 2 Right damage to an enemy. |
-| Windless Night | AFA | Common | Defensive | Anti-spell |  | Gain 3 Shield. |
-| Wisp | A | Common | Utility | Spell |  | Infuse 1 Random. |
-| A Broken Clock | ????? | Rare | Offensive | Spell |  | Gain 1 Random next turn. Deal 1 Right damage to a random enemy. |
-| Absorb | FAW | Rare | Offensive | Spell |  | Deal 2 Right damage to an enemy. If it dies, heal 5 HP. |
-| Adam's Fervor | FA | Rare | Offensive | Durability 2 |  | Apply 1 Burn to all enemies. Double all enemies' Burn. Durability 2. |
-| Against the Tide | WWF | Rare | Offensive | Spell |  | Deal 2 Random damage to an enemy. If it's attacking, apply 1 Weaken to it. |
-| Alchemy | FWA | Rare | Utility | Spell |  | Turn every Water of an enemy into Fire. |
-| All In | F | Rare | Utility | Spell |  | Infuse your upcoming Essence. |
-| Aole's Blessing | AAA | Rare | Utility | Power |  | Each turn: gain 1 Random. |
-| Arctic Wind | WA | Rare | Defensive | Durability 1 |  | Apply 1 Stun to an enemy. Durability 1. |
-| Ashen Veil | FAA | Rare | Defensive | Durability 2 |  | Become Ethereal this turn. Gain 2 Vulnerable. Durability 2. |
-| Ashfall | F | Rare | Offensive | Spell | 1 | Apply 1 Burn to all enemies. Cooldown 1. |
-| Aurora | WAWA | Rare | Defensive | Spell |  | Heal 7 HP. Cleanse all your debuffs. Gain 5 Shield. |
-| Backdraft | AFF | Rare | Offensive | Durability 2 |  | Deal 3 Right damage to an enemy. Durability 2. |
-| Blood Moon | FWWF | Rare | Offensive | Spell |  | Deal 2 Right damage to all enemies. |
-| Blood Price | FF | Rare | Utility | Spell |  | Lose 3 HP. Gain 3 Random. |
-| Braum's Resolve | AAA | Rare | Defensive | Power |  | All your Shield is Lasting. |
-| Brimstone | FFF | Rare | Offensive | Spell |  | Apply 2 Burn to all enemies. |
-| Burn Burn Burn! | F?FA | Rare | Offensive | Durability 1 |  | Apply 2 Burn to all enemies. Double all enemies' Burn. Durability 1. |
-| Cataclysm | AF?FA | Rare | Offensive | Spell | 2 | Apply 3 Burn to all enemies. Cooldown 2. |
-| Cauterize | FW | Rare | Defensive | Power |  | Enemies can't Mend. |
-| Cinder Rain | AF | Rare | Offensive | Spell |  | Randomly deal 1 damage 3 times. |
-| Crosswind | AA | Rare | Defensive | Spell |  | Apply 1 Weaken to all enemies. |
-| Cyclone Edge | A?AF | Rare | Offensive | Spell |  | Deal 2 Left damage to all enemies. |
-| Daedalus's Barrel | FFFA | Rare | Offensive | Spell |  | Snipe 3. |
-| Daedalus's Scope | AFA | Rare | Offensive | Spell |  | Snipe 2. |
-| Daub | FF | Rare | Offensive | Spell |  | Repaint 2 Random. |
-| Devil's Hand | AFA? | Rare | Offensive | Durability 3 |  | Steal 2 Essence from an enemy. Lose 5 HP. Durability 3. |
-| Eclipse | FFWFF | Rare | Offensive | Durability 2 |  | Deal 5 Right damage to an enemy. Durability 2. |
-| EleMantle | WFA | Rare | Defensive | Power |  | Each time you are attacked, gain 1 Thorns for the whole fight. |
-| Ember Chorus | FWAF | Rare | Utility | Spell |  | Conjure 3 spells. |
-| Ember Crown | FFW | Rare | Offensive | Power |  | Each turn: apply 1 Burn to a random enemy. |
-| Fog of War | FW | Rare | Defensive | Anti-spell |  | Apply 1 Dazed to all enemies. |
-| Frost Burn | FFW | Rare | Offensive | Spell |  | Apply 2 Burn to an enemy. Then if it has 4+ Burn, apply 1 Stun to it. |
-| Frostbite | WAW | Rare | Defensive | Spell | 2 | Apply 1 Stun to an enemy. Cooldown 2. |
-| Gale Call | A? | Rare | Utility | Spell |  | Conjure 2 spells. |
-| Glacial Spike | WFA | Rare | Offensive | Spell |  | Deal 2 Left damage to 2 different enemies. |
-| Glacier | WWW | Rare | Defensive | Durability 2 |  | Apply 1 Stun to an enemy. Durability 2. |
-| Handyman | FW | Rare | Utility | Power |  | Your spells with Durability get +1 Durability. |
-| Hearth Song | FAW | Rare | Defensive | Spell |  | Heal 4 HP. |
-| Heat Haze | FA | Rare | Offensive | Anti-spell |  | Apply 1 Burn to all enemies. |
-| Inferno | F?F | Rare | Offensive | Spell |  | Deal 1 Right damage to all enemies. |
-| Kindled Heart | FW | Rare | Defensive | Spell | 2 | Gain 1 Evasion. Cooldown 2. |
-| Kindling Wind | FAF | Rare | Offensive | Spell |  | Amplify 1. |
-| Ludwig's Backup Plan | W?A | Rare | Offensive | Spell |  | Instant Steal 2. Lose 5 HP. |
-| Ludwig's Boots | FAFA | Rare | Defensive | Spell |  | Gain 1 Evasion. |
-| Maelstrom Ward | WWWA | Rare | Defensive | Spell |  | Gain 8 Shield. |
-| Mimic | FW | Rare | Utility | Spell | 2 | Your next spell this fight is cast twice. Cooldown 2. |
-| Mistwalk | WAW | Rare | Defensive | Durability 2 |  | Become Ethereal this turn. Heal 4 HP. Durability 2. |
-| Molten Core | FWF | Rare | Offensive | Anti-spell |  | Apply 1 Burn to a random enemy. |
-| Moon Tide | W?WA | Rare | Defensive | Spell |  | Heal 7 HP. |
-| Purify | WWA | Rare | Defensive | Spell |  | Cleanse all your debuffs. Gain 4 Lasting Shield for each one. |
-| Pyromancy | FFFA | Rare | Offensive | Power |  | Each turn: apply 1 Burn to a random enemy. |
-| Pyromaniac | FFF | Rare | Offensive | Power |  | Your Burn +1. Apply 1 Burn to all enemies. |
-| Recall | FAW | Rare | Utility | Spell |  | Refund 2. |
-| Reforge | WFF | Rare | Utility | Durability 1 |  | Seal 1 Essence of another spell for this fight. Durability 1. |
-| Resonance | AFW | Rare | Utility | Spell |  | Duplicate 1. Heal 3 HP for each Extension it causes. |
-| Searing Mist | FFW | Rare | Offensive | Spell |  | Remove up to 3 Fire from an enemy. |
-| Shadows in the Flame | FFA | Rare | Utility | Spell |  | Conjure 2 spells. |
-| Silent Tide | WFW | Rare | Defensive | Anti-spell |  | Gain 3 Shield. |
-| Siphon | AWAWA | Rare | Offensive | Spell |  | Instant Steal 1. |
-| Siren's Call | WA?AW | Rare | Offensive | Spell |  | Steal 2 Essence from an enemy. |
-| Splotch | AAW | Rare | Offensive | Spell |  | Repaint 3 Random. |
-| Spritz | WW | Rare | Utility | Spell |  | Self-Repaint 2 Random. |
-| Stain | AWW | Rare | Offensive | Power |  | Each turn: Repaint 1 Random. |
-| Steam Cloud | WFW | Rare | Defensive | Spell |  | Apply 1 Dazed to all enemies. Gain 4 Shield. |
-| Stillness | ? | Rare | Defensive | Anti-spell |  | Apply 99 Weaken to all enemies. Durability 1. |
-| Storm Front | AWF | Rare | Defensive | Spell |  | Gain 5 Shield. Gain 2 Thorns this turn. |
-| Storm Legion | AAAF | Rare | Offensive | Spell |  | Randomly deal 1 damage 4 times. |
-| Storm Sermon | A?W?A | Rare | Defensive | Spell |  | Apply 2 Stun to all enemies. Exhaust. |
-| Summoning Word | A | Rare | Utility | Spell |  | Conjure 1 spell. |
-| Surgical Burn | F?A?F | Rare | Offensive | Durability 1 |  | Apply 6 Burn to an enemy. Durability 1. |
-| Tempest | AAA | Rare | Utility | Spell |  | Gain 2 Random next turn. Self-Rearrange 1. |
-| Tempest Veil | AWA | Rare | Defensive | Spell |  | Gain 4 Lasting Shield. |
-| Thermal Burst | FFWF | Rare | Offensive | Spell |  | Deal 2 Left damage to 2 different enemies. |
-| Thieving Wind | AA? | Rare | Offensive | Spell |  | Steal 1 Essence from an enemy. |
-| Tidecaller | A?A | Rare | Utility | Spell |  | Infuse 1 Water. Infuse 1 Any Essence. |
-| Tsunami Ward | WWW | Rare | Defensive | Spell |  | Gain 6 Shield. |
-| Twin Comets | FF | Rare | Offensive | Spell |  | Apply 2 Burn to 2 different enemies. |
-| Undercurrent | WW | Rare | Offensive | Durability 1 |  | Steal up to 2 Water from an enemy. Durability 1. |
-| Vacuum | AAF | Rare | Offensive | Spell |  | Remove up to 3 Air from an enemy. |
-| Water Prison | WWW | Rare | Defensive | Power |  | Each turn: gain 5 Lasting Shield. Your chant holds at most 6 Essence. |
-| Wellspring Rite | ?W | Rare | Defensive | Spell |  | Heal 3 HP. |
-| Whirlpool | AWA | Rare | Offensive | Durability 3 |  | Deal 1 Right damage and apply 1 Weaken to all enemies. Durability 3. |
-| Wild Flame | F?? | Rare | Offensive | Spell |  | Apply 3 Burn to an enemy. |
-| Annihilate | FWA?WF | Legendary | Offensive | Durability 1 |  | Annihilate 1 kind of Essence on all enemies. Durability 1. |
-| Aole's Avatar | WAWAW | Legendary | Utility | Power |  | Each turn: gain 1 Fire; gain 1 Water; gain 1 Air; lose 3 HP. |
-| Aole's Love | FWA | Legendary | Utility | Power |  | Pick 1 Essence. Gain 1 of that Essence each turn. |
-| Calm Waters | W | Legendary | Defensive | Anti-spell |  | Gain 5 Lasting Shield. |
-| Daedalus's Perpetual Motion | FAAF | Legendary | Offensive | Power |  | Each turn: snipe 1. |
-| Daedalus's Trigger | FAF | Legendary | Offensive | Power |  | Your Snipes deal 1 more damage. Snipe 1. |
-| Damnation | ?W?F | Legendary | Defensive | Durability 1 |  | Apply 3 Weaken and apply 2 Dazed to an enemy. Durability 1. |
-| Deep Freeze | W?W | Legendary | Defensive | Durability 1 |  | Apply 2 Stun to all enemies. Gain 10 Lasting Shield. Durability 1. |
-| Desperate Measure | AFA | Legendary | Offensive | Spell |  | Apply 6 Burn to an enemy. Heal 6 HP. Gain 6 max HP. All your spells have Durability 1 this fight. |
-| Disturbance | FWA | Legendary | Offensive | Power |  | Whenever an Essence is added to or removed from your chant after you Chant, deal 1 damage to that Essence of a random enemy. |
-| Dranor's Avatar | FFFFA | Legendary | Offensive | Power |  | Your Release applies 1 Burn to every enemy it hits. Lose 15 HP. |
-| Echoed Voice | AWAF | Legendary | Utility | Power |  | Your first spell each turn is cast twice. |
-| Elemental Fury | F?A?W | Legendary | Offensive | Spell |  | Randomly deal 1 damage 6 times. |
-| Frozen Tomb | WWAW | Legendary | Offensive | Spell | 2 | Apply 2 Stun to an enemy. Repaint 2 Random. Cooldown 2. |
-| Heaven's Gale | AAWA | Legendary | Defensive | Spell |  | Conjure 3 spells. Gain 1 Evasion. |
-| Hurricane | AAAA | Legendary | Offensive | Spell |  | Deal 3 Right damage to all enemies. |
-| Ludwig's Final Touch | WWA?WW | Legendary | Offensive | Spell |  | Steal 3 Essence from an enemy. |
-| Ludwig's Hand | WAW? | Legendary | Offensive | Spell |  | Instant Steal 1. |
-| Ludwig's Knife | AAAFF | Legendary | Offensive | Power |  | Each time you Chant: Instant Steal 1. |
-| Meteor | FFFF | Legendary | Offensive | Spell |  | Deal 5 Right damage to an enemy. |
-| Misdirection | AWAW | Legendary | Defensive | Spell |  | Gain 1 Evasion. |
-| Moonlight on a Still Lake | WW | Legendary | Utility | Spell |  | Duplicate 2. |
-| Open Grimoire | WFWA | Legendary | Utility | Power |  | Add 2 random spells from your spellbook to this fight. |
-| Paintress | WWWW | Legendary | Utility | Spell |  | Wild Repaint 5 Random. |
-| Phoenix Feather | F? | Legendary | Offensive | Spell |  | Apply 2 Burn to an enemy. |
-| Rainbow Bridge | FWA | Legendary | Utility | Spell |  | Conjure 2 spells. Gain 3 Random next turn. |
-| Sky Sovereign | AAWA | Legendary | Utility | Spell |  | Conjure 2 spells. Infuse 2 Random. |
-| Smolder | FFFFF | Legendary | Offensive | Anti-spell | 3 | Deal 3 Right damage and apply 4 Burn to all enemies. Cooldown 3. |
-| Solar Flare | FFAFF | Legendary | Offensive | Durability 2 |  | Deal 3 Right damage and apply 3 Burn to all enemies. Durability 2. |
-| Steam Engine | FWFW | Legendary | Defensive | Power |  | Each time you apply Burn to an enemy, gain 2 Shield. |
-| Steam Titan | FWFW | Legendary | Offensive | Spell |  | Deal 3 Right damage to an enemy. Gain 5 Shield. Apply 2 Burn to it. |
-| Still Air | A | Legendary | Defensive | Anti-spell |  | Gain 1 Evasion. Heal 6 HP. Durability 1. |
-| The Flood | WWWWW | Legendary | Offensive | Spell |  | Deal 1 damage to every Fire of an enemy. |
-| Unholy Fire | F?F | Legendary | Offensive | Spell |  | Apply 4 Burn to an enemy. Lose 2 HP. |
-| World's End | FWA?AW | Legendary | Offensive | Durability 1 |  | Deal 5 Right damage and apply 3 Burn to all enemies. Durability 1. |
-| You Shall Not Pass | WAWA | Legendary | Defensive | Spell |  | Heal 5 HP. Gain 5 Shield. |
+| A Brother's Cluelessness | AFW | Common | Defensive | Spell |  | Gain 1 Shield. Durability 2. After 10 casts, it becomes A Brother's Cleverness. |
+| Adam's Fist | FF | Common | Offensive | Spell |  | Apply 1 Burn. This turn, each time you apply Burn, deal 2 damage to that enemy. |
+| Air | A | Common | Utility | Spell |  | Your Burn cards apply 1 more Burn. Durability 2. |
+| Alcohol | WFF | Common | Utility | Spell |  | Gain 1 Power. Gain 3 Burn. |
+| Aole's Grace | AWA | Common | Utility | Spell |  | Repaint 2 marbles in your chant into Star marbles. |
+| Aole's Magic | AA | Common | Utility | Spell |  | Infuse 1 Star marble. |
+| Backdraft | AFA | Common | Offensive | Spell |  | Remove all Burn from an enemy. Deal 2 damage for each Burn removed. Cooldown 2. |
+| Borrowed Warmth | WWF | Common | Utility | Spell |  | Remove all Burn from an enemy. Heal half as much as was removed. Durability 1. |
+| Burn Them All | FFFF | Common | Offensive | Spell |  | Apply 5 Burn to all enemies, then double their Burn. Durability 1. |
+| Carrot and Stick | WWFF | Common | Defensive | Spell |  | Gain Shield equal to half the damage you dealt this turn. |
+| Chosen One | FAW | Common | Offensive | Spell |  | Deal 3 damage. If it is your only damage card, deal 3 times as much. |
+| Cleansing Flame | WFFF | Common | Offensive | Spell |  | Cleanse. Apply 3 Burn to all enemies for each debuff removed. |
+| Cold Feet | AWA | Common | Utility | Spell |  | Apply 1 Stun. Gain 2 Vulnerable. Durability 1. |
+| Cyclone | WFW | Common | Offensive | Spell |  | For each card with Water you cast this turn: deal 2 damage and gain 2 Shield. |
+| Drop | W | Common | Defensive | Spell |  | Heal 1. Repeatable 2. |
+| Elemental Core | FWA | Common | Offensive | Spell |  | Deal 2 damage. Gain 2 Shield. Heal 1. |
+| Elize's Hesitation | WF | Common | Utility | Spell |  | Charge 1. At 3 Charges: apply 1 Stun. Durability 3. |
+| Energize | AF | Common | Utility | Spell |  | Give 1 Charge to the cards on both sides that have Charges. |
+| Fire Storm | FFA | Common | Utility | Spell |  | Apply 2 Burn. Increases by 2 each time this is cast. |
+| Firelance | FA | Common | Offensive | Spell |  | Apply 2 Burn. |
+| Flicker | F | Common | Offensive | Spell |  | Apply 1 Burn. Repeatable 2. |
+| Focus Fire | AAF | Common | Offensive | Spell |  | Apply 1 Expose and deal 1 damage, 1 time. Increases by 1 time for each Wind in your chant. Cooldown 1. |
+| Forest Fire | AFF | Common | Offensive | Spell |  | Apply 1 Burn. Then every other enemy gains as much Burn as this one has. |
+| Forgery | FAW | Common | Utility | Spell |  | Get 1 random ticket. Self-replace. |
+| Full Glass | WW | Common | Offensive | Spell |  | Deal 5 damage. Take 1 damage. |
+| Geyser | FWF | Common | Offensive | Spell |  | Charge 1. At 3 Charges: deal 20 damage to all enemies. |
+| Glass Cannon | FWA | Common | Offensive | Spell |  | Deal 2 damage for each marble in your chant. Those marbles are gone for the rest of this fight. Durability 1. |
+| Glass Half Full | W | Common | Offensive | Spell |  | Deal 5 damage. 50% chance to take 5 damage. |
+| Gone Like the Wind | AAA | Common | Defensive | Spell |  | Gain 1 Dodge. Durability 1. |
+| Hail | WAA | Common | Offensive | Spell |  | Deal 3 damage. Your Power, the enemy's Expose and Vulnerable, and your carved marbles count double for it. |
+| Heat Armor | WFA | Common | Defensive | Spell |  | Gain 2 Thorns. Gain 2 Shield. |
+| Heat Center | AFA | Common | Utility | Spell |  | Choose an enemy: all Burn (yours too) moves onto it. Durability 1. |
+| Heat Wave | AF | Common | Offensive | Spell |  | Apply 1 Burn to all enemies. |
+| Hemomancy | WAF | Common | Defensive | Spell |  | Take 2 damage. Gain 6 Shield. |
+| Hot Spring | FWW | Common | Defensive | Spell |  | Heal 3. |
+| Implosion | WFFA | Common | Offensive | Spell |  | Deal 1 damage for each marble you own. |
+| Iron Maiden | WWA | Common | Defensive | Spell |  | Gain 1 Thorns. Gain 1 Shield for each Thorns you have. |
+| Laser Beam | FFF | Common | Offensive | Spell |  | Deal 10 damage. Take 3 damage. |
+| Ludwig's Inspiration | FAF | Common | Utility | Spell |  | Carve 2 random marbles in your chant, for good. Durability 1. |
+| Mist | WAW | Common | Defensive | Spell |  | Apply 1 Weakened to all enemies. Gain 2 Shield. |
+| Moth to Flame | AWF | Common | Utility | Spell |  | Choose a burning enemy. This turn, redirect all attacks toward it. Durability 1. |
+| Nila's Blades | WAW | Common | Offensive | Spell |  | Deal 5 damage, plus 1 more time for each Dodge you gained. |
+| Ocean | WWW | Common | Defensive | Spell |  | Gain 5 Shield. |
+| Over Exertion | WFF | Common | Utility | Spell |  | Trigger the cards on both sides, then Silence them for 3 turns. |
+| Paper Cut | A | Common | Offensive | Starter |  | Deal 1 damage and apply 1 Expose. Repeatable 2. |
+| Pressure Cooker | FAF | Common | Offensive | Spell |  | Deal 3 damage. Double against a burning enemy. |
+| Primitive Engine | FFFW | Common | Utility | Spell |  | Trigger the card to the left. Cooldown 2. |
+| Pyrophiliac | FFW | Common | Defensive | Spell |  | Heal 1. This turn, each time you heal, apply 1 Burn to a random enemy. |
+| Rain | WWA | Common | Defensive | Spell |  | Cleanse. Gain 2 Shield. |
+| Rain of Pain | FFF | Common | Offensive | Spell |  | Deal 1 damage 2 times, plus 1 more time for each Fire in your chant. |
+| Refreshing Wind | AAW | Common | Utility | Spell |  | Give 1 Durability back to the card to the left. Durability 1. |
+| Sadistic Nature | FW | Common | Utility | Spell |  | Apply 1 Vulnerable. This turn, heal 1 for each debuff you apply (not Burn). |
+| Sea Sickness | AW | Common | Utility | Spell |  | Apply 1 Weakened to all enemies. |
+| Set Fire to the Rain | WAF | Common | Utility | Spell |  | This turn, each time you cast a card with Water: apply 1 Burn to a random enemy. |
+| Sharp Wind | A | Common | Utility | Spell |  | Apply 1 Expose. Repeatable 2. |
+| Smoke Screen | WF | Common | Defensive | Spell |  | Gain 1 Shield. Apply 1 Weakened. |
+| Snuffing the Candle | AAF | Common | Offensive | Spell |  | Deal 3 damage. Execute at 8 HP or less. |
+| Spark | F | Common | Offensive | Starter |  | Deal 3 damage. Repeatable 2. |
+| Splash | W | Common | Defensive | Starter |  | Gain 2 Shield. Repeatable 2. |
+| Stick and Carrot | FFWW | Common | Offensive | Spell |  | Deal damage equal to your Shield. |
+| Still Lake | AWW | Common | Utility | Spell |  | Silence the cards on both sides. Gain 2 Shield and heal 2 for each card Silenced. |
+| Stoke the Fire | AAFF | Common | Utility | Spell |  | Double an enemy's Burn. Durability 1. |
+| Sun Burn | FFA | Common | Utility | Spell |  | Apply 2 Expose. |
+| Tail Wind | AA | Common | Utility | Spell |  | Get 1 more marble next turn. Repeatable 2. |
+| Thousand Cuts | AAA | Common | Offensive | Spell |  | Deal 1 damage 4 times. |
+| Toxic Wind | FAA | Common | Utility | Spell |  | Apply 1 Vulnerable, 1 Weakened and 1 Expose to all enemies. Cooldown 1. |
+| Updraft | FAA | Common | Defensive | Spell |  | Gain 2 Shield. Get 1 more marble next turn. |
+| Warm Up | FA | Common | Offensive | Spell |  | Deal 0 damage. It grows by 5 each turn it wakes and you don't cast it (back to 0 once cast). |
+| Water Gun | WWF | Common | Offensive | Spell |  | Deal 2 damage, increases by 2 for each spell with Water casted this turn. |
+| Wave | WA | Common | Offensive | Spell |  | Gain 1 Shield. Increases by 1 each time this is cast. |
+| A Daughter's Secret | W | Rare | Utility | Spell |  | Lose 10 max HP (it can kill you). Apply 1 Stun. Durability 1. |
+| Adam's Awakening | FFAW | Rare | Utility | Power |  | Power: your Power adds to the Burn you apply. |
+| Adam's Finger | F | Rare | Offensive | Power |  | Power: choose an enemy. Each turn, apply 1 Burn to it. |
+| Adam's Resolve | F | Rare | Utility | Power |  | Power: each time you damage yourself, gain 1 Power. |
+| All-Out | FFFA | Rare | Utility | Power |  | Power: you deal 30% more damage. You can't gain Shield: your Shield cards deal that much damage instead. |
+| Aole's Last Wish | AAAA | Rare | Utility | Power |  | Power: get 2 more marbles each turn. |
+| Circle of Life | AFW | Rare | Offensive | Spell |  | Deal 3 damage. Each time it kills an enemy, it deals 5 more for the rest of the run. Durability 1. |
+| Crown of Thorns | FWFW | Rare | Utility | Power |  | Power: for every 5 Shield you lose, gain 1 Thorns. |
+| Curse of the Night | AAAW | Rare | Utility | Power |  | Power: the cards on both sides become Bites (deal 4 damage, heal 2). |
+| Endless Well | WWW | Rare | Utility | Power |  | Power: your Shield stays from turn to turn. |
+| Fervor of the First Apostle | WFFW | Rare | Utility | Power |  | Power: your Thorns apply Burn instead of dealing damage. |
+| Flagellum of the First Apostle | AFF | Rare | Utility | Power |  | Power: your Power adds to your Thorns. |
+| Freeze! | AW | Rare | Utility | Spell |  | Apply 1 Stun to every enemy, and to yourself. Durability 1. |
+| Heed My Call | AWF | Rare | Utility | Power |  | Power: whenever you deal damage, deal 1 more. |
+| Hot Blood | FWW | Rare | Utility | Power |  | Power: gain 1 Power for every 20% of your HP that is missing. |
+| Insight of the Pianist | AA | Rare | Utility | Spell |  | Infuse 1 marble of your choice from your bag. |
+| Ludwig's Passion | AFAF | Rare | Utility | Power |  | Power: your spells have a 30% chance to be cast twice. |
+| Might of the First Apostle | FWF | Rare | Offensive | Spell |  | Apply 3 Burn. If it is your first spell this turn, gain 1 Power. |
+| Nila's Quickstep | WA | Rare | Defensive | Spell |  | Gain 1 Dodge and 1 Power. Durability 1. |
+| Random Things Go! | WFA | Rare | Utility | Power |  | Power: gain 1 Power for each Extension. Self-replace. |
+| Steam Gun | FW | Rare | Offensive | Spell |  | Deal 1 damage for each Wind marble you own. Durability 1. |
+| Stream | AWW | Rare | Offensive | Spell |  | Deal 1 damage and gain 1 Shield. Then double it. Durability 3. |
+| Thunderstorm | AWWA | Rare | Offensive | Power |  | Power: each turn, deal 1 damage to a random enemy. It hits 1 time, then 1 more time each turn. |
+| Whim of the Pianist | FA | Rare | Offensive | Spell |  | Deal 3 damage for each carved marble you own. Cooldown 1. |
+| Gaze of the Princess | WFWF | Legendary | Utility | Spell |  | Apply 1 Stun. Durability 2. |
+| Knivel's Innocence | WAA | Legendary | Utility | Spell |  | Gain 1 Shield. Increase Shield by 1 permanently. Durability 3. |
+| Steam Engine | FFW | Legendary | Utility | Spell |  | Trigger the card to the right. Cooldown 1. |
+| A Brother's Cleverness | AFW | Unique | Defensive | Spell |  | Gain 2 Dodge. Durability 2. |
+| Bite | AAW | Unique | Offensive | Spell |  | Deal 4 damage. Heal 2. |
