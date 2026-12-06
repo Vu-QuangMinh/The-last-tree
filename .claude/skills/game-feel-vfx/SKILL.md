@@ -20,7 +20,10 @@ not a better sprite. Use this as a checklist when designing or reviewing any eff
 - `scripts/ui/impact_fx.gd`: enemy hits landing on the player (blue on Shield, red on HP).
 - `scripts/ui/creature.gd`: enemy reactions (`hit()`: jolt, white blinks, hurt face).
 - `fight_screen.gd` `_shake()`: whole-screen jolt.
-- Shaders live inline as `shader_type canvas_item` strings (see `campfire_flame.gd`, `backdrop.gd`).
+- `scripts/ui/fx/energy_pillar.gd` (`EnergyPillar`): procedural 2D glow pillar template built for `gl_compatibility` (dual-layer `ColorRect` shaders: `blend_mix` dark mist backing + `blend_add` 3-tier fake-HDR glow, cached in `static var`, plus soft `Vfx.glow_tex()` additive particles). Supports live parameter tuning persisted automatically per preset in `data/vfx_pillar_params.json`.
+- `scripts/ui/dev/vfx_test_screen.gd` (`VfxTestScreen`): Dev Mode 3-column VFX workbench (left scrollable list, center single preview with Dark/Stage/Light BG & Replay, right live auto-saving parameter sliders — no "Show All" button because the list is meant to grow to ~50 VFX, and no Save button).
+- **Procedural glow visual rules (user preference, 2026-12-06):** no top/bottom elliptical end discs/caps (feather ends smoothly into the backdrop with `smoothstep`); every particle, streak, and edge must look soft and blended into the background (draw streaks/motes with 2-pass stretched/layered `Vfx.glow_tex()`, not hard-edged `draw_line()` or `draw_circle()`).
+- Shaders live inline as `shader_type canvas_item` strings (see `campfire_flame.gd`, `backdrop.gd`, `energy_pillar.gd`).
 
 Extend these rather than adding a parallel system. Read the relevant file before changing an effect.
 
