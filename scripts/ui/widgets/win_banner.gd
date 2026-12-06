@@ -30,13 +30,19 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 50
 	theme = UiTheme.get_theme()
-	var l := UiTheme.heading(text, 76, col)
+	var long := text.length() > 32  # (an event's reward scene says a whole sentence: smaller, on two lines, and it stays longer)
+	var l := UiTheme.heading(text, 52 if long else 76, col)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_constant_override("outline_size", 14)
+	l.add_theme_constant_override("outline_size", 12 if long else 14)
 	l.add_theme_color_override("font_outline_color", Color(0.25, 0.08, 0.02))
-	l.size = Vector2(1920, 200)
-	l.position = Vector2(0, 440 if pic == null else 600)
+	if long:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size = Vector2(1400, 200)
+		l.position = Vector2(260, 440 if pic == null else 640)
+	else:
+		l.size = Vector2(1920, 200)
+		l.position = Vector2(0, 440 if pic == null else 600)
 	if pic != null:
 		pic.position = Vector2(960, 440) - pic.size / 2.0
 		pic.pivot_offset = pic.size / 2.0
@@ -58,7 +64,7 @@ func _ready() -> void:
 	tw.tween_property(l, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate:a", 1.0, 0.2)
 	Audio.play("spell_glow", -2.0)
-	get_tree().create_timer(HOLD).timeout.connect(_end)
+	get_tree().create_timer(HOLD + (text.length() / 22.0 if long else 0.0)).timeout.connect(_end)
 
 
 func _process(dt: float) -> void:

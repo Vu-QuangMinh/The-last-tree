@@ -13,7 +13,7 @@ signal finished(result: String)  # "leave", or "boss" (the trial: a boss of this
 
 const SLOTS := 5
 const REROLLS := 2
-const LEAVES_PER := 20
+const LEAVES_PER := 2
 const ORB_PX := 64.0
 const SLOT_GAP := 14.0
 const TOP_Y := 690.0
@@ -312,7 +312,7 @@ func _result(dmg: int) -> void:
 	if gain > 0 and run != null:
 		run.amber += gain
 		Audio.play("shop_buy", -4.0)
-	var leaves := "\n[color=#a8e07a](+%d Leaves)[/color]" % gain if gain > 0 else ""
+	var leaves := "\n[color=#a8e07a](+%d coins)[/color]" % gain if gain > 0 else ""
 	match dmg:
 		0:
 			_man.laugh()

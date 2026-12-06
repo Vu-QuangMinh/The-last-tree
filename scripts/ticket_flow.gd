@@ -242,6 +242,7 @@ func _use_outside(slot: int, id: String, w: String) -> void:
 			done = not got.is_empty()
 			if done:
 				run.upgrade_card(String(ids[int(got[0])]))
+				await main.ask_shorten()  # (a Shorten card: pick the orb to crack away)
 				said = "%s goes up a level" % run.spell(String(ids[int(got[0])])).get("name", "")
 		"rehearsal":
 			if w != "shop":

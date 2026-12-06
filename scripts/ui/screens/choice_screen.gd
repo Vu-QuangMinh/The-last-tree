@@ -197,9 +197,13 @@ func _centre(k: int) -> Vector2:
 	return hook + Vector2(-sin(float(d.a)), cos(float(d.a))) * (float(HANG_Y[k]) - HANG_TOP + float(d.drop))
 
 
-## The strings: thin, black and tight, from the ceiling to the middle of each artifact (behind it).
+## The strings: thin, black and tight, from the ceiling to the middle of each artifact (behind it). Under each artifact, a
+## soft round shadow on the floor (in its spotlight): it follows the swing, and is smaller and fainter the higher the
+## artifact hangs (so it grows in while the artifact is let down).
 class _Strings extends Control:
 	var screen: ChoiceScreen
+	const SHADOW_W := 130.0  # half-width of the shadow of an artifact hanging just over the floor
+	const SHADOW_H := 26.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -210,7 +214,22 @@ class _Strings extends Control:
 
 	func _draw() -> void:
 		for k in screen._hung.size():
-			draw_line(Vector2(ChoiceScreen.HANG_X[k], ChoiceScreen.HANG_TOP), screen._centre(k), RopeRig.STRING_COLOR, RopeRig.STRING_W, true)
+			var c := screen._centre(k)
+			var near := clampf(1.0 - (ChoiceScreen.HANG_FEET - c.y) / 700.0, 0.0, 1.0)  # (1: just over the floor)
+			if near > 0.0:
+				_soft_oval(Vector2(c.x, ChoiceScreen.HANG_FEET), Vector2(SHADOW_W, SHADOW_H) * (0.55 + 0.45 * near), 0.85 * near)
+			draw_line(Vector2(ChoiceScreen.HANG_X[k], ChoiceScreen.HANG_TOP), c, RopeRig.STRING_COLOR, RopeRig.STRING_W, true)
+
+	## A soft dark oval: a few stacked ovals, wide and faint outside, small and darker in the middle.
+	func _soft_oval(at: Vector2, r: Vector2, alpha: float) -> void:
+		const RINGS := 6
+		for i in RINGS:
+			var f := 1.0 - float(i) / RINGS  # 1 (outermost) .. small
+			var pts := PackedVector2Array()
+			for j in 32:
+				var t := TAU * j / 32.0
+				pts.append(at + Vector2(cos(t) * r.x, sin(t) * r.y) * f)
+			draw_colored_polygon(pts, Color(0.0, 0.0, 0.0, alpha / RINGS * 2.0))
 
 
 ## The cards glow on and off (one after the other), to say "one of these goes".

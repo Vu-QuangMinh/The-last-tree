@@ -50,7 +50,7 @@ const ALL := [
 	{"id": "thornbark", "name": "Thornbark", "aspect": "Defence", "desc": "Thorns 1 every fight.", "cost": 0, "starter": true, "pool": "none", "tier": "common", "icon": "🌵"},
 	{"id": "iron_bark", "name": "Iron Bark", "aspect": "Defence", "desc": "Gain 1 Lasting Shield each turn.", "cost": 0, "starter": true, "pool": "none", "tier": "common", "icon": "🌲"},
 	{"id": "seed_of_life", "name": "Seed of Life", "aspect": "Health", "desc": "Lose a fight: it breaks, and the fight starts over. (Every run starts with it.)", "cost": 0, "starter": true, "pool": "none", "tier": "rare", "icon": "🌼"},
-	{"id": "broken_seed_of_life", "name": "Broken Seed of Life", "aspect": "Health", "desc": "Spent. The merchant can mend it for 100 Leaves.", "cost": 0, "starter": true, "pool": "none", "tier": "rare", "icon": "🥀"},
+	{"id": "broken_seed_of_life", "name": "Broken Seed of Life", "aspect": "Health", "desc": "Spent. The merchant can mend it for 9 coins.", "cost": 0, "starter": true, "pool": "none", "tier": "rare", "icon": "🥀"},
 	{"id": "healing_sap", "name": "Healing Sap", "aspect": "Health", "desc": "Heal 4 after each fight.", "cost": 0, "starter": true, "pool": "none", "tier": "common", "icon": "🍯"},
 	{"id": "mending_moss", "name": "Mending Moss", "aspect": "Health", "desc": "Heal 1 each turn.", "cost": 40, "starter": false, "pool": "none", "tier": "rare", "icon": "🌿"},
 	# ---- rewards

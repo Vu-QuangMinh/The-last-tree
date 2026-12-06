@@ -244,7 +244,7 @@ func _stop() -> void:
 	Audio.play("sfx_coin_bag_spill", 0.0)
 	paid.emit()
 	await get_tree().create_timer(2.2).timeout
-	_result("He slowly wiggles himself back upright, and presses 50 Leaves into your hand. Your ribs are less grateful.", "Thanks... I think?", "stop")
+	_result("He slowly wiggles himself back upright, and presses 5 coins into your hand. Your ribs are less grateful.", "Thanks... I think?", "stop")
 
 
 ## `n` coins thrown up out of `at`: they fall, bounce on the floor, lie there a moment and fade.

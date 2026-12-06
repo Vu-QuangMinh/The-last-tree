@@ -26,7 +26,15 @@ func open_test_mode() -> void:
 	t.fight_requested.connect(func(ids, spells, artifacts, bottles): _test_fight(ids, spells, Callable(), artifacts, bottles))
 	t.event_requested.connect(_test_event)
 	t.custom_requested.connect(_test_custom)
+	t.run_test_requested.connect(_run_test)
 	main._swap(t)
+
+
+## The Run test tab: a whole run where any fight ahead on the map can be jumped to (Main._jump_to, RunSkip).
+func _run_test() -> void:
+	main._test_mode = false
+	main._jump_test = true
+	main.start_run()
 
 
 func _test_event(id: String) -> void:

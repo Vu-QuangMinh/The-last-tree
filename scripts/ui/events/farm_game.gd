@@ -2,7 +2,8 @@ class_name FarmGame
 extends Control
 ## The Farmer's Farm (an event): a shooting gallery in a row of wheat. Heads pop up out of the wheat and slowly sink
 ## back down within HEAD_TIME seconds; a click anywhere on a head shoots it. Goblins (red) and fairies (green) take
-## one shot, a hobgoblin (a goblin twice the size, 1 in 10) takes three. Goblin +1 Leaf, hobgoblin +5, fairy -2.
+## one shot, a hobgoblin (a goblin twice the size, 1 in 10) takes three. A shot draws blood; a head shot dead breaks into
+## pieces like a beaten puppet (no "+1" numbers: the user 2026-12-06). The pay is worked out at the end: RunEvents.farm_reward.
 ## "Ready" is pressed on the page before: here a 3 s countdown, then GAME_TIME seconds (the clock on top blinks red
 ## in the last 5), then `finished` with how many of each you got. The pointer is the crosshair of the snipe spells.
 ## No art yet: everything here is drawn (placeholder shapes until the pictures exist).
@@ -30,7 +31,7 @@ var on_stage := false
 var _t := -COUNTDOWN  # < 0: counting down; 0..GAME_TIME: playing; past it: over
 var _spawn_acc := 0.0
 var _heads: Array = []  # {kind: goblin / hobgoblin / fairy, spot, age, hp, hit_t, dead_t}
-var _pops: Array = []  # floating "+1" / "-2": {at, text, col, age}
+var _fx: Vfx  # (the blood: made again whenever it has run empty and freed itself)
 var _score := {"goblin": 0, "hobgoblin": 0, "fairy": 0}
 var _cursor: AimCursor
 var _last_tick := 99
@@ -162,12 +163,7 @@ func _process(d: float) -> void:
 	for h in _heads:
 		h.age += d
 		h.hit_t = maxf(0.0, h.hit_t - d)
-		if h.dead_t >= 0.0:
-			h.dead_t += d
-	_heads = _heads.filter(func(h): return h.age < HEAD_TIME and (h.dead_t < 0.0 or h.dead_t < 0.35))
-	for p in _pops:
-		p.age += d
-	_pops = _pops.filter(func(p): return p.age < 0.9)
+	_heads = _heads.filter(func(h): return h.age < HEAD_TIME and h.dead_t < 0.0)
 	_tally.text = "Goblins %d   ·   Hobgoblins %d   ·   Fairies %d" % [_score.goblin, _score.hobgoblin, _score.fairy] if _t >= 0.0 else ""
 	queue_redraw()
 
@@ -205,15 +201,32 @@ func _gui_input(ev: InputEvent) -> void:
 		if _hit(h, ev.position):
 			h.hp -= 1
 			h.hit_t = 0.25
+			var at: Vector2 = ev.position
+			_bleed(at, (at - c).normalized() + Vector2(0, -0.4), h, h.hp <= 0)  # (it sprays out of the wound, away from the head)
 			if h.hp <= 0:
 				h.dead_t = 0.0
 				_score[h.kind] += 1
-				var gain := {"goblin": "+1", "hobgoblin": "+5", "fairy": "-2"}[h.kind] as String
-				_pops.append({"at": c, "text": gain, "col": Color(1, 0.4, 0.35) if h.kind == "fairy" else Color(1, 0.9, 0.35), "age": 0.0})
+				_break(h)
 				Audio.play("sfx_damage_hit", -4.0, 1.4 if h.kind == "fairy" else 1.0)
 			else:
 				Audio.play("sfx_damage_hit", -8.0, 0.8)
 			return
+
+
+## Blood flies off where the shot hit (a fairy's is a pale glowing green), more of it on the killing shot.
+func _bleed(at: Vector2, dir: Vector2, h: Dictionary, kill: bool) -> void:
+	if not is_instance_valid(_fx):
+		_fx = Vfx.make(self, 5)
+	var col := Color(0.6, 1.0, 0.55) if h.kind == "fairy" else Color(0.62, 0.04, 0.04)
+	_fx.splash(at, dir, col, (1.3 if h.kind == "hobgoblin" else 0.9) * (1.0 if kill else 0.55), 0.0, false)
+
+
+## A head shot dead breaks into pieces, as a beaten puppet does (PuppetShatter): they fall into the wheat.
+func _break(h: Dictionary) -> void:
+	var art: Texture2D = UiSkin.tex("event_%s_head" % h.kind)
+	if art == null:
+		return
+	PuppetShatter.spawn_picture(self, art, _art_rect(h, art), _feet - 20.0)
 
 
 func _end() -> void:
@@ -238,20 +251,24 @@ func _draw() -> void:
 	for h in _heads:
 		_draw_head(h)
 	_draw_wheat()  # (in front of the heads: they come up out of it)
-	for p in _pops:
-		var a: float = 1.0 - p.age / 0.9
-		var f := get_theme_default_font()
-		draw_string(f, p.at + Vector2(-30, -60 - 50.0 * p.age), p.text, HORIZONTAL_ALIGNMENT_CENTER, 60, 40, Color(p.col, a))
+
+
+## The painted row of wheat, laid side by side right across the stage, edge to edge (the event's stage shows the very
+## same field from its first moment: EventStage, layout "wheat"). false: no picture.
+static func draw_wheat_row(ci: CanvasItem, feet: float) -> bool:
+	var row: Texture2D = UiSkin.tex("event_wheat_row")
+	if row == null:
+		return false
+	var w := float(row.get_width()) * WHEAT_H / float(row.get_height())
+	var x := -w * 0.35
+	while x < 1920.0:
+		ci.draw_texture_rect(row, Rect2(x, feet - WHEAT_H, w, WHEAT_H), false)
+		x += w * 0.92
+	return true
 
 
 func _draw_wheat() -> void:
-	var row: Texture2D = UiSkin.tex("event_wheat_row")  # (the painted row, laid side by side across the field)
-	if row != null:
-		var w := float(row.get_width()) * WHEAT_H / float(row.get_height())
-		var x := 170.0
-		while x < 1750.0:
-			draw_texture_rect(row, Rect2(x, _feet - WHEAT_H, w, WHEAT_H), false)
-			x += w * 0.92
+	if draw_wheat_row(self, _feet):
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7  # (the same field every frame)

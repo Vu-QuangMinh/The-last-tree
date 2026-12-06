@@ -641,54 +641,89 @@ func test_rewritten_events() -> void:
 		if run.resolve_unknown() == "event":
 			assert_true(2 in MapEvents.get_event(run.current_node().event).acts, "only events made for Act 2 (or every act)")
 	run.act = 1
-	# the Whispering Well: 50 Leaves on the button (greyed out without them), a fixed ticket (a Mystery Ticket), offered on its own scene
-	var pay := _ev_opt("well", "Toss in 50 Leaves")
-	run.amber = 40
+	# the Whispering Well (rewritten 2026-12-05): 2 coins clear the water (heal 10, greyed out without them)
+	var pay := _ev_opt("well", "Drop 2 coins in the well")
+	run.amber = 1
 	assert_true(not run.can_choose(pay))
-	run.amber = 60
-	var res := run.event_outcome(pay)
-	assert_eq(run.amber, 10)
-	assert_eq(String(res.get("ticket", "")), "mystery", "the well's ticket is always the same one")
-	assert_true(run.tickets.is_empty(), "it is offered, not put in your slots")
-	assert_true(String(res.text).contains("Mystery Ticket"), "the words say what happened")
-	# with a Ticket of Discount waiting, the well asks half (25 Leaves), and the discount is spent
-	run.amber = 60
-	run.discount_ready = true
-	run.event_outcome(pay)
-	assert_eq(run.amber, 35, "half price")
-	assert_true(not run.discount_ready, "the discount is spent")
-	# drink: heal 10, and one of your active spells needs 1 more Water (the well's grudge); jump in: 15 damage and a curse
+	run.amber = 3
 	run.player.hp = 20
-	var drink := run.event_outcome(_ev_opt("well", "Drink from it"))
+	run.event_outcome(pay)
+	assert_eq(run.amber, 1)
+	assert_eq(run.player.hp, 30.0, "the cleared water heals 10")
+	# drink it as it is: heal 10, and Weakened for 3 turns in your next fight (told again in the reward scene)
+	run.player.hp = 20
+	var drink := run.event_outcome(_ev_opt("well", "Drink from the well"))
 	assert_eq(run.player.hp, 30.0)
-	assert_true(drink.curse_card and drink.has("soaked") and String(run.burdens.get(drink.soaked, "")).ends_with("W"))
-	assert_eq(drink.ok, "Oh no, something is wrong here")
-	run.burdens.clear()
-	run.player.hp = 30
+	assert_eq(int(run.marble_start.get("weak", 0)), 3, "Weakened 3 waits for the next fight")
+	assert_true(String(drink.get("banner", "")).contains("Weakened"), "the reward scene says it")
+	var mr := run.marble_run()
+	var mf := MarblesFight.new()
+	mf.setup(mr, ["ashling"])
+	assert_eq(mf.weak, 3, "the fight starts with you Weakened for 3 turns")
+	# jump in: the Ghost of the Well, in your active row at once, bound there
 	var jump := run.event_outcome(_ev_opt("well", "Jump in"))
-	assert_eq(run.player.hp, 15.0)
-	assert_true(jump.has("artifact") and not run.pending_curses.is_empty(), "a cursed find: a carnival artifact, and a curse on a spell")
+	assert_eq(String(jump.get("bound", "")), "ghost_of_the_well")
+	assert_true("ghost_of_the_well" in run.loadout, "it takes a slot in the active row")
+	assert_true("binding" in run.curses.get("ghost_of_the_well", []), "with the Curse of Binding")
+	assert_true(not run.drop_spell("ghost_of_the_well", false), "it can't leave the row")
+	assert_true("ghost_of_the_well" in run.loadout)
+	assert_true(String(jump.get("banner", "")).contains("ghost"))
+	# walk away: it ends there, nothing given
+	assert_true(_ev_opt("well", "Walk away").get("leave", false))
 	# the Lost Sprite: an elite of this act, and 2 Air to start it with
-	var help := run.event_outcome(_ev_opt("lost_sprite", "Help him"))
+	var help := run.event_outcome(_ev_opt("lost_sprite", "Help her"))
 	assert_eq(help.fight.kind, "elite")
 	var g := run.make_fight(["ashling"])
 	assert_eq(g.player.stock.filter(func(s): return s.el == "A").size() >= 2, true)
 	assert_true(run.fight_gift.is_empty())
-	# the Hollow Stump: the bottle you throw in is gone; greyed out with none
-	var throw := _ev_opt("hollow_stump", "Throw in a bottle")
-	run.player.bottles = []
-	assert_true(not run.can_choose(throw))
-	run.player.bottles = ["fire_flask"]
-	run.event_outcome(throw, 0)
-	assert_true(not ("fire_flask" in run.player.bottles))
+	# the Hollow Stump: reaching in always finds the marble ticket and costs 3-5 HP; a marble thrown in comes back carved
+	var hp0 := run.player.hp
+	var reach := run.event_outcome(_ev_opt("hollow_stump", "Reach in"))
+	assert_eq(String(reach.get("ticket", "")), "marble")
+	assert_true(hp0 - run.player.hp >= 3.0 and hp0 - run.player.hp <= 5.0)
+	var throw := _ev_opt("hollow_stump", "Throw in a marble")
+	run.marble_bag = []
+	assert_true(not run.can_choose(throw), "no marbles: greyed out")
+	run.marble_bag = [{"c": "F", "sym": "sword"}, {"c": "F", "sym": ""}, {"c": "W", "sym": ""}]
+	assert_true(run.can_choose(throw))
+	assert_true(run.stump_trade("A").is_empty(), "no Wind marble to throw")
+	var back := run.stump_trade("F")
+	assert_eq(String(back.c), "F")
+	assert_true(String(back.sym) != "", "it comes back carved")
+	assert_eq(run.marble_bag.size(), 3)
+	assert_true(run.marble_bag.any(func(m): return String(m.c) == "F" and String(m.sym) == "sword"), "the plain one went in, not the carved one")
 	assert_true(not ("broken_bottle" in Bottles.random(run.rng, 30)), "broken bottles are never offered")
 	# the Bard: "Can I have it?" opens a second page; the lute, once you have it, keeps the Bard away
 	var ask := _ev_opt("bard", "Can I have it?")
 	assert_eq(ask.next.options.size(), 2)
-	run.amber = 100
+	run.amber = 10
 	run.event_outcome(ask.next.options[0])
 	assert_true("nice_lute" in run.artifacts and run.amber == 0)
 	assert_eq(Artifacts.get_def("nice_lute").tier, "common")
+
+
+func test_run_test_jumps_to_a_fight_winning_the_ones_on_the_way() -> void:
+	var run := RunState.new()
+	run.setup(db, ["fire_ball"], [], 7)
+	run.new_map()
+	var tg := RunSkip.targets(run)
+	assert_true(not tg.is_empty(), "fights ahead can be jumped to")
+	var far: Vector2i = tg[0]
+	for v in tg:
+		if v.x > far.x and String(run.map[v.x][v.y].type) != "boss":
+			far = v
+	var path := RunSkip.path_to(run, far.x, far.y)
+	assert_eq(path.size(), far.x + 1, "one room a floor, from the first floor")
+	assert_eq(path[-1], far)
+	var fights := path.slice(0, path.size() - 1).filter(func(p): return String(run.map[p.x][p.y].type) in ["fight", "elite"]).size()
+	var coins := run.amber
+	var said := RunSkip.walk_to(run, far.x, far.y)
+	assert_eq([run.row + 1, far.y in run.choices()], [far.x, true], "you stand just before it, one step away")
+	assert_eq(said.filter(func(l): return String(l).contains(" won: ")).size(), fights)
+	assert_eq(run.kills > 0, fights > 0)
+	assert_true(run.amber >= coins + fights, "the fights on the way paid their coins")
+	assert_eq(run.player.hp, run.player.max_hp, "no damage on the way")
+	assert_eq(RunSkip.path_to(run, run.row, run.col), [], "nothing behind you")
 
 
 func test_farmers_farm_pays_per_head() -> void:
@@ -697,10 +732,11 @@ func test_farmers_farm_pays_per_head() -> void:
 	var run := RunState.new()
 	run.setup(db, ["fire_ball"], [], 3)
 	run.amber = 5
-	var res := run.farm_reward(10, 2, 3)  # 10 + 5 x 2 - 2 x 3
-	assert_eq([res.total, run.amber], [14, 19])
-	assert_true(String(res.text).contains("10 goblins"))
-	run.amber = 2
+	var res := run.farm_reward(30, 4, 1)  # 30 + 5 x 4 - 2 x 1 = 48 sacks, a coin per 20 (2026-12-06: half of before)
+	assert_eq([res.total, run.amber], [2, 7])
+	assert_true(String(res.text).contains("30 goblins (30 sacks)") and String(res.text).contains("48 sacks"), "the farmer shows his sums")
+	assert_eq(run.farm_reward(5, 0, 0).total, 1, "a little help still earns a coin")
+	run.amber = 0
 	run.farm_reward(0, 0, 3)
 	assert_eq(run.amber, 0, "fairies can cost Leaves, but never below 0")
 
@@ -718,12 +754,51 @@ func test_climate_change_rewards_follow_the_water() -> void:
 	var before := run.artifacts.size()
 	run.event_outcome(give, -1, "water_wall")
 	if ww == 1:
-		assert_eq(run.amber, 50)
+		assert_eq(run.amber, 5)
 	elif ww == 2:
 		assert_eq(run.artifacts.size(), before + 1, "2 Water: a common artifact")
 		assert_eq(Artifacts.get_def(run.artifacts[-1]).tier, "common")
 	assert_true(Artifacts.is_curse("ever_thirsting") and Artifacts.get_def("ever_thirsting").pool == "none", "found nowhere else")
 	# Ever Thirsting: no Water lost any more; picking it up curses a spell instead (see test_curses)
+
+
+## Your Burn is blocked by your Shield (the user 2026-12-05): it bites before last turn's Shield goes.
+func test_your_burn_hits_shield_first() -> void:
+	var run := RunState.new()
+	run.setup(db, ["fire_ball"], [], 3)
+	var mf := MarblesFight.new()
+	mf.setup(run.marble_run(), ["ashling"])
+	var hp := mf.run.hp
+	mf.burn = 3
+	mf.block = 2
+	mf.vulnerable = 2
+	mf._start_turn()
+	assert_eq(mf.run.hp, hp - 1, "Shield 2 takes 2 of Burn 3, and Vulnerable doesn't add to it")
+	assert_eq(mf.burn, 2)
+
+
+## The Mushroom Ring (the user 2026-12-05): green / red / blue 30% each, golden 10%.
+func test_mushroom_ring_colours() -> void:
+	var eat := _ev_opt("mushroom_ring", "Eat a mushroom")
+	var outs: Array = eat.outcomes
+	assert_eq(outs.map(func(o): return o.chance), [0.3, 0.3, 0.3, 0.1])
+	var run := RunState.new()
+	run.setup(db, ["fire_ball"], [], 3)
+	var one := func(k: int) -> Dictionary: return run.event_outcome({"label": "Eat a mushroom", "outcomes": [outs[k].merged({"chance": 1.0}, true)]})
+	run.player.max_hp = 40
+	run.player.hp = 40
+	one.call(0)
+	assert_eq([run.player.hp, run.player.max_hp], [35.0, 45.0], "green: 40/40 becomes 35/45")
+	one.call(1)
+	assert_eq(int(run.marble_start.get("might", 0)), 1, "red: 1 Might next fight")
+	assert_eq(run.burn_next, 3, "red: and 3 Burn")
+	run.player.hp = 30
+	one.call(2)
+	assert_eq(run.player.hp, 35.0, "blue: heal 5")
+	run.amber = 7
+	var g: Dictionary = one.call(3)
+	assert_eq(run.amber, 14, "golden: coins doubled")
+	assert_true(String(g.text).contains("+7 coins"))
 
 
 func test_church_of_aole() -> void:
@@ -871,7 +946,12 @@ func test_abandoned_camp() -> void:
 	assert_eq(run.player.hp, 10.0 + floorf(50 * RunState.REST_HEAL * 0.5), "half a campfire's rest")
 	assert_true(not String(res.text).contains("{n}"))
 	run.spellbook = ["fire_ball"]
-	assert_true(not run.can_choose(ev.options[0]), "fusing needs two spells")
+	assert_true(not run.can_choose(ev.options[0]), "studying needs a card that can still go up a level")
+	run.spellbook = ["spark"]
+	assert_true(run.can_choose(ev.options[0]))
+	var up := run.event_outcome(ev.options[0], -1, "spark")
+	assert_eq(int(run.card_levels.get("spark", 0)), 1, "studying by the fire upgrades the card you picked")
+	assert_true(not String(up.text).contains("{spell}"))
 
 
 func test_rolling_bear_event() -> void:
@@ -880,7 +960,7 @@ func test_rolling_bear_event() -> void:
 	run.amber = 0
 	run.player.hp = 30
 	run.bear_choice("stop")
-	assert_eq([run.amber, run.player.hp], [50, 25.0])
+	assert_eq([run.amber, run.player.hp], [5, 25.0])
 	run.bear_choice("away")
 	assert_eq(run.due_events, {"bear_revenge": 3})
 	assert_true(MapEvents.get_event("bear_revenge").get("hidden", false) and 3 in MapEvents.get_event("bear_revenge").acts)
@@ -899,8 +979,8 @@ func test_overgrown_vine_follows_the_spell_category() -> void:
 	run.amber = 0
 	run.player.hp = 20
 	var r1 := run.event_outcome(cast, -1, "fire_ball")  # Offensive: Fire Ball is FF
-	assert_eq(run.amber, 30, "15 Leaves for each of its 2 Essence")
-	assert_true(String(r1.text).contains("30 Leaves"))
+	assert_eq(run.amber, 2, "1 coin for each of its 2 Essence")
+	assert_true(String(r1.text).contains("2 coins"))
 	run.event_outcome(cast, -1, "water_wall")  # Defensive: Water Wall is WW
 	assert_eq(run.player.hp, 24.0, "2 HP for each of its 2 Essence")
 	var res := run.event_outcome(cast, -1, "tailwind")  # Utility
@@ -939,7 +1019,7 @@ func test_elemental_fishing_pays_per_fish() -> void:
 	run.setup(db, ["fire_ball"], [], 3)
 	run.amber = 0
 	var res := run.fish_reward(1, 2, 3)  # 10 + 12 + 12
-	assert_eq([res.total, run.amber], [34, 34])
+	assert_eq([res.total, run.amber], [3, 3])  # (a tenth of 34)
 	assert_true(String(res.text).contains("1 big fish,"))
 
 
@@ -2009,7 +2089,7 @@ func test_seed_of_life_restores_the_fight_start_and_breaks() -> void:
 	assert_eq(run.player.bottles, ["fire_flask"], "bottles as they were")
 	assert_true("broken_seed_of_life" in run.artifacts and not ("seed_of_life" in run.artifacts))
 	assert_true(not run.can_revive(), "only once")
-	assert_true(run.shop_stock().any(func(it): return it.kind == "mend_seed" and it.price == 100))
+	assert_true(run.shop_stock().any(func(it): return it.kind == "mend_seed" and it.price == RunState.SEED_MEND_PRICE))
 	run.mend_seed()
 	assert_true("seed_of_life" in run.artifacts)
 
@@ -3077,7 +3157,7 @@ func test_merchant_quests_one_favour_a_visit() -> void:
 	MerchantQuests.visit(q)
 	assert_eq(MerchantQuests.mode(q, [], false), "drunk", "drunk from the visit after the third favour")
 	var cheap := run.shop_stock(MerchantQuests.DISCOUNT)
-	assert_eq(cheap.filter(func(it): return it.kind == "heal")[0].price, 36, "10% off")
+	assert_eq(cheap.filter(func(it): return it.kind == "heal")[0].price, roundi(RunState.PRICES.heal * 0.9), "10% off")
 
 
 func test_matron_and_retainer_drop_the_quest_items() -> void:
@@ -3301,3 +3381,33 @@ func test_blind_hides_the_slot_machine_and_wears_off() -> void:
 	assert_eq(g.player.burn, 2, "an enemy's Burn on you")
 	g._cleanse("burn")
 	assert_eq(g.player.burn, 0, "Bandage cures it")
+
+
+func test_campfire_upgrades_a_card() -> void:
+	var run := RunState.new()
+	run.setup(db, ["fire_ball"], [], 3)
+	run.spellbook = ["spark"]
+	assert_eq(run.upgradable_cards(), ["spark"])
+	run.upgrade_card("spark")
+	run.upgrade_card("spark")
+	assert_eq(int(run.card_levels.get("spark", 0)), 2)
+	assert_true(run.upgradable_cards().is_empty(), "at its last level: the campfire's Upgrade is greyed out")
+
+
+func test_shorten_upgrade_cracks_an_orb_away() -> void:
+	var run := RunState.new()
+	run.setup(db, ["fire_ball"], [], 3)
+	run.spellbook = ["primitive_engine"]
+	run.loadout = ["primitive_engine"]
+	assert_eq(String(run.spell("primitive_engine").pattern), "FFFW")
+	assert_true(run.shorten_pending().is_empty())
+	run.upgrade_card("primitive_engine")
+	assert_eq(run.shorten_pending(), ["primitive_engine"], "upgraded: it waits for the orb to crack")
+	assert_eq(String(run.spell("primitive_engine").desc), String(MarbleCards.card("primitive_engine", 0).text), "its words don't change")
+	run.shorten("primitive_engine", 3)  # the W
+	assert_eq(String(run.spell("primitive_engine").pattern), "FFF")
+	assert_true(run.shorten_pending().is_empty())
+	run.upgrade_card("primitive_engine")
+	run.shorten("primitive_engine", 0)
+	assert_eq(String(run.spell("primitive_engine").pattern), "FF")
+	assert_eq(String(run.marble_run().patterns.get("primitive_engine", "")), "FF", "the fight uses the shortened pattern")

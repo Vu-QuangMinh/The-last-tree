@@ -328,5 +328,7 @@ static func plain(mf: MarblesFight, c: Dictionary, t: StageFight.Foe, all: bool)
 		mf.burn += int(p.sburn)
 	if p.has("svuln"):
 		mf.vulnerable = maxi(mf.vulnerable, int(p.svuln) + 1)
+	if p.has("sweak"):
+		mf.weak = maxi(mf.weak, int(p.sweak) + 1)  # (+1 like svuln: it ticks down after this turn's enemy phase)
 	if p.has("next"):
 		mf.next_extra += int(p.next)

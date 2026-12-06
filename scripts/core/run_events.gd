@@ -60,11 +60,15 @@ static func resolve_unknown(run: RunState) -> String:
 
 
 static func can_choose(run: RunState, opt: Dictionary) -> bool:
-	if opt.has("outcomes") or opt.has("next") or opt.has("minigame") or opt.has("by_water") or opt.has("by_kind") or opt.has("recycle") or opt.has("fuse"):
+	if opt.has("outcomes") or opt.has("next") or opt.has("minigame") or opt.has("by_water") or opt.has("by_kind") or opt.has("recycle") or opt.has("fuse") or opt.has("upgrade_pick"):
 		if opt.has("recycle"):
 			return not recyclable(run, String(opt.recycle)).is_empty()
 		if opt.has("fuse"):
 			return run.fusable().size() >= 2
+		if opt.get("stump_marble", false) and run.marble_bag.is_empty():
+			return false
+		if opt.has("upgrade_pick"):
+			return not run.upgradable_cards().is_empty()
 		if waxable_spots(run) < int(opt.get("wax", 0)):
 			return false
 		if giftable_artifacts(run).size() < int(opt.get("pick_artifact", 0)):
@@ -181,15 +185,21 @@ static func event_outcome(run: RunState, opt: Dictionary, bottle_at := -1, spell
 		res.curse_card = false
 	if out.has("then"):
 		res.then = out.then
+	if out.has("banner"):
+		res.banner = String(out.banner)  # (after its words: the reward scene, these words big in the spinning light)
 	for d in out.get("do", []):
 		if waived != "" and String(d.op) in RunState.PRICE_OPS:
 			continue
 		match String(d.op):
+			"upgrade_spell":  # (the spell you picked goes up a level: the Abandoned Camp, 2026-12-05)
+				res.text = String(res.text).replace("{spell}", run.spell(spell_id).get("name", "Your spell"))
+				run.upgrade_card(spell_id)
 			"lose_spell":
 				res.text = String(res.text).replace("{spell}", run.spell(spell_id).get("name", "Your spell"))
 				run.spellbook.erase(spell_id)
 				run.loadout.erase(spell_id)
 				run.seals.erase(spell_id)
+				run.shorts.erase(spell_id)
 				run.burdens.erase(spell_id)
 				run.inverted.erase(spell_id)
 			"ticket":
@@ -201,6 +211,20 @@ static func event_outcome(run: RunState, opt: Dictionary, bottle_at := -1, spell
 						res.overflow.append(b)
 			"burn_next":
 				run.burn_next += int(d.n)
+			"weak_next":  # (you are Weakened for n turns in your next fight: the Whispering Well's water)
+				run.marble_start.weak = maxi(int(run.marble_start.get("weak", 0)), int(d.n))
+			"bind_card":  # (a card that takes a slot in your active row at once, with the Curse of Binding: the Ghost of the Well)
+				var bid := String(d.id)
+				if not (bid in run.spellbook):
+					run.spellbook.append(bid)
+				if not (bid in run.loadout):
+					if run.loadout.size() >= run.active_slots():
+						var free := run.loadout.filter(func(x): return not ("binding" in run.curses.get(x, [])))
+						if not free.is_empty():
+							run.loadout.erase(free[free.size() - 1])  # (the last free one goes to the backpack)
+					run.loadout.append(bid)
+				RunCurses._mark_curse(run, bid, "binding")
+				res.bound = bid
 			"grudge":
 				run.due_events[String(d.event)] = int(d.n)
 			"soak":
@@ -278,7 +302,14 @@ static func event_outcome(run: RunState, opt: Dictionary, bottle_at := -1, spell
 				res.text = String(res.text).replace("{n}", str(hn))
 			"max_hp":
 				run.player.max_hp += float(d.n)
-				run.player.heal(float(d.n))
+				if d.get("heal", true):
+					run.player.heal(float(d.n))
+			"might_next":  # (you start your next fight with n Might: the red mushroom)
+				run.marble_start.might = int(run.marble_start.get("might", 0)) + int(d.n)
+			"amber_double":  # (your coins are doubled: the golden mushroom)
+				var had := run.amber
+				run.amber += had
+				res.text = String(res.text).replace("{n}", str(had))
 			"amber":
 				var an := _per_element(run, d, spell_id)
 				run.amber += an
@@ -290,9 +321,13 @@ static func event_outcome(run: RunState, opt: Dictionary, bottle_at := -1, spell
 					run.gain_artifact(a[0].id)
 					res.artifact = a[0].id
 				if cursed:
-					var cz := run.curse()
-					if not cz.is_empty() and not cz.get("blocked", false):
-						run.curse_note = "%s on %s." % [RunState.CURSE_NAMES[cz.kind], run.spell(String(cz.spell)).get("name", cz.spell) if cz.kind != "separation" else String(cz.fused.name)]
+					var notes := []
+					for ci in int(d.get("curses", 1)):  # (the Cursed Idol: 2, the user 2026-12-06)
+						var cz := run.curse()
+						if not cz.is_empty() and not cz.get("blocked", false):
+							notes.append("%s on %s." % [RunState.CURSE_NAMES[cz.kind], run.spell(String(cz.spell)).get("name", cz.spell) if cz.kind != "separation" else String(cz.fused.name)])
+					if not notes.is_empty():
+						run.curse_note = " ".join(notes)
 			"gift":
 				run.fight_gift.append_array(d.els)
 			"learn_spell":
@@ -332,35 +367,46 @@ static func _per_element(run: RunState, d: Dictionary, spell_id: String) -> int:
 
 static func bear_choice(run: RunState, what: String) -> void:
 	if what == "stop":
-		run.amber += 50
+		run.amber += 5
 		run.player.take_effect(5.0)
 	elif what == "away":
 		run.due_events["bear_revenge"] = 3
 
 
 static func fish_reward(run: RunState, big: int, medium: int, small: int) -> Dictionary:
-	var total := 10 * big + 6 * medium + 4 * small
+	var total := roundi((10 * big + 6 * medium + 4 * small) / 10.0)  # (a tenth: money is tight, the user 2026-12-05)
 	run.amber += total
 	var text := "The old man counts the catch on his bony fingers. \"%d big fish, %d medium and %d small.\" " % [big, medium, small]
 	if total > 0:
-		text += "\"That's %d Leaves' worth of fish. Here, take them, you've earned them.\" He presses the Leaves into your hand, then starts on a small one, raw." % total
+		text += "\"That's %d coins' worth of fish. Here, take them, you've earned them.\" He presses the coins into your hand, then starts on a small one, raw." % total
 	else:
 		text += "\"Nothing at all? Oh well.\" He goes back to staring at the water. \"Another two hundred years it is.\""
 	return {"total": total, "text": text}
 
 
+const FARM_SACKS_PER_COIN := 20
+
+
 static func farm_reward(run: RunState, goblins: int, hobgoblins: int, fairies: int) -> Dictionary:
-	var total := goblins + 5 * hobgoblins - 2 * fairies
+	# In sacks of wheat: a goblin eats 1 sack, a hobgoblin 5, a hurt fairy costs 2; 1 coin for every 20 sacks saved
+	# (half of what it was: the user 2026-12-06). The farmer says it before the game and works it out after.
+	var raw := goblins + 5 * hobgoblins - 2 * fairies
+	var total := signi(raw) * maxi(1, roundi(absf(raw) / float(FARM_SACKS_PER_COIN))) if raw != 0 else 0
 	run.amber = maxi(0, run.amber + total)
-	var count := "The farmer counts on his fingers. \"Let's see: %d goblin%s, %d hobgoblin%s and... %d fair%s.\" " % [
-		goblins, "" if goblins == 1 else "s", hobgoblins, "" if hobgoblins == 1 else "s", fairies, "y" if fairies == 1 else "ies"]
+	var parts: Array[String] = ["%d goblin%s (%d sack%s)" % [goblins, "" if goblins == 1 else "s", goblins, "" if goblins == 1 else "s"],
+		"%d hobgoblin%s (%d sacks)" % [hobgoblins, "" if hobgoblins == 1 else "s", 5 * hobgoblins]]
+	var sum := "%s and %s" % parts
+	if fairies > 0:
+		sum += ", less %d fair%s (%d sacks)" % [fairies, "y" if fairies == 1 else "ies", 2 * fairies]
+	var count := "The farmer counts on his fingers. \"Let's see: %s. That's %d sack%s of wheat saved, at a coin for every %d.\" " % [
+		sum, raw, "" if absi(raw) == 1 else "s", FARM_SACKS_PER_COIN]
 	var say := ""
 	if total > 0:
-		say = "\"That comes to %d Leaves. You've earned every one of them.\" He presses them into your hand." % total
+		say = "\"That comes to %d coin%s. You've earned every one of them.\" He presses them into your hand." % [total, "" if total == 1 else "s"]
 	elif total == 0:
 		say = "\"That comes to nothing at all. Well, thank you for trying, I suppose.\""
 	else:
-		say = "\"That's %d Leaves you owe me, I'm afraid. The fairies' families will need them more than you.\" He holds out his hat." % -total
+		say = "\"That's %d coins you owe me, I'm afraid. The fairies' families will need them more than you.\" He holds out his hat." % -total
 	if fairies == 0 and goblins + hobgoblins > 0:
 		say += " \"And not a single fairy hurt. Bless you.\""
 	return {"total": total, "text": count + say}
@@ -421,7 +467,7 @@ static func _do_event_option(run: RunState, opt: Dictionary) -> Dictionary:
 			return {"text": "You heal %d." % run.player.heal(n)}
 		"amber":
 			run.amber += n
-			return {"text": "+%d Leaves." % n}
+			return {"text": "+%d coins." % n}
 		"max_hp":
 			run.player.max_hp += n
 			run.player.hp += n
@@ -444,13 +490,13 @@ static func _do_event_option(run: RunState, opt: Dictionary) -> Dictionary:
 					got.append(Bottles.get_def(b).name)
 			if got.is_empty():
 				run.amber += opt.get("amber", 0)
-				return {"text": "Your bottle slots are full. You keep your Leaves."}
+				return {"text": "Your bottle slots are full. You keep your coins."}
 			return {"text": "You take: %s." % ", ".join(got)}
 		"spell":
 			var pool := run.unlocked_spells.filter(func(sid): return not (sid in run.spellbook) and run.db.get_spell(sid).get("rarity", "") == opt.rarity and not run.db.get_spell(sid).get("starter", false))
 			if pool.is_empty():
 				run.amber += opt.get("amber", 0)
-				return {"text": "There was nothing left to learn. You keep your Leaves."}
+				return {"text": "There was nothing left to learn. You keep your coins."}
 			var id: String = pool[run.rng.randi() % pool.size()]
 			run.learn_spell(id)
 			return {"text": "You learn %s." % run.db.get_spell(id).name, "spell": id}
@@ -464,9 +510,9 @@ static func _do_event_option(run: RunState, opt: Dictionary) -> Dictionary:
 			run.amber += n
 			var c := Artifacts.offer(run.unlocked_artifacts, run.artifacts, run.rng, 1, "curse")
 			if c.is_empty():
-				return {"text": "+%d Leaves." % n}
+				return {"text": "+%d coins." % n}
 			run.gain_artifact(c[0].id)
-			return {"text": "+%d Leaves, and %s clings to you: %s" % [n, c[0].name, c[0].desc]}
+			return {"text": "+%d coins, and %s clings to you: %s" % [n, c[0].name, c[0].desc]}
 		"gamble":
 			if run.rng.randf() < 0.5:
 				run.player.heal(run.player.max_hp)

@@ -6,15 +6,16 @@ extends Control
 signal node_chosen(col: int)
 signal codex_pressed
 signal test_room_chosen(room: Dictionary)  # Dev Mode: Room Test
+signal jump_chosen(floor_idx: int, col: int)  # Test mode's Run test: a fight further ahead was clicked (RunSkip)
 signal menu_requested  # Main Menu from the pause menu (the run is saved on the map)
 
 ## type -> [icon, name, ring colour, description]
 const LOOK := {
-	"fight": ["⚔", "Fight", Color(0.45, 0.36, 0.28), "A normal fight. Rewards: a spell and Leaves."],
-	"elite": ["👹", "Elite", Color(0.75, 0.15, 0.12), "A tough fight. Rewards: a spell (better odds), an artifact and more Leaves."],
+	"fight": ["⚔", "Fight", Color(0.45, 0.36, 0.28), "A normal fight. Rewards: a spell and coins."],
+	"elite": ["👹", "Elite", Color(0.75, 0.15, 0.12), "A tough fight. Rewards: a spell (better odds), an artifact and more coins."],
 	"rest": ["🔥", "Campfire", Color(0.9, 0.5, 0.1), "Rest (heal 30%) or upgrade a spell."],
 	"treasure": ["🎁", "Treasure", Color(0.85, 0.65, 0.1), "Pick an artifact. One of them is cursed."],
-	"shop": ["🛒", "Merchant", Color(0.2, 0.55, 0.3), "Spend Leaves on spells, artifacts, an upgrade or a meal."],
+	"shop": ["🛒", "Merchant", Color(0.2, 0.55, 0.3), "Spend coins on spells, artifacts, an upgrade or a meal."],
 	"event": ["❓", "Unknown", Color(0.45, 0.3, 0.65), "Usually a strange encounter with choices; sometimes a fight, a merchant or treasure."],
 	"boss": ["👑", "Boss", Color(0.55, 0.1, 0.35), "The guardian of this act."],
 }
@@ -78,6 +79,8 @@ var _focus: Control  # the room the mouse is on (the lamp swings over to it)
 var _bt := 0.0  # seconds since the board came down (the rings are scribbled in)
 var _sizes := {}  # Vector2i(floor, col) -> the room's size on the board
 var _piece: Control  # your piece, standing on your room
+var jump := false  # Test mode's Run test: every fight ahead you can reach is clickable too (RunSkip.targets)
+var _jumps: Array = []
 
 
 func setup(p_run: RunState) -> void:
@@ -87,6 +90,8 @@ func setup(p_run: RunState) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiTheme.get_theme()
+	if jump and run != null and test_rooms.is_empty():
+		_jumps = RunSkip.targets(run)
 	if on_stage:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE  # (the stage's own buttons stay clickable around the board)
 	else:
@@ -509,6 +514,7 @@ func _node_button(f: int, n: Dictionary, choices: Array) -> Control:
 	var testing := not test_rooms.is_empty()  # (Room Test: no visited / here look at all, run.row there is just the last test room)
 	var here: bool = not testing and f == run.row and n.col == run.col
 	var can: bool = f == run.row + 1 and n.col in choices
+	can = can or Vector2i(f, n.col) in _jumps  # (Run test: a fight further ahead, jumped to)
 	var visited: bool = not testing and (f < run.row or here)
 	# New theme: a painted ring, with the room's icon in it (a visited room is just its ring with a leaf; you are the sprout)
 	var ring_name: String = "map_ring_" + str(ART.get(n.type, "normal"))
@@ -569,6 +575,9 @@ func _node_button(f: int, n: Dictionary, choices: Array) -> Control:
 			if _moving:
 				return
 			Audio.play("map_node_select")
+			if f > run.row + 1:  # (Run test: the fights on the way are won for you)
+				jump_chosen.emit(f, col)
+				return
 			_walk_to(f, col))
 	return b
 
@@ -731,6 +740,7 @@ func _board_button(f: int, n: Dictionary, choices: Array) -> Control:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	var here: bool = f == run.row and n.col == run.col
 	var can: bool = f == run.row + 1 and n.col in choices
+	can = can or Vector2i(f, n.col) in _jumps  # (Run test: a fight further ahead, jumped to)
 	var past: bool = f <= run.row and not here
 	var tex := _board_tex(f, n)
 	if tex != null:
@@ -765,6 +775,9 @@ func _board_button(f: int, n: Dictionary, choices: Array) -> Control:
 			if _moving:
 				return
 			Audio.play("map_node_select")
+			if f > run.row + 1:  # (Run test: the fights on the way are won for you)
+				jump_chosen.emit(f, col)
+				return
 			_walk_to(f, col))
 	return b
 

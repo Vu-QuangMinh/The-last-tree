@@ -45,6 +45,7 @@ const TC_CARDS := [Vector2(622.0, 738.0), Vector2(622.0, 946.0), Vector2(622.0, 
 const TC_MEND := Vector2(760.0, 480.0)
 const TC_MARBLES := [Vector2(670.0, 560.0), Vector2(770.0, 560.0), Vector2(870.0, 560.0)]  # the 3 marbles, on the canopy (picture px; 2026-11-21, to be placed by eye)
 const TC_BAGS := [Vector2(450.0, 560.0), Vector2(560.0, 560.0)]  # the bag of cards and the bag of marbles, hanging on the canopy (bottom middle)  # (the Seed-mending offer, seldom there: on the canopy)
+const TC_PURGE := Vector2(1040.0, 560.0)  # (removing a marble: hanging on the canopy right of the marbles, bottom middle; 2026-12-05)
 const TC_INFO := Vector2(1380.0, 500.0)  # the info board's middle: on the canopy, over no item and no card
 const TC_GLOW := Color(1.45, 1.34, 1.2)  # the cart and everything on it light up together under the mouse
 const TC_CAM_TIME := 0.9
@@ -515,7 +516,7 @@ func _equalize() -> void:
 
 
 func _refresh() -> void:
-	_amber.text = str(run.amber) if on_stage else "You have %d Leaves" % run.amber
+	_amber.text = str(run.amber) if on_stage else "You have %d coins" % run.amber
 	if _amber2 != null:
 		_amber2.text = str(run.amber)
 	var K := TC_PRICE_K if _true_cart else 1.0  # (the size of the price boxes)
@@ -585,10 +586,11 @@ func _refresh() -> void:
 				p.size_flags_vertical = Control.SIZE_EXPAND_FILL  # the frames stretch to the tallest one
 				_panels.append(p)
 				box.add_child(p)
-			"ticket":  # (2026-11-27: tickets stand where the bottles stood; on the cart its box counts as a bottle's for the layout)
-				var tid := String(it.ticket)
+			"ticket", "purge":  # (2026-11-27: tickets stand where the bottles stood; on the cart its box counts as a bottle's for the layout. The purge,
+				# 2026-12-05: removing a marble, shown as the scissors ticket of Removal)
+				var tid := String(it.ticket) if it.kind == "ticket" else "removal"
 				var tslot := Control.new()
-				var th := _bottle_px() * 0.62 if on_stage else 90.0
+				var th := (_bottle_px() * (0.62 if it.kind == "ticket" else 0.45)) if on_stage else 90.0
 				var tv := TicketView.make(tid, th)
 				tv.mouse_filter = Control.MOUSE_FILTER_IGNORE if on_stage else Control.MOUSE_FILTER_PASS
 				tslot.custom_minimum_size = Vector2(tv.size.x, _bottle_px() if on_stage else th)
@@ -596,7 +598,7 @@ func _refresh() -> void:
 				tv.position = Vector2(0, tslot.custom_minimum_size.y - tv.size.y)
 				tv.pivot_offset = Vector2(tv.size.x / 2.0, tv.size.y)
 				tslot.add_child(tv)
-				box.set_meta("tip", Tickets.tooltip(tid))
+				box.set_meta("tip", Tickets.tooltip(tid) if it.kind == "ticket" else Keywords.tooltip("Remove a marble", "Choose a marble: it leaves your bag for good. Twice a visit: %d, then %d." % RunState.PURGE_PRICES))
 				box.set_meta("pic", tv)
 				box.set_meta("pic_w", tv.size.x)
 				box.set_meta("pic_h", tslot.custom_minimum_size.y)
@@ -923,6 +925,9 @@ func _buy(i: int) -> void:
 	var it: Dictionary = stock[i]
 	if it.get("sold", false):
 		return
+	if it.kind == "purge":
+		_purge(i)
+		return
 	if it.kind == "bottle" and run.player.bottles.size() >= run.bottle_slots():
 		return
 	if it.kind == "ticket" and not run.ticket_room():
@@ -981,6 +986,34 @@ func _buy(i: int) -> void:
 			it.sold = true
 			bag_opened.emit(String(it.kind))
 			return
+	_refresh.call_deferred()
+
+
+## The merchant takes a marble off your hands (the user 2026-12-05): you choose one of your bag, it is gone for good. Twice a visit,
+## RunState.PURGE_PRICES (2, then 5); paid only once a marble is chosen.
+func _purge(i: int) -> void:
+	var it: Dictionary = stock[i]
+	var price := run.shop_price(it)
+	if run.amber < price:
+		return
+	if run.marble_bag.is_empty():
+		Events.toast.emit("Your bag is empty", Color(1, 0.8, 0.4))
+		return
+	set_process_input(false)  # (the chooser is over the shop: its clicks are not ours)
+	var got := await PickOverlay.ask(self, "Remove a marble", "It leaves your bag for good.", run.marble_bag.map(func(m): return PickOverlay.marble_view(m, 72.0)))
+	set_process_input(true)
+	if got.is_empty() or not is_inside_tree() or not run.pay(price):
+		return
+	if run.discount_ready and not (it.kind in run.free_pick):
+		run.spend_discount()
+	run.marble_bag.remove_at(int(got[0]))
+	Audio.play("shop_buy", -2.0, randf_range(0.97, 1.03))
+	Events.toast.emit("The marble is gone", UiTheme.ACCENT)
+	it.done = int(it.get("done", 0)) + 1
+	if int(it.done) >= RunState.PURGE_PRICES.size():
+		it.sold = true
+	else:
+		it.price = RunState.PURGE_PRICES[int(it.done)]
 	_refresh.call_deferred()
 
 
@@ -2228,7 +2261,7 @@ func _cart_click(mp: Vector2) -> void:
 			elif it.kind == "ticket" and not run.ticket_room():
 				Events.toast.emit("Your ticket slots are full: use or throw one away first", Color(1, 0.8, 0.4))
 			elif run.amber < run.shop_price(it):
-				Events.toast.emit("Not enough Leaves", Color(1, 0.8, 0.4))
+				Events.toast.emit("Not enough coins", Color(1, 0.8, 0.4))
 		_buy(i)
 		return
 
@@ -2323,6 +2356,8 @@ func _cart_layout(old: Array) -> void:
 				n_marble += 1
 			"card_bag", "marble_bag":
 				at = TC_BAGS[0 if kind == "card_bag" else 1]
+			"purge":
+				at = TC_PURGE
 			_:
 				b.position = TC_MEND - b.size / 2.0
 				continue

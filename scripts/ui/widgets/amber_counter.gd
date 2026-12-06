@@ -27,7 +27,7 @@ func _ready() -> void:
 	var pill := UiSkin.box("amber_counter_pill", [22, 20, 22, 20], [18, 4, 24, 6])
 	add_theme_stylebox_override("panel", (pill as StyleBox) if pill != null else sb)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	tooltip_text = Keywords.tooltip("Leaves", "Your money for this run. Spend it at the merchant and in events; fights give more.")
+	tooltip_text = Keywords.tooltip("Coins", "Your money for this run. Spend it at the merchant and in events; fights give more.")
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE

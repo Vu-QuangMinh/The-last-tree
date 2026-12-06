@@ -99,7 +99,9 @@ func setup(p_run: MarblesRun, ids: Array) -> void:
 	_shuffle(draw_pile)
 	burn = int(mrun.start.get("burn", 0))  # (an event's Burn, Stun for your next fight)
 	stunned = int(mrun.start.get("stun", 0))
+	weak = maxi(weak, int(mrun.start.get("weak", 0)))  # (an event's Weakened: the Whispering Well's water, n of your turns)
 	super.setup(p_run, ids)
+	my_power += int(mrun.start.get("might", 0))  # (an event's Might: the red mushroom)
 	block += int(mrun.start.get("shield", 0))  # (an event's Shield: the Mausoleum's blue light)
 	if run.has_artifact("iron_ward"):
 		block += 6
@@ -198,7 +200,17 @@ static func _nerf_move(mv: Dictionary) -> void:
 		_nerf_move(mv.also)
 
 
-const ACT1_HP_MULT := 1.5
+## Act 1's last scaling, after everything else (the user 2026-12-03: +50% HP; 2026-12-04: a damage knob too, for
+## balancing). Vars, so a balance sim can try values.
+static var ACT1_HP_MULT := 1.5
+static var ACT1_DMG_MULT := 1.0
+
+
+static func _dmg_mult(mv: Dictionary, k: float) -> void:
+	if String(mv.get("kind", "")) == "attack" and mv.has("n"):
+		mv.n = maxi(1, roundi(int(mv.n) * k))
+	if mv.get("also", null) is Dictionary:
+		_dmg_mult(mv.also, k)
 
 
 func _spawn_def(d: Dictionary, at := -1) -> Foe:
@@ -238,9 +250,17 @@ func _spawn_def(d: Dictionary, at := -1) -> Foe:
 		if ManaHungry.significant(f.id, mrun.act):
 			var b := ManaHungry.big_of(f.id, f.moves)
 			bigs[f] = {"b": b, "left": 0, "cd": int(b.get("wait", 0)), "tries": 0}
-	if mrun.act == 1:  # (the user 2026-12-03: every Act 1 enemy has 50% more HP, after everything above)
+	if mrun.act == 1:  # (the user 2026-12-03: +50% HP; ACT1_DMG_MULT scales attacks)
 		f.max_hp = maxi(1, roundi(f.max_hp * ACT1_HP_MULT))
 		f.hp = f.max_hp
+		var dk := ACT1_DMG_MULT
+		if not is_equal_approx(dk, 1.0):
+			f.moves = f.moves.duplicate(true)
+			f.moves2 = f.moves2.duplicate(true)
+			for mv in f.moves + f.moves2:
+				_dmg_mult(mv, dk)
+			if bigs.has(f) and (bigs[f].b as Dictionary).get("do", null) is Dictionary:
+				_dmg_mult(bigs[f].b.do, dk)
 	f.es.flying = f.id in MARBLE_FLYERS
 	return f
 
@@ -1147,6 +1167,17 @@ func _start_turn() -> void:
 	turn += 1
 	CombatLog.line("")
 	CombatLog.line("=== TURN %d ===" % turn)
+	if burn > 0 and turn > 1:  # (from your second turn: an event's Burn doesn't bite before you have played)
+		# your Shield blocks it (the user 2026-12-05): it bites before last turn's Shield is cleared; Vulnerable doesn't add to it
+		CombatLog.line("  your Burn %d bites (your Shield takes it first), then drops to %d" % [burn, burn - 1])
+		var vul := vulnerable
+		vulnerable = 0
+		_hurt_player(burn)
+		vulnerable = vul
+		_ev({"type": "you_burn", "n": burn})
+		burn -= 1
+		if over:
+			return
 	if not powers.has("endless_well"):
 		var kept := block / 2 if run.has_artifact("bulwark") else 0
 		if kept > 0:
@@ -1190,13 +1221,6 @@ func _start_turn() -> void:
 			hand.remove_at(k)
 	if not spent_idx.is_empty():
 		_drop_marbles(spent_idx)
-	if burn > 0 and turn > 1:  # (from your second turn: an event's Burn doesn't bite before you have played)
-		CombatLog.line("  your Burn %d bites (ignores Shield), then drops to %d" % [burn, burn - 1])
-		_hurt_player(burn, true)
-		_ev({"type": "you_burn", "n": burn})
-		burn -= 1
-		if over:
-			return
 	# Warm Up grows on every turn it woke but wasn't cast (2026-11-27)
 	for ci in run.cards.size():
 		if String(card(ci).get("id", "")) == "warm_up" and turn > 1 and woke_prev.has(ci) and not cast_prev.has(ci):

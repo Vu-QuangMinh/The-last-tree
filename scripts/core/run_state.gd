@@ -22,10 +22,11 @@ const LEGENDARY_STEP := 0.0
 const RARE_CHANCE_START := RARE_CARD
 const RARE_CHANCE_STEP := 0.0
 ## Amber: the run's money, spent at merchants and in some events.
-const START_AMBER := 30
-const AMBER := {"fight": [14, 22], "elite": [28, 38], "boss": [60, 60]}
-const PRICES := {"common": 45, "rare": 75, "legendary": 140, "artifact": 110, "artifact_rare": 170, "upgrade": 160, "heal": 40,
-	"marble": 20, "marble_carved": 40}
+const START_AMBER := 3  # (money is tight: the user 2026-12-05, prices about a tenth of what they were)
+const AMBER := {"fight": [1, 3], "elite": [3, 5], "boss": [7, 7]}  # (+1 for a Perfect fight: finish_fight)
+const PRICES := {"common": 5, "rare": 7, "legendary": 10, "artifact": 10, "artifact_rare": 13, "artifact_legendary": 15, "upgrade": 14, "heal": 4,
+	"marble": 3, "marble_carved": 5, "bag": 4}  # (the user 2026-12-05)
+const PURGE_PRICES := [2, 5]  # (removing a marble at the merchant: twice a visit, 2 then 5)
 const BAG_DISCOUNT := 0.6  # (a bag of cards / of marbles: choose 1 of 3, at 60% of the price of one, the user 2026-11-21)
 ## What a "?" room turns out to be.
 const UNKNOWN_ODDS := {"fight": 0.15, "treasure": 0.08, "shop": 0.07}
@@ -96,12 +97,13 @@ var fight_snapshot := {}  # you as you went into the current fight (the Seed of 
 ## The new cards and marbles (2026-11-21, the user's rebuild: see data/HP_spell_new.json and scripts/marbles/).
 var marble_bag: Array = []  # every marble you own: {c: "F"/"W"/"A", sym: "" or a carving}
 var card_levels := {}  # card id -> 1 or 2: upgraded by finding it again
+var shorts := {}  # card id -> [indices of its pattern cracked away by its Shorten upgrades] (MarbleCards.SHORTEN, 2026-12-05)
 var card_perm := {}  # card id -> numbers that grow for the whole run (Circle of Life, Knivel's Innocence...)
 var marble_start := {}  # what events left for the next fight: {burn, stun, shield, gift: [marble colours / "random"]}
 var card_lean := CARD_LEAN_START  # after a normal fight: the chance of a card (else a marble); what you get makes the other likelier
 var rewards_given := 0  # normal-fight rewards so far this run (the first one is always a card)
 const MAX_BACKPACK := 5  # cards you carry outside your active row
-const SEED_MEND_PRICE := 100
+const SEED_MEND_PRICE := 9
 
 
 func setup(p_db: SpellDB, p_unlocked_spells: Array, p_unlocked_artifacts: Array, p_seed := 0) -> void:
@@ -183,6 +185,15 @@ func spell(id: String) -> Dictionary:
 	if MarbleCards.has(id):
 		s = MarbleCards.as_spell(id, int(card_levels.get(id, 0)), card_perm)
 		s.rarity_name = db.get_spell(id).get("rarity_name", "Common")
+		var cut: Array = shorts.get(id, [])
+		if not cut.is_empty():  # (Shorten: those orbs are gone for good; a wax seal or a curse works on what is left)
+			var p0 := String(s.pattern)
+			var p1 := ""
+			for i in p0.length():
+				if not (i in cut):
+					p1 += p0[i]
+			s.pattern = p1
+			s.size = p1.length()
 	if id in inverted and not s.is_empty():
 		s = s.duplicate(true)
 		s.anti = not s.get("anti", false)
@@ -423,6 +434,8 @@ func finish_fight(f: Fight) -> void:
 		player.heal(5.0)
 	var am: Array = AMBER.get(kind, AMBER.fight)
 	amber += rng.randi_range(am[0], am[1])
+	if f.player != null and f.player.damage_taken <= 0.0:
+		amber += 1  # (a Perfect fight: 1 more)
 	if "healing_sap" in artifacts:
 		player.heal(Artifacts.num("healing_sap", "healing_sap" in artifacts_plus))
 	if "half_eaten_candy" in artifacts:
@@ -933,7 +946,7 @@ func shop_stock(discount := 0.0) -> Array:
 		seen[s.id] = true
 		items.append({"kind": "spell", "spell": s, "price": PRICES[s.rarity]})
 	for a in artifact_offer(3):
-		items.append({"kind": "artifact", "artifact": a, "price": PRICES.artifact_rare if a.tier == "rare" else PRICES.artifact})
+		items.append({"kind": "artifact", "artifact": a, "price": PRICES.artifact_legendary if a.tier == "legendary" else (PRICES.artifact_rare if a.tier == "rare" else PRICES.artifact)})
 	var shelf := []
 	for k in 3:  # (tickets stand where the bottles stood: three different ones)
 		var t := Tickets.random(rng, shelf)
@@ -941,8 +954,9 @@ func shop_stock(discount := 0.0) -> Array:
 		items.append({"kind": "ticket", "ticket": t, "price": Tickets.price(t)})
 	for m in marble_offer(3):
 		items.append({"kind": "marble", "marble": m, "price": PRICES.marble_carved if String(m.sym) != "" else PRICES.marble})
-	items.append({"kind": "card_bag", "price": int(round(PRICES.rare * BAG_DISCOUNT))})
-	items.append({"kind": "marble_bag", "price": int(round(PRICES.marble_carved * BAG_DISCOUNT))})
+	items.append({"kind": "card_bag", "price": PRICES.bag})
+	items.append({"kind": "marble_bag", "price": PRICES.bag})
+	items.append({"kind": "purge", "price": PURGE_PRICES[0], "done": 0})  # (remove a marble: twice a visit, ShopScreen._purge)
 	items.append({"kind": "upgrade", "price": PRICES.upgrade})
 	if "broken_seed_of_life" in artifacts:
 		items.append({"kind": "mend_seed", "price": SEED_MEND_PRICE})
@@ -1150,6 +1164,31 @@ func upgradable_cards() -> Array:
 	return spellbook.filter(func(id): return MarbleCards.has(id) and int(card_levels.get(id, 0)) < 2)
 
 
+## Cards upgraded by Shorten whose orb hasn't been picked yet (the screens ask for it: Main.ask_shorten).
+func shorten_pending() -> Array:
+	return spellbook.filter(func(id): return id in MarbleCards.SHORTEN and int(card_levels.get(id, 0)) > (shorts.get(id, []) as Array).size() 		and String(spell(id).get("full_pattern", spell(id).get("pattern", ""))).length() > 1)
+
+
+## Shorten: crack orb k of the card's pattern (as it is now, wax seals included) away for good.
+func shorten(id: String, k: int) -> void:
+	var cut: Array = (shorts.get(id, []) as Array).duplicate()
+	var base := String(MarbleCards.card(id).get("pattern", ""))
+	var left := []
+	for i in base.length():
+		if not (i in cut):
+			left.append(i)
+	if k < 0 or k >= left.size() or left.size() <= 1:
+		return
+	cut.append(left[k])
+	shorts[id] = cut
+	if seals.has(id):  # (a wax seal on a later orb moves down one; one on that orb is gone with it)
+		var sl := []
+		for i in seals[id]:
+			if int(i) != k:
+				sl.append(int(i) - 1 if int(i) > k else int(i))
+		seals[id] = sl
+
+
 func upgrade_card(id: String) -> void:
 	if id in upgradable_cards():
 		card_levels[id] = int(card_levels.get(id, 0)) + 1
@@ -1186,6 +1225,24 @@ func carving_offer(n := 3) -> Array:
 		out.append(pick)
 		pool = pool.filter(func(x): return x != pick)
 	return out
+
+
+## The Hollow Stump: a marble of colour c goes in (a plain one if you have one), and one of that colour comes back,
+## carved at random (as marble_offer carves). Returns the new marble, or {} when you have none of that colour.
+func stump_trade(c: String) -> Dictionary:
+	var at := -1
+	for i in marble_bag.size():
+		if String(marble_bag[i].c) == c and (at < 0 or String(marble_bag[i].get("sym", "")) == ""):
+			at = i
+	if at < 0:
+		return {}
+	marble_bag.remove_at(at)
+	var m: Dictionary = marble_offer(1, 1.0)[0]
+	while String(m.sym) == "star":  # (a Star is the any-colour marble: it would not come back in your colour)
+		m = marble_offer(1, 1.0)[0]
+	m.c = c
+	marble_bag.append(m)
+	return m
 
 
 ## Plain (uncarved) marbles of your bag, by their index in it.
