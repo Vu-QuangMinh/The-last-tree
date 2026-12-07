@@ -559,6 +559,9 @@ func _layout_free() -> void:
 	var rows := maxi(1, ceili(n / float(row_max)))
 	row_w = mini(maxi(n, 1), row_max) * step + 4.0
 	_hp_row.custom_minimum_size.y = rows * _px + (rows - 1) * 4.0  # (and it keeps its height: what hangs under it does not jump)
+	if enemy.has_meta("hp"):  # (the new fight's HP bar: the row is as wide as the bar, or the bar spills out to the right of the centre)
+		row_w = EnemyHpBar.W
+		_hp_row.custom_minimum_size.y = EnemyHpBar.H
 	# (the Samurai and his Retainer stand so close that their rows would run together: each slides out to its own side)
 	var row_x := (w - row_w) / 2.0 + dx + (-PAIR_ROW_SHIFT if enemy.has_passive("avenger") else (PAIR_ROW_SHIFT if enemy.has_passive("retainer") else 0.0))
 	if _hp_row.position != Vector2(row_x, top) or _hp_row.size.x != row_w:
