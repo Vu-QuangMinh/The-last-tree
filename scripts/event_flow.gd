@@ -45,6 +45,10 @@ func _show_event(ev: Dictionary) -> void:
 			g.act = main.run.act
 			g.finished.connect(func(wh, ba, sw, points):
 				var reward := main.run.fish_reward(wh, ba, sw, points)
+				await ScoreTally.play(main.overlay_layer, "The Catch", [  # (the arcade score screen: the user 2026-12-06)
+					{"label": "Small fish", "icon": "event_fish_clownfish", "count": sw, "each": 1},
+					{"label": "Medium fish", "icon": "event_fish_swordfish", "count": ba, "each": 3},
+					{"label": "Big fish", "icon": "event_fish_whale", "count": wh, "each": 5}], "points", int(reward.total))
 				if UiSkin.is_puppet():
 					_tally_on_stage(ev, String(reward.text), "Enjoy your fish!")  # (the old man and his stream stay; the tally goes in the box)
 					return
@@ -413,6 +417,10 @@ func _farm_game(ev: Dictionary) -> void:
 		main._put(g)
 	g.finished.connect(func(gob, hob, fai):
 		var res := main.run.farm_reward(gob, hob, fai)
+		await ScoreTally.play(main.overlay_layer, "The Harvest", [  # (the arcade score screen: the user 2026-12-06)
+			{"label": "Goblins", "icon": "event_goblin_head", "count": gob, "each": 1},
+			{"label": "Hobgoblins", "icon": "event_hobgoblin_head", "count": hob, "each": 5},
+			{"label": "Fairies hurt", "icon": "event_fairy_head", "count": fai, "each": -2}], "sacks", int(res.total))
 		if UiSkin.is_puppet() and main._on_stage():
 			_tally_on_stage(ev, String(res.text), "Happy to help!")  # (the farmer and his wheat stay; the tally goes in the box)
 			return

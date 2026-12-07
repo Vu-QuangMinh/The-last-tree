@@ -71,20 +71,26 @@ const LAYOUTS := {
 	"elemental_fishing": {"sea": true, "underwater_tail": true, "no_hud": true, "night": 0.3, "center": true, "result_on_stage": true,
 		"props": [{"img": "event_fisherman", "x": 0.33, "h": 290.0, "dy": -128.0, "from": "left", "opt": "Help him fish", "alt": {"Ready": "Ready"}},
 			{"img": "event_stream_wide", "x": 0.5, "w": 1960.0, "h": 150.0, "from": "right", "opt": "Help him fish", "alt": {"Ready": "Ready"}}]},
+	# (the user 2026-12-06: the house comes down first, the dark brick wall behind it for depth; then the three bubble
+	# orbs pop up in it, one after another, each with its glow; inside each bubble its old orb ("inner"), 30% smaller
+	# than it was (90 -> 63 px), drifting on its own but never out of the bubble: _Drifter)
 	"mausoleum": {"night": 0.62, "center": true, "result_on_stage": true,
-		"glow": {"event_orb_red": [1.0, 0.3, 0.25], "event_orb_blue": [0.3, 0.55, 1.0], "event_orb_green": [0.35, 1.0, 0.45]},
+		"glow": {"event_bubble_orb_red": [1.0, 0.3, 0.25], "event_bubble_orb_blue": [0.3, 0.55, 1.0], "event_bubble_orb_green": [0.35, 1.0, 0.45]},
 		"result_how": {"Touch the red": "orb_red", "Touch the blue": "orb_blue", "Touch the green": "orb_green"},
-		"props": [{"img": "event_mausoleum_inside", "x": 0.43, "h": 560.0, "from": "top"},
-			{"img": "event_orb_red", "role": "orb_red", "x": 0.355, "h": 90.0, "dy": -130.0, "from": "top", "bob": true, "opt": "Touch the red ball"},
-			{"img": "event_orb_blue", "role": "orb_blue", "x": 0.43, "h": 90.0, "dy": -200.0, "from": "top", "bob": true, "opt": "Touch the blue ball"},
-			{"img": "event_orb_green", "role": "orb_green", "x": 0.505, "h": 90.0, "dy": -130.0, "from": "top", "bob": true, "opt": "Touch the green ball"}]},
-	"watchtower": {"no_hud": true, "night": 0.3, "center": true, "result_on_stage": true,
+		"props": [{"img": "event_mausoleum_wall", "x": 0.43, "w": 470.0, "h": 360.0, "lit": 0.42, "from": "top", "delay": 0.0},
+			{"img": "event_mausoleum_frame", "x": 0.43, "h": 560.0, "from": "top", "delay": 0.0},
+			{"img": "event_bubble_orb_red", "inner": "event_orb_red", "role": "orb_red", "x": 0.355, "h": 124.0, "dy": -120.0, "bob": true, "pop_round": true, "delay": 2.0, "opt": "Touch the red ball"},
+			{"img": "event_bubble_orb_blue", "inner": "event_orb_blue", "role": "orb_blue", "x": 0.43, "h": 124.0, "dy": -200.0, "bob": true, "pop_round": true, "delay": 2.25, "opt": "Touch the blue ball"},
+			{"img": "event_bubble_orb_green", "inner": "event_orb_green", "role": "orb_green", "x": 0.505, "h": 124.0, "dy": -120.0, "bob": true, "pop_round": true, "delay": 2.5, "opt": "Touch the green ball"}]},
+	# (the user 2026-12-06: the tower grows up out of the ground; once you have climbed it, it collapses into the ground
+	# and three country signposts come up, evenly spaced, each with a charcoal sketch of where it leads, like the map's.
+	# Click a sign or its button: Go West, Go North, Go East)
+	"watchtower": {"no_hud": true, "night": 0.3, "center": true, "result_on_stage": true, "opts_on_props": true, "opts_also_buttons": true, "no_opt_tags": true,
 		"result_how": {"Go East": "watch_camp", "Go North": "watch_monster", "Go West": "watch_cart"},
-		# (the tower stands alone, up to the valance; what you spot from the top comes on once you have climbed it)
-		"props": [{"img": "event_watchtower", "x": 0.5, "h": 540.0, "from": "top"},
-			{"img": "event_tent", "role": "camp", "x": 0.2, "h": 300.0, "from": "left", "after_begin": true},
-			{"img": "event_far_giant", "role": "giant", "x": 0.62, "h": 460.0, "from": "right", "after_begin": true},
-			{"img": "event_merchant", "role": "cart", "x": 0.34, "h": 600.0, "dy": -8.0, "from": "left", "after_begin": true}]},
+		"props": [{"img": "event_watchtower", "x": 0.5, "h": 540.0, "rise": true, "delay": 0.45, "sink_on_begin": true},
+			{"img": "event_sign_west", "role": "cart", "x": 0.2, "h": 300.0, "rise": true, "after_begin": true, "opt": "Go West", "sketch": "map_icon_merchant", "sketch_at": [0.62, 0.355], "sketch_px": 96.0},
+			{"img": "event_sign_north", "role": "giant", "x": 0.5, "h": 300.0, "rise": true, "after_begin": true, "opt": "Go North", "sketch": "map_icon_elite", "sketch_at": [0.5, 0.5], "sketch_px": 96.0},
+			{"img": "event_sign_east", "role": "camp", "x": 0.8, "h": 300.0, "rise": true, "after_begin": true, "opt": "Go East", "sketch": "map_icon_campfire", "sketch_at": [0.38, 0.355], "sketch_px": 96.0}]},
 	"skipping_stones": {"no_hud": true, "center": true, "result_on_stage": true, "result_how": {"Skip": "skip"},
 		"props": [{"img": "event_lake", "role": "lake", "x": 0.5, "h": 200.0, "wide": 2.0, "from": "right"}]},  # (the lake pulled out to twice its length)
 }
@@ -462,6 +468,23 @@ func _ready() -> void:
 		node.position = home
 		if String(lay.get("spot", "")) == String(p.img):
 			_add_spot(home + node.size / 2.0, h)
+		if p.has("sketch") and UiSkin.tex(String(p.sketch)) != null:  # (a charcoal sketch on it, as on the map: the Watchtower's signs)
+			var spx: float = p.get("sketch_px", 96.0)
+			var sk := MapBoard.sketch(UiSkin.tex(String(p.sketch)), spx, float(ei) * 3.1)
+			var at: Array = p.get("sketch_at", [0.5, 0.5])
+			sk.position = Vector2(float(at[0]) * node.size.x, float(at[1]) * node.size.y) - Vector2(spx, spx) / 2.0
+			node.add_child(sk)
+		if p.has("inner") and _stage_tex(String(p.inner)) != null:  # (a smaller picture floating inside this one: the Mausoleum's orbs in their bubbles)
+			var inner := _Drifter.new()
+			inner.texture = _stage_tex(String(p.inner))
+			inner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			inner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			inner.size = Vector2(63.0, 63.0)
+			inner.home = (node.size - inner.size) / 2.0
+			inner.reach = maxf(0.0, node.size.y * 0.44 - inner.size.y / 2.0 - 3.0)  # (the bubble's glass is 0.44 of the picture across, from its middle)
+			inner.position = inner.home
+			node.add_child(inner)
 		var glow_node: TextureRect = null
 		if lay.get("glow", {}).has(String(p.img)):
 			var gc: Array = lay.glow[String(p.img)]
@@ -472,13 +495,17 @@ func _ready() -> void:
 		var opt := _option_of(String(p.get("opt", ""))) if lay.get("opts_on_props", false) else -1
 		_props.append({"node": node, "opt": opt, "label": String(p.get("label", p.get("opt", ""))), "img": null, "bob": p.get("bob", false), "glow": glow_node, "ei": ei, "home": home, "fly": p.get("fly", false),
 			"noflip": p.get("noflip", false), "wriggle": p.get("wriggle", false), "tag": String(p.get("tag", "")), "ph": randf() * TAU, "always": p.get("always", false), "tex": tex,
-			"fi": int(p.get("fi", -1)), "lit": lit, "role": String(p.get("role", ""))})
+			"fi": int(p.get("fi", -1)), "lit": lit, "role": String(p.get("role", "")), "sink": p.get("sink_on_begin", false)})
 		if not again and float(p.get("slow", 0.0)) > 0.0:
 			_arrival_pending = true
 			_roll_in(node, home, p)
 		elif not again and p.get("after_begin", false) and not _begun:
 			node.visible = false  # (it comes on when the event begins: _begin)
-			_late_props.append([node, home, String(p.get("from", ""))])
+			_late_props.append([node, home, String(p.get("from", "")), p.get("rise", false)])
+		elif not again and p.get("rise", false):
+			_rise(node, sea_wait + float(p.get("delay", 0.0)))
+		elif not again and p.get("pop_round", false):
+			_pop_round(node, glow_node, sea_wait + float(p.get("delay", 0.0)))
 		elif not again:
 			_walk_on(node, home, String(p.get("from", "")), sea_wait + float(p.get("delay", 0.12 * delay_n if forest == 0 else randf() * 0.5)))
 			delay_n += 1
@@ -515,10 +542,18 @@ func _begin() -> void:
 	_begun = true
 	Audio.play("ui_click", -4.0)
 	_take_cursor(LAYOUTS.get(String(ev.get("id", "")), {}))
+	var after := 0.0
+	for r: Dictionary in _props:  # (the Watchtower: climbed, it collapses into the ground)
+		if r.get("sink", false):
+			_sink(r.node)
+			after = 1.0
 	for k in _late_props.size():  # (the props that wait for the beginning walk on now)
 		var lp: Array = _late_props[k]
 		(lp[0] as Control).visible = true
-		_walk_on(lp[0], lp[1], String(lp[2]), 0.15 * k)
+		if lp.size() > 3 and lp[3]:
+			_rise(lp[0], after + 0.2 * k)
+		else:
+			_walk_on(lp[0], lp[1], String(lp[2]), after + 0.15 * k)
 	_late_props.clear()
 	_start_voices(LAYOUTS.get(String(ev.get("id", "")), {}))
 	_make_opt_tags()
@@ -553,6 +588,8 @@ func _start_voices(lay: Dictionary) -> void:
 
 
 func _make_opt_tags() -> void:
+	if LAYOUTS.get(String(ev.get("id", "")), {}).get("no_opt_tags", false):
+		return  # (the Watchtower's signs say where they go with their sketches)
 	for r: Dictionary in _props:
 		if r.always:
 			_show_tag(r)
@@ -1523,15 +1560,11 @@ func _react_more(how: String) -> void:
 				Audio.play("wooden_ball_colide", 2.0, 0.55)
 				_shake(14.0)
 				await get_tree().create_timer(0.4).timeout
-		"watch_cart":  # the cart rolls over to you
+		"watch_cart":  # the merchant's sign: a jingle of his cart
 			var cart := _prop_role("cart")
-			if not cart.is_empty():
-				cart["gone"] = true
-				var snd := Audio.play_held("shop_cart_roll", -3.0)
-				var tw3 := create_tween().set_parallel(true)
-				tw3.tween_property(cart.node, "position:x", 960.0 - (cart.node as Control).size.x / 2.0, 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-				await tw3.finished
-				Audio.stop_held(snd, 0.2)
+			_hop(cart, 2)
+			_flash(cart, Color(1.3, 1.25, 1.0))
+			Audio.play("shop_cart_roll", -6.0)
 		"skip":  # the last throw of the lake (20 skips or more: the spirit's gift)
 			await _skip_hops(_skips_in(_result_text))
 	await get_tree().create_timer(1.0).timeout
@@ -2361,6 +2394,62 @@ const GROWS := ["cactus", "wheat", "bush", "tree", "mushroom", "flower"]
 const PEOPLE := ["bard", "priest", "witch", "farmer", "fisherman", "boy", "girl", "merchant", "recycler", "fairy", "wind_sprite", "deer", "water_wisp"]
 
 
+## A prop grows up out of the ground (from its feet) after `delay`, with a little overshoot and a rumble.
+func _rise(node: Control, delay: float) -> void:
+	node.pivot_offset = Vector2(node.size.x / 2.0, node.size.y)
+	var sc := node.scale
+	node.scale = Vector2(sc.x, 0.0)
+	var tw := create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func(): Audio.play("sfx_scene_prepare_short_1", -8.0, 1.1))
+	tw.tween_property(node, "scale:y", sc.y, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## A prop collapses into the ground: it shudders, then sinks squashed into the floor and is gone.
+func _sink(node: Control) -> void:
+	node.pivot_offset = Vector2(node.size.x / 2.0, node.size.y)
+	var x0 := node.position.x
+	var tw := create_tween()
+	for i in 4:
+		tw.tween_property(node, "position:x", x0 + (7.0 if i % 2 == 0 else -7.0), 0.05)
+	tw.tween_property(node, "position:x", x0, 0.05)
+	tw.tween_callback(func():
+		Audio.play("wooden_ball_colide", 0.0, 0.6)
+		_shake(10.0))
+	tw.tween_property(node, "scale", Vector2(node.scale.x * 1.08, 0.0), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func(): node.visible = false)
+
+
+## A picture drifting inside another (the Mausoleum's orb in its bubble): it wanders round its home on two slow waves of
+## its own, never further than `reach` from it, so it always stays inside.
+class _Drifter extends TextureRect:
+	var home := Vector2.ZERO
+	var reach := 0.0
+	var _t := randf() * 10.0
+	var _ph := Vector2(randf() * TAU, randf() * TAU)
+
+	func _process(d: float) -> void:
+		_t += d
+		var off := Vector2(sin(_t * 1.1 + _ph.x) + 0.4 * sin(_t * 2.3 + _ph.y), cos(_t * 0.8 + _ph.y) + 0.4 * sin(_t * 1.9 + _ph.x)) / 1.4
+		if off.length() > 1.0:
+			off = off.normalized()
+		position = home + off * reach
+
+
+## A floating thing (the Mausoleum's bubble orbs) pops into being from its middle after `delay`, its glow fading in with it.
+func _pop_round(node: Control, glow: Control, delay: float) -> void:
+	node.pivot_offset = node.size / 2.0
+	var sc := node.scale
+	node.scale = Vector2.ZERO
+	var tw := create_tween().set_parallel()
+	tw.tween_property(node, "scale", sc, 0.45).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func(): Audio.play("elem_pickup", -6.0, 1.3)).set_delay(delay)
+	if glow != null:
+		var a := glow.modulate.a
+		glow.modulate.a = 0.0
+		tw.tween_property(glow, "modulate:a", a, 0.6).set_delay(delay)
+
+
 func _walk_on(node: Control, home: Vector2, _from: String, delay: float) -> void:
 	node.position = home
 	var tex_path := ""
@@ -2440,7 +2529,7 @@ func _build_text(_lay: Dictionary) -> void:
 	var opts: Array = ev.get("options", [])
 	var buttons: Array = []
 	for i in opts.size():
-		if hidden_opts.has(i) or (disabled.size() > i and disabled[i]) or _prop_for(i):
+		if hidden_opts.has(i) or (disabled.size() > i and disabled[i]) or (_prop_for(i) and not _layout().get("opts_also_buttons", false)):
 			continue
 		buttons.append(_button(i, 0.0))
 	_opt_buttons = buttons
@@ -2451,6 +2540,10 @@ func _build_text(_lay: Dictionary) -> void:
 		var go := dialogue_button(String(ev.begin), _begin)
 		go.custom_minimum_size = Vector2(0, 48)
 		_page_text(String(ev.get("text", "")), [go])
+
+
+func _layout() -> Dictionary:
+	return LAYOUTS.get(String(ev.get("id", "")), {})
 
 
 func _prop_for(i: int) -> bool:

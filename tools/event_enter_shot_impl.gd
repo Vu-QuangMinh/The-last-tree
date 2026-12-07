@@ -19,10 +19,12 @@ func run(t: SceneTree) -> void:
 	await t.process_frame
 	await t.process_frame
 	var start := Time.get_ticks_msec()
-	for s in [0.1, 0.3, 0.5, 1.0, 3.0]:
+	for s in [0.1, 0.3, 0.5, 1.0, 3.0, 6.0]:
 		while Time.get_ticks_msec() - start < s * 1000.0:
 			await t.process_frame
 		t.root.get_texture().get_image().save_png("%s/%s_%s.png" % [out, id, s])
+		if OS.get_environment("SHOT_SCALES") != "" and m._overlay is EventStage:
+			print(s, " scales: ", (m._overlay as EventStage)._props.map(func(r): return (r.node as Control).scale))
 	if args.size() > 2:  # (then: choose that option, and a shot of the next page)
 		var es0: EventStage = m._overlay
 		var force := OS.get_environment("SHOT_OUTCOME")  # (an outcome index: that one, not a random one)

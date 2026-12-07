@@ -1004,7 +1004,7 @@ func test_elemental_fishing_pays_per_fish() -> void:
 	run.setup(db, ["fire_ball"], [], 3)
 	run.amber = 0
 	var res := run.fish_reward(1, 2, 3, 5 + 6 + 3)  # (big 5 points, medium 3, small 1)
-	assert_eq([res.total, run.amber], [1, 1])  # (a coin for every 10 points)
+	assert_eq([res.total, run.amber], [3, 3])  # (a coin for every 5 points: 14 -> 3)
 	assert_true(String(res.text).contains("1 big fish,"))
 
 
@@ -1016,25 +1016,25 @@ func test_mausoleum() -> void:
 	run.player.max_hp = 52
 	run.player.hp = 40
 	var res := run.event_outcome(ev.options[0])
-	assert_eq([run.player.max_hp, run.player.hp], [62.0, 50.0])
-	assert_true(String(res.text).contains("+10 max HP"))
+	assert_eq([run.player.max_hp, run.player.hp], [57.0, 45.0], "red: +5 max HP first, then heal 5")
+	assert_true(String(res.text).contains("+5 max HP"))
 	run.event_outcome(ev.options[1])
 	run.event_outcome(ev.options[2])
 	var plain := RunState.new()
 	plain.setup(db, ["fire_ball"], [], 3)
 	var f := run.make_fight(["ashling"])
 	var g := plain.make_fight(["ashling"])
-	assert_eq(f.player.lasting - g.player.lasting, 20.0)
-	assert_eq(f.player.stock.size() - g.player.stock.size(), 3)
+	assert_eq(f.player.lasting - g.player.lasting, 10.0)
+	assert_eq(f.player.stock.size() - g.player.stock.size(), 2)
 
 
 func test_watchtower_boss_keeps_the_act() -> void:
 	var ev := MapEvents.get_event("watchtower")
 	var run := RunState.new()
 	run.setup(db, ["fire_ball"], [], 3)
-	assert_eq(run.event_outcome(ev.options[1]).room, "lost_camp")  # Go East
+	assert_eq(run.event_outcome(ev.options[2]).room, "lost_camp")  # Go East
 	assert_eq(run.event_outcome(ev.options[0]).room, "shop")  # Go West
-	assert_eq(run.event_outcome(ev.options[2]).room, "boss")  # Go North
+	assert_eq(run.event_outcome(ev.options[1]).room, "boss")  # Go North
 	run.act = 2
 	run.map = [[{"type": "unknown", "as": "boss", "no_advance": true}]]
 	run.row = 0

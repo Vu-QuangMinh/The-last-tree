@@ -19,6 +19,8 @@ func run(t: SceneTree) -> void:
 	g.test_aim = Vector2(700, 300)
 	await t.create_timer(0.3).timeout
 	root.get_texture().get_image().save_png(out + "/fish_gun_0_rules.png")
+	await t.create_timer(4.0).timeout
+	root.get_texture().get_image().save_png(out + "/fish_gun_0_rules_later.png")
 	g._start()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE  # (an off-screen, unfocused window stops drawing while the pointer is hidden)
 	await t.create_timer(5.5).timeout

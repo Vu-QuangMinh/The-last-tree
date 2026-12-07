@@ -176,15 +176,20 @@ func _show_rules() -> void:
 	var head := UiTheme.label("How to fish", 40, UiTheme.BOARD_NAME if board != null else Color(1, 0.85, 0.5))
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(head)
-	for line in ["Aim with the crosshair.",
-			"Left click: shoot the orb in your gun. It lands right on the crosshair.",
-			"Hit a fish's front orb with the same colour to pop it. Pop them all to catch the fish.",
-			"The wrong colour only scares it, and it swims faster.",
-			"Right click: throw away the orb in your gun.",
-			"The bigger the fish, the more it is worth."]:
-		var l := UiTheme.label(line, 28, ink)
+	for line in ["Aim with the crosshair and left click to shoot the orb in your gun: it lands right on the crosshair. Don't like the orb? Right click to throw it away.",
+			"Hit a fish's front orb with the same colour to pop it, and pop them all to catch the fish. The wrong colour only scares it, and it swims faster. The bigger the fish, the more it is worth."]:
+		var probe := UiTheme.label("", 28, ink)  # (the board's font)
+		var l := RichTextLabel.new()  # (sized to all its lines: a wrapped Label here showed only two)
+		l.fit_content = true
+		l.scroll_active = false
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		l.custom_minimum_size = Vector2(880, 0)
+		l.add_theme_font_override("normal_font", probe.get_theme_font("font"))
+		l.add_theme_font_size_override("normal_font_size", 28)
+		l.add_theme_color_override("default_color", ink)
+		l.text = line
+		probe.free()
 		col.add_child(l)
 	var go := UiTheme.label("Press left click when you are ready.", 32, UiTheme.BOARD_NAME if board != null else Color(1, 0.85, 0.5))
 	go.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

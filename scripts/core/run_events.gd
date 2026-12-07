@@ -386,9 +386,9 @@ static func bear_choice(run: RunState, what: String) -> void:
 
 
 ## The catch pays by its points (a small fish 1, a medium one 3, a big one 5: FishGame.KINDS, the user 2026-12-06): a
-## coin for every 10 points (money is tight, the user 2026-12-05).
+## coin for every 5 points (the user 2026-12-06: twice what it was, a coin for every 10).
 static func fish_reward(run: RunState, big: int, medium: int, small: int, points: int) -> Dictionary:
-	var total := roundi(points / 10.0)
+	var total := roundi(points / 5.0)
 	run.amber += total
 	var text := "The old man counts the catch on his bony fingers. \"%d big fish, %d medium and %d small.\" " % [big, medium, small]
 	if total > 0:
