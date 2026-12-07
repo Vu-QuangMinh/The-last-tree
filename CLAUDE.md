@@ -5,7 +5,7 @@
 - **When the user chats "Kết thúc phiên làm việc" ("end the work session"), do all of this at once:**
   1. Commit the work (exclude `project.godot` when it only differs by line endings, the `_Source` folders under `assets/` and other untracked scratch files; end the message with the Co-Authored-By line).
   2. Record what was done in `docs/changelog/<YYYY-MM>_art.md` (new entry on top, create the month's file if missing) and what is still waiting in `docs/art_progress.md`, and update the memory notes if something non-obvious was learned.
-  3. Push to the user's fork branch: `git push origin Banana-Fork`.
+  3. Push to the user's fork branch: `git push origin Banana-V2` (the user's branch since 2026-12; Banana-Fork is old).
   Then reply with a short report: the commit, what was recorded, what is still pending.
 - Vu-QuangMinh also commits to this repo from an older copy and has dropped the user's work in merges before: after a pull, compare against the last commit by sonvtbatdan.
 - Two people (and their Claude sessions) work here. Something that looks "lost in a merge" may be a deliberate design change by the other side: check the settled rules below and ask before restoring an older version. (Commit d661230 re-added auto-cast, the picture card, painted artifact slots, the green-cross Mend icon and the Chant button's dark base strip; all five had been removed on purpose and were taken out again.)
