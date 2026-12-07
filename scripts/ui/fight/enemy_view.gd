@@ -305,7 +305,9 @@ func _status_bbcode(text: String) -> String:
 	# the picture for the status named first in `text` (Puppet art first, the older intent pictures as a fallback)
 	var names: Array = {"Burn": ["status_burn", "intent_burn"], "Poison": ["status_poison", "intent_poison"],
 		"Stunned": ["status_stunned", "intent_stunned"], "Weakened": ["status_weak"],
-		"Ethereal": ["status_ethereal", "intent_ethereal"], "Power": ["intent_empower"]}.get(text.get_slice(" ", 0), [])
+		"Ethereal": ["status_ethereal", "intent_ethereal"], "Power": ["intent_empower"],
+		"Might": ["intent_empower"], "Thorns": ["status_thorns"], "Dodge": ["status_aegis"],
+		"Expose": ["status_vulnerable"], "Vulnerable": ["status_vulnerable"], "Regen": ["intent_regrow"]}.get(text.get_slice(" ", 0), [])
 	for art in names:
 		if UiSkin.tex(art) != null:
 			return "[img=22]%s[/img] %s" % [UiSkin.path_of(art), Keywords.colorize(text)]
@@ -631,7 +633,7 @@ func _place_chip(chip: Control) -> void:
 ## Test "mana hungry_1" (MarblesFight.mana_hungry_1, the user 2026-11-29): the big move a significant enemy is
 ## charging, as an anti-spell card (the photo-negative look) as big as your cards, right on top of its head. Its
 ## normal move keeps its intent bubble. Cancelled by your chant, the card fizzles away.
-const ANTI_SCALE := 1.0
+const ANTI_SCALE := 0.82
 const ANTI_TOP := 125.0  # (the highest a big move's card goes: just under the curtain's valance)
 var _anti_cards: Array = []
 var _anti_key := ""

@@ -118,6 +118,7 @@ func show_menu() -> void:
 	m.settings.connect(open_settings)
 	m.room_test.connect(_test_flow.start_room_test)
 	m.sfx_test.connect(open_sfx_test)
+	m.vfx_test.connect(open_vfx_test)
 	_swap(m)
 
 
@@ -281,6 +282,16 @@ func open_sfx_test() -> void:
 	_room_bg = ""
 	Audio.play_music("menu")
 	var t := SfxTestScreen.new()
+	t.back.connect(show_menu)
+	_swap(t)
+
+
+## VFX Test (Dev Mode): preview procedural and shader VFX.
+func open_vfx_test() -> void:
+	run = null
+	_room_bg = ""
+	Audio.play_music("menu")
+	var t := VfxTestScreen.new()
 	t.back.connect(show_menu)
 	_swap(t)
 

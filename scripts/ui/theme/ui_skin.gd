@@ -81,6 +81,7 @@ static func set_theme(id: String) -> void:
 		SaveManager.set_setting("theme", id if id in OPTIONS else "new_ui")
 	_tex.clear()  # the same name now means another picture
 	_paths.clear()
+	CarnivalArt.clear()
 	UiTheme.reset()  # the shared Theme is rebuilt for the next screen
 	apply_clear_color()
 
@@ -306,7 +307,7 @@ static func icon_token(name: String, fallback := "") -> String:
 
 ## An artifact's painted icon (Icon/Artifact/<id>.png) in a square of `px`; null if that artifact has none yet.
 static func artifact_icon(id: String, px: float) -> TextureRect:
-	if ArtifactBadge.has(id) and (tex(id) == null or id == "blood_pact"):  # (Blood Pact: the old painting is not the user's contract)  # (the carnival artifacts, 2026-11-27: their badge drawn in code, until painted art named after the id exists)
+	if ArtifactBadge.has(id) and tex(id) == null:  # (the carnival artifacts, 2026-11-27: their badge drawn in code, until painted art named after the id exists)
 		var holder := TextureRect.new()
 		holder.custom_minimum_size = Vector2(px, px)
 		holder.size = holder.custom_minimum_size

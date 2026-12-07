@@ -82,8 +82,6 @@ var pick_view: EnemyView  # choosing which element a Pluck removes
 
 var _backdrop: Backdrop
 var _enemy_row: HBoxContainer
-static var _puppet_live := 0  # Puppet fight screens in the tree (a new one is made before the old one leaves: the counter must stay hidden)
-var _counted := false
 var test_mode := false  # Test mode: two more buttons, Auto-fill and Auto-ball (set by Main before the screen is added)
 @warning_ignore("unused_private_class_variable")
 var _auto_busy := false
@@ -344,11 +342,7 @@ func _ready() -> void:
 	# player: Puppet/NewUI builds the character panel directly; only classic tool theme builds the old PanelContainer
 	if UiSkin.is_puppet():
 		_h_hud._rebuild_character_panel()
-		AmberCounter.off_in_fight = true  # (the Menu button stands where the counter is)
-		_puppet_live += 1
-		_counted = true
-		for n in get_tree().get_nodes_in_group("amber_counter"):
-			n.visible = false
+		_sync_amber_counter()
 	else:
 		_player_panel = PanelContainer.new()
 		_player_panel.add_theme_stylebox_override("panel", UiTheme.panel_box(0.9, 12))
@@ -535,6 +529,7 @@ func peek_hud(on: bool) -> void:
 		return
 	_peek = on
 	_h_hud._sync_menu_low()
+	_sync_amber_counter()
 	if _peek_tw != null:
 		_peek_tw.kill()
 	_peek_tw = create_tween().set_parallel(true)
@@ -837,14 +832,22 @@ func _exit_tree() -> void:
 	SpellCard.hover_off = false  # (a steal may have been cut short)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE  # never leave the pointer hidden
 	Engine.time_scale = 1.0  # never leave the game frozen by a hit-stop
-	if _counted:
-		_counted = false
-		_puppet_live = maxi(0, _puppet_live - 1)
-		if _puppet_live == 0:
-			AmberCounter.off_in_fight = false
-			if is_inside_tree():
-				for n in get_tree().get_nodes_in_group("amber_counter"):  # (hidden during the fight)
-					n.visible = true
+	_sync_amber_counter(self)
+
+
+func _sync_amber_counter(exiting: FightScreen = null) -> void:
+	var hide_counter := false
+	if is_inside_tree():
+		for n in get_tree().get_nodes_in_group("fight_screen"):
+			if n != exiting and n is FightScreen and not n.is_queued_for_deletion() and UiSkin.is_puppet():
+				var fs_n := n as FightScreen
+				if not fs_n.map_mode and fs_n._hud_shift < HUD_DOWN - 8.0:
+					hide_counter = true
+					break
+	AmberCounter.off_in_fight = hide_counter
+	if is_inside_tree():
+		for a in get_tree().get_nodes_in_group("amber_counter"):
+			a.visible = not hide_counter
 
 
 func _input(ev: InputEvent) -> void:
@@ -1059,6 +1062,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 ## [text, colour, keyword] for each status you have: shown as bright badges above your HP bar.
 ## The picture names to try for each of your statuses (the first that exists is used; Puppet art first, the older intent pictures as a fallback).
 const STATUS_ART_NAMES := {"shield": ["icon_armor_shield"], "thorns": ["status_thorns"], "silence": ["status_silenced"], "aegis": ["status_aegis"],
+	"evasion": ["status_aegis"], "weak": ["status_weak"], "expose": ["status_vulnerable"], "might": ["intent_empower"],
 	"overload": ["status_overload"], "ethereal": ["status_ethereal", "intent_ethereal"],
 	"burn": ["status_burn", "intent_burn"], "blind": ["status_blind", "intent_blind"],
 	"lock": ["status_burden", "status_toll", "intent_toll"], "vulnerable": ["status_vulnerable"], "stun": ["status_stunned", "intent_stunned"],
@@ -1432,10 +1436,10 @@ func _on_end_turn() -> void:
 
 ## Where your tickets stand in a fight: the bottles' place in the HUD (it goes up and down with the HUD). Empty: no HUD.
 func ticket_spot() -> Rect2:
-	if _top_layer == null or not is_inside_tree():
+	if _top_layer == null or not is_inside_tree() or ((map_mode or _hud_shift >= HUD_DOWN - 8.0) and not _peek):
 		return Rect2()
 	var r: Rect2 = Rect2(NewUiLayout.BOTTLE_AT, Vector2(NewUiLayout.BOTTLE_CELL.x * NewUiLayout.BOTTLE_MAX, NewUiLayout.BOTTLE_CELL.y))
-	r.position.y += _hud_shift
+	r.position.y += _top_layer.position.y
 	return get_global_transform() * r
 
 

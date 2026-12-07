@@ -146,7 +146,7 @@ func _ready() -> void:
 ## The backpack (the user 2026-12-03): a small board in the middle of the screen, over everything (Main puts it on its top layer):
 ## while it is open nothing else takes a click or a key; Close or Esc shuts it. Two rows of card places, the active ones (they come to the
 ## fight) and the backpack, the empty places drawn as dotted outlines; the cards are drawn at BOOK_ZOOM.
-const BOOK_ZOOM := 0.66
+const BOOK_ZOOM := 0.75
 const BOOK_GAP := 12.0
 
 

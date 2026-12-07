@@ -19,6 +19,10 @@ static var _cache := {}
 static var _stripes: Texture2D
 
 
+static func clear() -> void:
+	_cache.clear()
+
+
 ## The carnival picture of that name, or null (the old picture is used).
 static func tex(name: String) -> Texture2D:
 	if _cache.has(name):

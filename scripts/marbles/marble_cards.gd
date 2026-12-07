@@ -213,7 +213,7 @@ static func spell_of(c: Dictionary, more := "") -> Dictionary:
 		desc += "\n" + more
 	return {"id": id, "name": String(c.get("name", "?")), "pattern": String(c.get("pattern", "")), "kind": kind,
 		"rarity": String(c.get("rarity", "common")), "power": bool(c.get("power", false)),
-		"upgraded": int(c.get("level", 0)) > 0, "desc": desc, "effects": []}
+		"upgraded": int(c.get("level", 0)) > 0, "level": int(c.get("level", 0)), "desc": desc, "effects": []}
 
 
 ## The card's words at a level, as the user wrote them (data/HP_spell_new.json).

@@ -8,6 +8,7 @@ signal codex
 signal test_mode  # the sandbox: pick enemies and spells, fight, come back
 signal settings
 signal sfx_test  # Dev Mode: listen to the samples of each sound and choose the official one
+signal vfx_test  # Dev Mode: preview procedural VFX
 signal room_test  # Dev Mode
 
 
@@ -164,7 +165,7 @@ func _dev_column() -> void:
 	d.add_theme_constant_override("separation", 8 if puppet else 16)
 	add_child(d)
 	_dev_col = d
-	for pair in [["Test mode", test_mode], ["Room Test", room_test], ["SFX Test", sfx_test]]:
+	for pair in [["Test mode", test_mode], ["Room Test", room_test], ["SFX Test", sfx_test], ["VFX Test", vfx_test]]:
 		var sig: Signal = pair[1]
 		var b := UiTheme.button(pair[0], func(): sig.emit(), BTN_FONT if puppet else 26)
 		b.custom_minimum_size = BTN if puppet else Vector2(252, 78)

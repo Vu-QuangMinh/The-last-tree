@@ -98,6 +98,7 @@ static func use(on: bool) -> void:
 	HP_CAP = Rect2(3.75, 1.96, 12.0, 33.0)
 	if on:
 		CarnivalHud.apply()
+	CarnivalArt.clear()
 
 
 const BLOCKS := [  # [picture, where (, "menu")] in the order they are painted (each one over the one before): the two tabs first (the Menu button and the Act line), then the blocks
