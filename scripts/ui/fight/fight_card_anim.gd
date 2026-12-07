@@ -357,7 +357,11 @@ func _break_anti(ev: Dictionary) -> void:
 		await scr._h_anim._wait(0.17)
 	await scr._h_anim._wait(fly + 0.15)
 	if is_instance_valid(card):
-		ShowFx.broken(scr, card)
+		ShowFx.broken(scr, card, "Countered!")
+		if v != null and is_instance_valid(v) and v.enemy != null:  # (the move is broken: the enemy is stunned for the rest of this turn, the user 2026-12-06; a look only, it had nothing else to do)
+			v.enemy.set_meta("countered", true)
+			Audio.play("sfx_stun_apply", -4.0)
+			scr._h_hud._refresh_all()
 		await _shatter_anti(card, v)
 
 

@@ -24,6 +24,9 @@ const POWER_GOLD := Color(1.0, 0.8, 0.32)
 const PARCHMENT := Color(0.93, 0.87, 0.72)
 const RARITY_COLORS := {"common": Color(0.35, 0.3, 0.25), "rare": Color(0.1, 0.35, 0.75), "legendary": Color(0.75, 0.45, 0.0), "unique": Color(0.55, 0.1, 0.55)}
 const INK := Color(0.1, 0.08, 0.06)
+## The text box says what the spell does in plain words, the whole rules text (the user 2026-12-06), instead of the
+## Studio design's stat badges (sword 3, cycle 2...) with the rest of the text squeezed under them.
+const PLAIN_TEXT := true
 
 var portrait := false
 var spell: Dictionary
@@ -473,7 +476,7 @@ func refresh_tube_vfx() -> void:
 func _rebuild_stats_and_rules(record_changes: bool) -> Array[String]:
 	var changed_slots: Array[String] = []
 	var k: float = _k()
-	var slots: Array = _view.get("slots", [])
+	var slots: Array = [] if PLAIN_TEXT else _view.get("slots", [])
 
 	var active_keys: Dictionary = {}
 	var has_top := false
@@ -510,7 +513,7 @@ func _rebuild_stats_and_rules(record_changes: bool) -> Array[String]:
 			_last_slot_vals.erase(existing_key)
 
 	if _rules != null and is_instance_valid(_rules_holder):
-		var clean_text: String = String(_view.get("clean_text", "")).strip_edges()
+		var clean_text: String = String(_view.get("live_text" if PLAIN_TEXT else "clean_text", "")).strip_edges()
 		if clean_text == "":
 			_rules_holder.visible = false
 			_rules.text = ""
@@ -889,13 +892,26 @@ func _process(d: float) -> void:
 		var s := (1.06 if aiming else 1.0 + 0.02 * sin(_t * 3.0)) * base_scale
 		scale = Vector2(s, s)
 		self_modulate = Color(1, 1, 1).lerp(Color(1.18, 1.12, 0.9), 0.5 + 0.5 * sin(_t * 4.0))
+		if is_instance_valid(_canvas):  # (the whole card breathes gold, picture and text box too, as the old all-wood card did)
+			_canvas.modulate = Color(1.06, 1.03, 0.96).lerp(Color(1.3, 1.18, 0.86), 0.5 + 0.5 * sin(_t * 4.0))
 		var glow := 0.5 + 0.5 * sin(_t * 4.0)
 		_box.shadow_color = Color(1.0, 0.82, 0.2, 0.55 + 0.35 * glow)
 		_box.shadow_size = _zi(10 + 8 * glow)
+	elif fires > 0 and state == "" and z_index == 0 and not spell.get("anti", false):
+		# about to wake (the chant being built would wake it): the whole card lights up gold, softer than an awake one and
+		# without its wobble (the user 2026-12-06: instead of the yellow spark running round its edge)
+		_t += d
+		var lit := 0.5 + 0.5 * sin(_t * 3.0)
+		if is_instance_valid(_canvas):
+			_canvas.modulate = Color(1.12, 1.07, 0.94).lerp(Color(1.26, 1.15, 0.88), lit)
+		_box.shadow_color = Color(1.0, 0.82, 0.2, 0.4 + 0.2 * lit)
+		_box.shadow_size = _zi(8 + 4 * lit)
 	elif _t != 0.0:
 		rotation = _tilt
 		scale = Vector2(base_scale, base_scale)
 		self_modulate = Color.WHITE
+		if is_instance_valid(_canvas):
+			_canvas.modulate = Color.WHITE
 		pivot_offset = Vector2.ZERO
 		_t = 0.0
 		_box.shadow_color = Color(0, 0, 0, 0.52)
@@ -960,14 +976,15 @@ func pulse_numbers(col: Color) -> void:
 	if _stat_layer == null:
 		refresh()
 		return
-	var prev_clean: String = String(_view.get("clean_text", ""))
+	var text_key := "live_text" if PLAIN_TEXT else "clean_text"
+	var prev_clean: String = String(_view.get(text_key, ""))
 	_view = StudioCardData.resolve(spell, durability_left, durability_max)
 	var changed_slots: Array[String] = _rebuild_stats_and_rules(true)
 	for skey in changed_slots:
 		var b: _StatBadge = _stat_badges.get(skey, null)
 		if b != null and is_instance_valid(b):
 			b.pop_flash(col)
-	if _rules != null and _rules.visible and prev_clean != String(_view.get("clean_text", "")):
+	if _rules != null and _rules.visible and prev_clean != String(_view.get(text_key, "")):
 		_rules.pivot_offset = _rules.size * 0.5
 		var tw := _rules.create_tween()
 		tw.tween_property(_rules, "modulate", col.lightened(0.45), 0.12)
@@ -1056,7 +1073,7 @@ func refresh() -> void:
 		_orbit.color = Color(1.0, 0.55, 0.95)
 		_orbit.visible = state == ""
 	else:
-		_orbit.visible = fires > 0 and charges == 0 and state == ""
+		_orbit.visible = false  # (a card the chant would wake lights up whole instead, _process; the user 2026-12-06)
 
 
 ## Fallback art window for fused cards (diagonal split of both component arts) or spells without baked art.

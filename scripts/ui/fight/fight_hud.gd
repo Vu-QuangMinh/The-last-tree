@@ -805,6 +805,7 @@ func _build_strips_puppet() -> void:
 	var sp := PanelContainer.new()
 	scr._bag_panel = sp
 	sp.add_theme_stylebox_override("panel", StyleBoxEmpty.new())  # (the Bag tray is drawn in NewUiLayout.Back)
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE  # (an empty frame: it must not eat the clicks on the cards it lies over, Carnival layout)
 	sp.position = scr._h_machine._bag_at()
 	sp.custom_minimum_size = PuppetLayout.FRAME_BAG
 	var inner := Control.new()
@@ -825,7 +826,9 @@ func _build_strips_puppet() -> void:
 	inner.add_child(scr._machine.back)
 	scr._stock_row = Control.new()
 	scr._stock_row.mouse_filter = Control.MOUSE_FILTER_PASS
-	scr._stock_row.custom_minimum_size = Vector2(1100.0, PuppetLayout.FRAME_BAG.y)
+	# (only as wide as the Essence ever lie, the mouth included: a wider row lay over the cards in the Carnival layout and
+	# swallowed the clicks on their lower half, 2026-12-06)
+	scr._stock_row.custom_minimum_size = Vector2(minf(1100.0, maxf(NewUiLayout.REST_END, NewUiLayout.MOUTH_X) + FightScreen.BAG_PX + 8.0), PuppetLayout.FRAME_BAG.y)
 	scr._stock_row.size = scr._stock_row.custom_minimum_size
 	inner.add_child(scr._stock_row)
 	inner.add_child(scr._machine.over)  # (the tube's clamp, over the Essence)

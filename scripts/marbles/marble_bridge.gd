@@ -559,6 +559,10 @@ func _b_play(evs: Array, enemy_phase: bool, intents := {}, finish := true) -> vo
 		var s: Dictionary = ev.get("_snap", {})
 		var foe := _es(int(ev.get("foe", -1))) if ev.has("foe") else null
 		if enemy_phase and t == "your_turn":
+			for k2 in m.foes.size():  # (a countered enemy's stun lasts that turn only)
+				var cf := _es(k2)
+				if cf != null and cf.has_meta("countered"):
+					cf.remove_meta("countered")
 			if cur != null:
 				await anim.call({"type": "enemy_done", "enemy": cur})
 				cur = null

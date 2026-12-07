@@ -103,9 +103,9 @@ static func big_number(p: FightScreen, v: EnemyView, n: int) -> void:
 		huge_number(p, v, n)
 
 
-static func broken(p: FightScreen, card: Control) -> void:
+static func broken(p: FightScreen, card: Control, words := "BROKEN") -> void:
 	if on("broken") and is_instance_valid(card):
-		stamp(p, card.get_global_rect().get_center())
+		stamp(p, card.get_global_rect().get_center(), words)
 
 
 static func enemy_turn(p: FightScreen, actor: EnemyView) -> void:
@@ -361,8 +361,8 @@ static func huge_number(p: FightScreen, v: EnemyView, n: int) -> void:
 
 
 ## "BROKEN" is stamped across the anti-spell, with green shards flying off.
-static func stamp(p: FightScreen, at: Vector2) -> void:
-	var l := UiTheme.heading("BROKEN", 62, Color(1.0, 0.25, 0.2))
+static func stamp(p: FightScreen, at: Vector2, words := "BROKEN") -> void:
+	var l := UiTheme.heading(words, 62, Color(1.0, 0.25, 0.2))
 	l.add_theme_constant_override("outline_size", 14)
 	l.add_theme_color_override("font_outline_color", Color(0.15, 0.0, 0.0))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

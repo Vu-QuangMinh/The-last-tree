@@ -366,7 +366,7 @@ func refresh(preview: Dictionary) -> void:
 	if _ghost:
 		return
 	_fly_height()
-	var dizzy: bool = not enemy.is_dead() and (enemy.grounded > 0 or enemy.stun_turns > 0 or String(enemy.intent.get("kind", "")) in ["grounded", "recharge"])
+	var dizzy: bool = not enemy.is_dead() and (enemy.grounded > 0 or enemy.stun_turns > 0 or bool(enemy.get_meta("countered", false)) or String(enemy.intent.get("kind", "")) in ["grounded", "recharge"])  # (countered: your chant broke its move, it is dizzy till your next turn)
 	if dizzy and not is_instance_valid(_stars) and creature != null:
 		_stars = StunStars.new()
 		_stars.cr = creature
