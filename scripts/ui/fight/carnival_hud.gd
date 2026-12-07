@@ -59,7 +59,7 @@ static func apply() -> void:
 	L.DEBUFF_PX = 30.0
 	L.DEBUFF_COLS = 18
 	L.HP_BAR = Rect2(1304.0, 956.0, 598.0, 46.0)
-	L.HP_FILL = Rect2(10.0, 6.0, 568.0, 34.0)
+	L.HP_FILL = Rect2(16.0, 4.0, 561.0, 38.0)
 	L.HP_CAP = Rect2(-72.0, -10.0, 66.0, 66.0)  # (the round medallion with the heart and the HP number, left of the tube)
 	# the tickets left of the HP (TicketBar is centred on these five cells)
 	L.BOTTLE_AT = Vector2(957.0, 936.0)
@@ -97,45 +97,79 @@ static func _hook(p: Vector2) -> Vector2:
 	return p
 
 
+static var _sunk_box: StyleBoxTexture
+static var _tray_box: StyleBoxTexture
+
+
 ## The console under everything of the HUD (screen px; `ci` is NewUiLayout.Back, at the screen's origin).
 static func draw_back(ci: Control, debuffs: int, menu_state := 0) -> void:
-	# the wooden body, darker downwards, a few grain lines
-	ci.draw_polygon(PackedVector2Array([Vector2(0, TOP), Vector2(1920, TOP), Vector2(1920, 1080), Vector2(0, 1080)]),
-		PackedColorArray([WOOD_TOP, WOOD_TOP, WOOD_BOTTOM, WOOD_BOTTOM]))
-	for k in 9:
-		var y := 800.0 + k * 31.0
-		ci.draw_line(Vector2(0, y), Vector2(1920, y + 4.0 * sin(k * 1.7)), Color(0, 0, 0, 0.1), 1.0)
-	# the brass trim along the top edge
-	ci.draw_rect(Rect2(0, TOP - 4.0, 1920, 9.0), BRASS_LO)
-	ci.draw_rect(Rect2(0, TOP - 2.0, 1920, 5.0), BRASS)
-	ci.draw_rect(Rect2(0, TOP - 2.0, 1920, 1.5), Color(BRASS_HI, 0.7))
+	# the wooden body and brass top trim
+	var plank := UiSkin.tex("carnival_console_plank")
+	if plank != null:
+		ci.draw_texture_rect(plank, Rect2(0.0, TOP - 4.0, 1920.0, 1084.0 - TOP), false)
+	else:
+		ci.draw_polygon(PackedVector2Array([Vector2(0, TOP), Vector2(1920, TOP), Vector2(1920, 1080), Vector2(0, 1080)]),
+			PackedColorArray([WOOD_TOP, WOOD_TOP, WOOD_BOTTOM, WOOD_BOTTOM]))
+		for k in 9:
+			var y := 800.0 + k * 31.0
+			ci.draw_line(Vector2(0, y), Vector2(1920, y + 4.0 * sin(k * 1.7)), Color(0, 0, 0, 0.1), 1.0)
+		ci.draw_rect(Rect2(0, TOP - 4.0, 1920, 9.0), BRASS_LO)
+		ci.draw_rect(Rect2(0, TOP - 2.0, 1920, 5.0), BRASS)
+		ci.draw_rect(Rect2(0, TOP - 2.0, 1920, 1.5), Color(BRASS_HI, 0.7))
 	# each group in its own sunk panel
-	for pr in [P_CARDS, P_ROW, P_MACHINE, P_TICKETS, P_HP, P_ARTS, P_MENU]:
-		_round_box(ci, pr, 12.0, Color(0, 0, 0, 0.24))
-		_round_outline(ci, pr, 12.0, Color(BRASS, 0.24))
-	# the Active row's cups sit in a darker groove
+	var sunk_tex := UiSkin.tex("carnival_sunk_panel")
+	if sunk_tex != null:
+		if _sunk_box == null or _sunk_box.texture != sunk_tex:
+			_sunk_box = UiSkin.box("carnival_sunk_panel", [28, 24, 28, 24])
+			_sunk_box.modulate_color = Color(1, 1, 1, 0.92)
+		for pr in [P_CARDS, P_ROW, P_MACHINE, P_TICKETS, P_HP, P_ARTS, P_MENU]:
+			ci.draw_style_box(_sunk_box, pr)
+	else:
+		for pr in [P_CARDS, P_ROW, P_MACHINE, P_TICKETS, P_HP, P_ARTS, P_MENU]:
+			_round_box(ci, pr, 12.0, Color(0, 0, 0, 0.24))
+			_round_outline(ci, pr, 12.0, Color(BRASS, 0.24))
+	# the Active row's cups sit in a darker groove; the Bag row's tray runs to the machine's mouth
 	var groove := Rect2(1050.0, 792.0, 516.0, 50.0)
-	_round_box(ci, groove.grow(3.0), 28.0, BRASS_LO)
-	_round_box(ci, groove, 25.0, Color(0.05, 0.025, 0.015))
-	# the Bag row's tray, from the Bag strip's left to the machine's mouth
 	var tray := Rect2(NewUiLayout.BAG_AT + Vector2(-4.0, 14.0), Vector2(NewUiLayout.MOUTH_X + 12.0, 62.0))
-	_round_box(ci, tray, 24.0, Color(0.06, 0.03, 0.02, 0.9))
-	_round_outline(ci, tray, 24.0, Color(BRASS, 0.45))
+	var tray_tex := UiSkin.tex("carnival_bag_tray")
+	if tray_tex != null:
+		if _tray_box == null or _tray_box.texture != tray_tex:
+			_tray_box = UiSkin.box("carnival_bag_tray", [40, 0, 40, 0])
+		ci.draw_style_box(_tray_box, groove.grow(3.0))
+		ci.draw_style_box(_tray_box, tray)
+	else:
+		_round_box(ci, groove.grow(3.0), 28.0, BRASS_LO)
+		_round_box(ci, groove, 25.0, Color(0.05, 0.025, 0.015))
+		_round_box(ci, tray, 24.0, Color(0.06, 0.03, 0.02, 0.9))
+		_round_outline(ci, tray, 24.0, Color(BRASS, 0.45))
+	# the HP tube's recessed dark back sits directly under NewUiLayout.Bar
+	var hp_lo := UiSkin.tex("nu_hp_lower")
+	if hp_lo != null:
+		ci.draw_texture_rect(hp_lo, NewUiLayout.HP_BAR, false)
 	# the artifact slots: faint outlines only
 	for i in NewUiLayout.ART_COLS:
 		var at := NewUiLayout.art_slot(i)
 		var cell := Rect2(at + (NewUiLayout.ART_CELL - Vector2.ONE * (NewUiLayout.ART_PX + 6.0)) / 2.0, Vector2.ONE * (NewUiLayout.ART_PX + 6.0))
 		_round_outline(ci, cell, 9.0, Color(BRASS, 0.3))
 	# the Menu plate (lighter under the mouse, darker pressed)
-	var lit: float = [1.0, 1.3, 0.6][menu_state]
 	var mr: Rect2 = NewUiLayout.MENU_BTN
-	_round_box(ci, mr.grow(2.0), 8.0, BRASS_LO)
-	_round_box(ci, mr, 7.0, Color(0.2 * lit, 0.11 * lit, 0.06 * lit))
+	var menu_tex := UiSkin.tex("carnival_btn_wood")
+	if menu_tex != null:
+		var mod: Color = [Color.WHITE, Color(1.18, 1.15, 1.08), Color(0.72, 0.7, 0.68)][menu_state]
+		ci.draw_texture_rect(menu_tex, mr.grow(2.0), false, mod)
+	else:
+		var lit: float = [1.0, 1.3, 0.6][menu_state]
+		_round_box(ci, mr.grow(2.0), 8.0, BRASS_LO)
+		_round_box(ci, mr, 7.0, Color(0.2 * lit, 0.11 * lit, 0.06 * lit))
 	# the status rings (one for each status)
 	var rows := maxi(1, ceili(debuffs / float(NewUiLayout.DEBUFF_COLS)))
+	var ring_tex := UiSkin.tex("carnival_debuff_ring")
 	for k in debuffs:
 		var at := NewUiLayout.debuff_slot(k, rows)
-		ci.draw_arc(at + Vector2.ONE * NewUiLayout.DEBUFF_PX / 2.0, NewUiLayout.DEBUFF_PX / 2.0, 0.0, TAU, 32, Color(BRASS, 0.6), 1.5, true)
+		if ring_tex != null:
+			ci.draw_texture_rect(ring_tex, Rect2(at, Vector2.ONE * NewUiLayout.DEBUFF_PX), false)
+		else:
+			ci.draw_arc(at + Vector2.ONE * NewUiLayout.DEBUFF_PX / 2.0, NewUiLayout.DEBUFF_PX / 2.0, 0.0, TAU, 32, Color(BRASS, 0.6), 1.5, true)
 
 
 static func _brass_bar(ci: Control, r: Rect2) -> void:

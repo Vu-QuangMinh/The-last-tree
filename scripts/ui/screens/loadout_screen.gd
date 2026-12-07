@@ -164,15 +164,19 @@ func _build_book() -> void:
 	var cs := _book_card_size()
 	var row_w := cs.x * 5.0 + BOOK_GAP * 4.0
 	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.13, 0.08, 0.05, 0.97)
-	sb.border_color = Color(0.78, 0.6, 0.32)
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(14)
-	sb.set_content_margin_all(22)
-	sb.shadow_color = Color(0, 0, 0, 0.5)
-	sb.shadow_size = 18
-	panel.add_theme_stylebox_override("panel", sb)
+	var board_sb := UiSkin.box("backpack_board", [56, 56, 56, 56], [46, 44, 46, 44])
+	if board_sb != null:
+		panel.add_theme_stylebox_override("panel", board_sb)
+	else:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.13, 0.08, 0.05, 0.97)
+		sb.border_color = Color(0.78, 0.6, 0.32)
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(14)
+		sb.set_content_margin_all(22)
+		sb.shadow_color = Color(0, 0, 0, 0.5)
+		sb.shadow_size = 18
+		panel.add_theme_stylebox_override("panel", sb)
 	add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
@@ -243,6 +247,10 @@ class _Slot extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
+		var slot_tex := UiSkin.tex("card_slot_portrait")
+		if slot_tex != null:
+			draw_texture_rect(slot_tex, Rect2(Vector2(2, 2), size - Vector2(4, 4)), false, Color(1, 1, 1, 0.84))
+			return
 		var r := Rect2(Vector2(3, 3), size - Vector2(6, 6))
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(1, 1, 1, 0.04)

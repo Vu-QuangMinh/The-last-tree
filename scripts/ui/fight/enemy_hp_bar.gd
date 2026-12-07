@@ -25,15 +25,32 @@ static func make(p_hp: int, p_max: int, p_shield: int) -> EnemyHpBar:
 	return b
 
 
+const INNER := Rect2(2.5, 1.5, 195.0, 21.0)  # inner hollow channel of enemy_hp_frame.png (in 200x24 logical px)
+
+
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var total := float(maxi(max_hp, hp + shield))
-	draw_rect(r, Color(0.08, 0.04, 0.03, 0.92))
-	var hw := r.size.x * float(hp) / maxf(1.0, total)
-	draw_rect(Rect2(r.position, Vector2(hw, r.size.y)), RED)
-	if shield > 0:
-		draw_rect(Rect2(r.position + Vector2(hw, 0), Vector2(r.size.x * float(shield) / total, r.size.y)), BLUE)
-	draw_rect(r, Color(0.9, 0.75, 0.45) if shield <= 0 else BLUE.lightened(0.4), false, 2.0)
+	var frame := UiSkin.tex("enemy_hp_frame")
+	if frame != null:
+		var bg := UiSkin.tex("enemy_hp_bg")
+		if bg != null:
+			draw_texture_rect(bg, r, false)
+		var sx := size.x / W
+		var sy := size.y / H
+		var ch := Rect2(INNER.position.x * sx, INNER.position.y * sy, INNER.size.x * sx, INNER.size.y * sy)
+		var hw := ch.size.x * float(hp) / maxf(1.0, total)
+		draw_rect(Rect2(ch.position, Vector2(hw, ch.size.y)), RED)
+		if shield > 0:
+			draw_rect(Rect2(ch.position + Vector2(hw, 0.0), Vector2(ch.size.x * float(shield) / total, ch.size.y)), BLUE)
+		draw_texture_rect(frame, r, false, Color(0.82, 0.94, 1.18) if shield > 0 else Color.WHITE)
+	else:
+		draw_rect(r, Color(0.08, 0.04, 0.03, 0.92))
+		var hw := r.size.x * float(hp) / maxf(1.0, total)
+		draw_rect(Rect2(r.position, Vector2(hw, r.size.y)), RED)
+		if shield > 0:
+			draw_rect(Rect2(r.position + Vector2(hw, 0), Vector2(r.size.x * float(shield) / total, r.size.y)), BLUE)
+		draw_rect(r, Color(0.9, 0.75, 0.45) if shield <= 0 else BLUE.lightened(0.4), false, 2.0)
 	var font: Font = UiTheme.title_font()
 	var txt := "%d / %d" % [hp, max_hp] + ("  +%d" % shield if shield > 0 else "")
 	draw_string_outline(font, Vector2(0, 18), txt, HORIZONTAL_ALIGNMENT_CENTER, size.x, 17, 5, Color(0.1, 0.04, 0.02))

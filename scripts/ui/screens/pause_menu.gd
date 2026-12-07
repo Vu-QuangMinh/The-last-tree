@@ -8,7 +8,7 @@ signal resumed
 signal main_menu
 signal settings_closed  # (the Show Hotkey setting may have changed: the host can refresh)
 
-const SHOT_DIR := "D:/GitHub Projects/The-last-tree/scrshot"
+var SHOT_DIR := ProjectSettings.globalize_path("res://scrshot")
 
 var world_keep: Array = []  # nodes of the host that stay in a "Without UI" shot (the scenery is always kept)
 var note_menu :="Abandon this run and return to the Main Menu?"

@@ -42,7 +42,14 @@ func _process(_d: float) -> void:
 
 func _draw() -> void:
 	var hot := is_hovered()
-	var plate := StyleBoxFlat.new()  # (a light plate like the Menu button's: the pack reads on the dark floor)
+	var tex := UiSkin.tex("backpack_button")
+	if tex != null:
+		var r := Rect2(Vector2.ZERO, size)
+		if hot:
+			r = r.grow(2.0)
+		draw_texture_rect(tex, r, false, Color(1.12, 1.09, 1.04) if hot else Color.WHITE)
+		return
+	var plate := StyleBoxFlat.new()  # (fallback when painted art is absent)
 	plate.bg_color = Color(0.86, 0.82, 0.74) if not hot else Color(0.95, 0.91, 0.82)
 	plate.set_corner_radius_all(10)
 	plate.border_color = Color(0.3, 0.2, 0.12)

@@ -887,16 +887,28 @@ func _build_fan() -> void:
 		holder.add_child(arm)
 		scr._spell_row.add_child(holder)
 		if i >= spells.size():  # an empty place of the hand
-			var slot := Panel.new()
-			var st := StyleBoxFlat.new()
-			st.bg_color = Color(0, 0, 0, 0.18)
-			st.border_color = Color(CarnivalHud.BRASS, 0.3)
-			st.set_border_width_all(2)
-			st.set_corner_radius_all(7)
-			slot.add_theme_stylebox_override("panel", st)
-			slot.size = arm.size
-			slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			arm.add_child(slot)
+			var slot_tex := UiSkin.tex("card_slot_portrait")
+			if slot_tex != null:
+				var slot_img := TextureRect.new()
+				slot_img.texture = slot_tex
+				slot_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				slot_img.stretch_mode = TextureRect.STRETCH_SCALE
+				slot_img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				slot_img.modulate = Color(1, 1, 1, 0.72)
+				slot_img.size = arm.size
+				slot_img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				arm.add_child(slot_img)
+			else:
+				var slot := Panel.new()
+				var st := StyleBoxFlat.new()
+				st.bg_color = Color(0, 0, 0, 0.18)
+				st.border_color = Color(CarnivalHud.BRASS, 0.3)
+				st.set_border_width_all(2)
+				st.set_corner_radius_all(7)
+				slot.add_theme_stylebox_override("panel", st)
+				slot.size = arm.size
+				slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				arm.add_child(slot)
 			continue
 		var card := SpellCard.make(spells[i])
 		card.portrait = true
@@ -923,7 +935,7 @@ func _carnival_next_label() -> void:
 		lab.add_theme_font_override("font", bold)
 	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lab.position = body.position + Vector2(20.0, 102.0) * k
+	lab.position = body.position + Vector2(20.0, 100.0) * k
 	lab.size = Vector2(130.0, 18.0) * k
 	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lab.z_index = 30

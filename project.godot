@@ -51,11 +51,10 @@ gdscript/warnings/confusable_local_usage=2
 
 window/size/viewport_width=1920
 window/size/viewport_height=1080
+window/size/initial_position_type=4
 window/size/window_width_override=1600
 window/size/window_height_override=900
 window/stretch/mode="canvas_items"
-window/stretch/aspect="keep"
-window/size/initial_position_type=4
 
 [gui]
 
