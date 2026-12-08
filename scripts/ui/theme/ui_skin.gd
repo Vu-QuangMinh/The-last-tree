@@ -10,15 +10,15 @@ extends RefCounted
 ## root, in ROOTS' order) that holds <name>.png or <name>.jpg wins, so a picture can be moved between those folders freely.
 
 const ASSETS := "res://assets/"
-const OPTIONS := ["new_ui", "carnival"]  # (what the player picks in Settings; "new" is for tools. 2026-11-30: the Puppet HUD, NewUI Ver2, Puppet HUD ver 2 and MinhHUD were deleted)
-const LABELS := ["New UI", "Carnival"]
+const OPTIONS := ["new_ui", "carnival", "dec_1", "dec_2", "dec_3", "dec_4", "dec_5", "dec_6", "dec_7", "dec_8"]  # (what the player picks in Settings; "new" is for tools. 2026-11-30: the Puppet HUD, NewUI Ver2, Puppet HUD ver 2 and MinhHUD were deleted)
+const LABELS := ["New UI", "Carnival", "Dec 1", "Dec 2", "Dec 3", "Dec 4", "Dec 5", "Dec 6", "Dec 7", "Dec 8"]
 ## Puppet Stage theme: pieces that would clash with the stage (the painted stump under an enemy) are hidden.
 const PUPPET_HIDDEN := ["enemy_stand"]
 
 static var _tex := {}
 static var _paths := {}  # name -> res:// path ("" = there is none)
 ## Where a name is looked for, inside a theme folder (in this order).
-const FOLDERS := ["UI/Panels", "UI/Hp", "UI/SlotMachine", "UI/Machine", "UI/Hint", "UI/Buttons", "UI/Essence", "Icon/Intent", "Icon/Effect", "UI/Icons",
+const FOLDERS := ["UI/Panels", "UI/Hp", "UI/SlotMachine", "UI/Machine", "UI/Hint", "UI/Buttons", "UI/Essence", "Card/Studio/orbs", "Icon/Intent", "Icon/Effect", "UI/Icons",
 	"Card", "UI/Numbers", "Card/Treasure", "Map", "UI/Fx", "Stage/Act1/Backdrop", "Stage/Act2/Backdrop", "Stage/Act3/Backdrop",
 	"Map/Rooms/Backgrounds", "Stage/Act1/Fx", "Stage/Act2/Fx", "Stage/Act3/Fx", "UI/Banners", "UI/Characters", "Icon/Artifact", "Icon/Bottle",
 	"Map/Rooms/Campfire", "Map/Rooms/Apothecary", "UI/Misc", "Events", "Fonts/Letters", "Stage/Shared", "UI/Carnival", "UI/NewUi", "UI"]
@@ -75,6 +75,21 @@ static func is_carnival() -> bool:
 	return theme_id() == "carnival"
 
 
+## The December HUD themes ("dec_1" .. "dec_8", DecHud + DecArt).
+static func is_dec() -> bool:
+	return theme_id().begins_with("dec_")
+
+
+## 1..8 when a December HUD theme is active, else 0.
+static func dec_index() -> int:
+	return int(theme_id().substr(4)) if is_dec() else 0
+
+
+## Any bottom-console HUD (Carnival or Dec 1..8).
+static func is_console() -> bool:
+	return is_carnival() or is_dec()
+
+
 static func set_theme(id: String) -> void:
 	_tool_new = id == "new"
 	if not _tool_new:
@@ -82,6 +97,7 @@ static func set_theme(id: String) -> void:
 	_tex.clear()  # the same name now means another picture
 	_paths.clear()
 	CarnivalArt.clear()
+	DecArt.clear()
 	UiTheme.reset()  # the shared Theme is rebuilt for the next screen
 	apply_clear_color()
 
@@ -118,6 +134,10 @@ static func tex(name: String) -> Texture2D:
 		var own := CarnivalArt.tex(name)
 		if own != null:
 			return own
+	elif is_dec():
+		var dt := DecArt.tex(name)
+		if dt != null:
+			return dt
 	if not _tex.has(name):
 		var p := path_of(name)
 		_tex[name] = load(p) if p != "" else null

@@ -632,9 +632,10 @@ static func use_play_style(b: Button, always := false) -> void:
 ## Puppet Stage: the wooden button of the Chant strip (kind "chant", "clear" or "pass"; Undo uses "clear"), blank: the word is the button's text.
 static func puppet_button_styles(kind: String, _art := true) -> Dictionary:
 	var out := {}
-	var m := [14, 12, 14, 12] if kind == "chant" else [10, 8, 10, 8]
+	var m := [0, 0, 0, 0] if UiSkin.is_dec() else ([14, 12, 14, 12] if kind == "chant" else [10, 8, 10, 8])
+	var pad := [4, 2, 4, 2] if UiSkin.is_dec() else [4, 2, 4, 4]
 	for state in ["normal", "hover", "pressed", "disabled"]:
-		out[state] = UiSkin.box("button_%s_%s" % [kind, state], m, [4, 2, 4, 4])
+		out[state] = UiSkin.box("button_%s_%s" % [kind, state], m, pad)
 	return out
 
 
@@ -644,13 +645,23 @@ static func style_puppet_button(b: Button, kind: String, size: int, art := true)
 	for k in st:
 		b.add_theme_stylebox_override(k, st[k])
 	b.add_theme_font_size_override("font_size", size)
-	var gold_plate := UiSkin.is_carnival() and kind == "chant"  # (the carnival console's Chant is a gold plate: dark red letters on it)
-	var ink := Color(0.42, 0.05, 0.05) if gold_plate else Color(0.96, 0.72, 0.42)
+	var dec_embossed := UiSkin.is_dec() and kind in ["chant", "clear"]
+	var dec_pass := UiSkin.is_dec() and kind == "pass"
+	var gold_plate := (UiSkin.is_carnival() and kind == "chant") or (UiSkin.is_dec() and kind == "release")
+	var ink := Color(0, 0, 0, 0) if dec_embossed else (Color(0.18, 0.13, 0.10) if dec_pass else (Color(0.42, 0.05, 0.05) if gold_plate else Color(0.96, 0.72, 0.42)))
+	var dis_ink := Color(0, 0, 0, 0) if dec_embossed else (Color(0.45, 0.40, 0.36) if dec_pass else Color(0.62, 0.55, 0.48))
+	var out_col := Color(0, 0, 0, 0) if dec_embossed else (Color(0.95, 0.92, 0.85, 0.55) if dec_pass else (Color(1.0, 0.9, 0.62) if gold_plate else Color(0.17, 0.09, 0.05)))
+	var out_sz := 0 if dec_embossed else (2 if dec_pass else 3)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(c, ink)
-	b.add_theme_color_override("font_disabled_color", Color(0.62, 0.55, 0.48))
-	b.add_theme_color_override("font_outline_color", Color(1.0, 0.9, 0.62) if gold_plate else Color(0.17, 0.09, 0.05))
-	b.add_theme_constant_override("outline_size", 3)
+	b.add_theme_color_override("font_disabled_color", dis_ink)
+	b.add_theme_color_override("font_outline_color", out_col)
+	b.add_theme_constant_override("outline_size", out_sz)
+	if b.has_meta("hg_orig"):  # (keep F7 TextInspector / apply_header from restoring visible text over embossed Dec buttons)
+		var orig: Dictionary = b.get_meta("hg_orig")
+		orig["color"] = ink
+		orig["ocolor"] = out_col
+		orig["outline"] = out_sz
 
 
 ## A big amber button (the Chant / Release button): New theme only; null in Default.

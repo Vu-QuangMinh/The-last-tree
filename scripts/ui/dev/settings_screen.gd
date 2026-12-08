@@ -89,6 +89,8 @@ func _theme_row() -> Control:
 	opt.item_selected.connect(func(i):
 		Audio.play("ui_click")
 		UiSkin.set_theme(UiSkin.OPTIONS[i])
+		if is_inside_tree():
+			get_tree().call_group("fight_screen", "apply_theme_if_changed")
 		_rebuild.call_deferred())
 	row.add_child(opt)
 	return row

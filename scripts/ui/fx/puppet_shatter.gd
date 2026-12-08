@@ -446,3 +446,28 @@ static func tile(box: Rect2, count: int) -> Array:
 		if poly.size() >= 3:
 			out.append(poly)
 	return out
+
+
+## Seeded power-diagram fracture cells over `box`, optionally inset along every internal seam by `half_gap` px
+## so neighboring cells open uniform crack channels of width `2.0 * half_gap` while outer `box` edges stay flush.
+static func tile_seeded(box: Rect2, count: int, seed_val: int, half_gap: float = 0.0) -> Array[PackedVector2Array]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var seeds: Array[Vector2] = []
+	var weights: Array[float] = []
+	var diag2: float = box.size.length_squared()
+	for _i in count:
+		seeds.append(box.position + Vector2(rng.randf(), rng.randf()) * box.size)
+		weights.append(rng.randf_range(-0.04, 0.08) * diag2)
+	var out: Array[PackedVector2Array] = []
+	for i in count:
+		var poly := PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)])
+		for j in count:
+			if i == j or poly.size() < 3:
+				continue
+			var n: Vector2 = seeds[j] - seeds[i]
+			var c: float = (seeds[j].length_squared() - seeds[i].length_squared() - weights[j] + weights[i]) * 0.5 - half_gap * n.length()
+			poly = _clip(poly, n, c)
+		if poly.size() >= 3:
+			out.append(poly)
+	return out

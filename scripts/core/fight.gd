@@ -787,6 +787,14 @@ func durability_max(spell: Dictionary) -> int:
 	return base + player.passive("durability_bonus")
 
 
+func card_charge(_spell: Dictionary) -> int:
+	return 0
+
+
+func card_charge_at(_spell: Dictionary) -> int:
+	return 0
+
+
 ## One point of Durability off (a cast, or a Hammer hit). Returns true if that broke it.
 func _wear(spell: Dictionary) -> bool:
 	if (base_durability(spell) <= 0 and not player.durability.has(spell.id)) or spell.has("bottle"):

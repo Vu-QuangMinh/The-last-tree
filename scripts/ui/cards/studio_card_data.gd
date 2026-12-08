@@ -12,6 +12,7 @@ const META_KEY := "_studio_card_json_cache"
 static var _tex_cache: Dictionary = {}
 static var _font_bold: Font
 static var _font_extrabold: Font
+static var _startup_unix: int = 0
 
 static var _re_dmg: RegEx
 static var _re_hits: RegEx
@@ -21,6 +22,50 @@ static var _re_dur: RegEx
 static var _re_cd: RegEx
 static var _re_rep: RegEx
 static var _re_rep_add: RegEx
+static var _re_studio_kw: RegEx
+static var _re_studio_num: RegEx
+static var _re_clean_kw: RegEx
+
+const STUDIO_KW_COLORS := {
+	"burn": "#ff9248",
+	"ignited": "#ff9248",
+	"shield": "#6bb4ff",
+	"heal": "#5ce08a",
+	"heals": "#5ce08a",
+	"stun": "#f472b6",
+	"stunned": "#f472b6",
+	"vulnerable": "#fb7185",
+	"expose": "#f472b6",
+	"weaken": "#c084fc",
+	"weakened": "#c084fc",
+	"power": "#fbbf24",
+	"might": "#fbbf24",
+	"durability": "#fbbf24",
+	"cooldown": "#93c5fd",
+	"repeatable": "#fde047",
+	"thorns": "#a3e635",
+	"ephemeral": "#c4b5fd",
+	"exhaust": "#fda4af",
+	"infuse": "#67e8f9",
+	"charge": "#fde047",
+	"charges": "#fde047",
+	"damage": "#fca5a5",
+	"dodge": "#ffe680",
+	"evasion": "#ffe680",
+	"cleanse": "#99ffe6",
+	"cure": "#99ffe6",
+	"silence": "#d98cff",
+	"silenced": "#d98cff",
+	"repaint": "#ff738c",
+	"trigger": "#b3e6ff",
+	"execute": "#ff5959",
+	"self-replace": "#f2d980",
+	"extension": "#f2d980",
+	"fire": "#ff7849",
+	"water": "#6bb4ff",
+	"air": "#5ce0b8",
+	"wind": "#5ce0b8",
+}
 
 
 static func _cache() -> Dictionary:
@@ -30,6 +75,8 @@ static func _cache() -> Dictionary:
 
 
 static func ensure_loaded() -> void:
+	if _startup_unix == 0:
+		_startup_unix = int(Time.get_unix_time_from_system())
 	var c: Dictionary = _cache()
 	if bool(c["loaded"]):
 		return
@@ -42,6 +89,34 @@ static func ensure_loaded() -> void:
 		c["data"] = parsed
 	else:
 		c["data"] = {}
+
+
+## Hot-reload studio_cards.json (and modified Studio PNGs directly from disk in Dev mode).
+static func reload(reload_disk_pngs: bool = false) -> void:
+	var c: Dictionary = _cache()
+	c["loaded"] = false
+	c["data"] = {}
+	ensure_loaded()
+	if reload_disk_pngs and not OS.has_feature("standalone"):
+		var base_dir: String = ProjectSettings.globalize_path(STUDIO_DIR)
+		for sub in ["arts", "frames", "desc_bg", "titles", "orbs", "icons", "numbers", "letters"]:
+			var d := DirAccess.open(base_dir.path_join(sub))
+			if d == null:
+				continue
+			d.list_dir_begin()
+			var fn: String = d.get_next()
+			while fn != "":
+				if not d.current_is_dir() and fn.ends_with(".png"):
+					var rel: String = "%s/%s" % [sub, fn]
+					var abs_p: String = base_dir.path_join(rel)
+					var mt: int = FileAccess.get_modified_time(abs_p)
+					if mt >= _startup_unix - 2:
+						var im: Image = Image.load_from_file(abs_p)
+						if im != null:
+							im.generate_mipmaps()
+							_tex_cache[rel] = ImageTexture.create_from_image(im)
+				fn = d.get_next()
+			d.list_dir_end()
 
 
 static func data() -> Dictionary:
@@ -175,6 +250,75 @@ static func _ensure_regex() -> void:
 	_re_cd = RegEx.create_from_string("Cooldown (\\d+)")
 	_re_rep = RegEx.create_from_string("Repeatable (\\d+)")
 	_re_rep_add = RegEx.create_from_string("\\+(\\d+) Repeatable")
+	_re_studio_num = RegEx.create_from_string("^([\\(\\[])?([+\\-×]?\\d+%?)([.,;:!?\\)\\]]*)$")
+	_re_clean_kw = RegEx.create_from_string("^[^a-zA-Z0-9-]+|[^a-zA-Z0-9-]+$")
+	var kw_keys: Array = STUDIO_KW_COLORS.keys()
+	kw_keys.sort_custom(func(a: Variant, b: Variant) -> bool: return String(a).length() > String(b).length())
+	var escaped_keys: PackedStringArray = PackedStringArray()
+	for k in kw_keys:
+		escaped_keys.append(String(k).replace("-", "\\-"))
+	_re_studio_kw = RegEx.create_from_string("(?i)\\b(" + "|".join(escaped_keys) + ")\\b")
+
+
+static func _bb_escape(s: String) -> String:
+	return s.replace("[", "[lb]")
+
+
+static func _clean_kw(w: String) -> String:
+	_ensure_regex()
+	return _re_clean_kw.sub(w, "", true).to_lower()
+
+
+## Colorize rules text matching SpellCardStudio's renderer.js (KEYWORD_COLORS + tintNumbersLikeOld).
+static func format_rules_bbcode(raw_text: String, uppercase: bool = true, only_text: bool = true) -> String:
+	var trimmed: String = raw_text.strip_edges()
+	if trimmed == "":
+		return ""
+	_ensure_regex()
+	var src: String = trimmed.to_upper() if uppercase else trimmed
+	var lines_in: PackedStringArray = src.split("\n")
+	var lines_out: PackedStringArray = PackedStringArray()
+	for raw_ln in lines_in:
+		var words: PackedStringArray = raw_ln.strip_edges().split(" ", false)
+		var out_words: PackedStringArray = PackedStringArray()
+		for idx in words.size():
+			var w: String = words[idx]
+			if only_text:
+				var nm: RegExMatch = _re_studio_num.search(w)
+				if nm != null:
+					var next_col: String = ""
+					if idx + 1 < words.size():
+						next_col = String(STUDIO_KW_COLORS.get(_clean_kw(words[idx + 1]), ""))
+					var prev_col: String = ""
+					if idx > 0:
+						prev_col = String(STUDIO_KW_COLORS.get(_clean_kw(words[idx - 1]), ""))
+					var num_col: String = next_col if next_col != "" else (prev_col if prev_col != "" else "#FFE066")
+					var pre: String = nm.get_string(1)
+					var core: String = nm.get_string(2)
+					var suf: String = nm.get_string(3)
+					out_words.append(_bb_escape(pre) + "[color=%s][b]%s[/b][/color]" % [num_col, _bb_escape(core)] + _bb_escape(suf))
+					continue
+			var matches: Array[RegExMatch] = _re_studio_kw.search_all(w)
+			if matches.is_empty():
+				out_words.append(_bb_escape(w))
+			else:
+				var built: String = ""
+				var cursor: int = 0
+				for m in matches:
+					if m.get_start() > cursor:
+						built += _bb_escape(w.substr(cursor, m.get_start() - cursor))
+					var hit: String = m.get_string()
+					var col: String = String(STUDIO_KW_COLORS.get(hit.to_lower(), ""))
+					if col != "":
+						built += "[color=%s][b]%s[/b][/color]" % [col, _bb_escape(hit)]
+					else:
+						built += _bb_escape(hit)
+					cursor = m.get_end()
+				if cursor < w.length():
+					built += _bb_escape(w.substr(cursor))
+				out_words.append(built)
+		lines_out.append(" ".join(out_words))
+	return "\n".join(lines_out)
 
 
 static func _int_from_val(v: String) -> int:
@@ -232,15 +376,20 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 		else:
 			category = "Utility"
 
-	# Pattern sockets & orb layout
+	# Pattern sockets & per-frame windows + orb layout
 	var full_pat: String = String(spell.get("full_pattern", spell.get("pattern", "")))
 	var sockets: int = clampi(full_pat.length(), 1, 5)
+	var f_key: String = "%s_%d" % [family, sockets]
 	var shift_map: Dictionary = _data.get("frameShiftX", {})
-	var shift_x: float = float(shift_map.get("%s_%d" % [family, sockets], 0.0))
+	var fw_map: Dictionary = _data.get("frameWindows", {})
+	var fw_rec: Dictionary = fw_map.get(f_key, {}) if fw_map.has(f_key) and fw_map[f_key] is Dictionary else {}
+	var shift_x: float = float(fw_rec.get("shiftX", shift_map.get(f_key, 0.0)))
+	var art_win_rect: Rect2 = _rect_from_arr(fw_rec.get("artWin", _data.get("artWin", [])), Rect2(22.0, 22.0, 706.0, 693.0))
+	var desc_win_rect: Rect2 = _rect_from_arr(fw_rec.get("descWin", _data.get("descCenter", [])), Rect2(28.0, 779.0, 694.0, 195.0))
 
 	var orig_code: String = String(rec.get("code", ""))
 	var sock_defaults: Dictionary = _data.get("socketDefaults", {})
-	var def_arr: Array = sock_defaults.get(str(sockets), [375.0, 51.0, 68.0, 6.0])
+	var def_arr: Array = sock_defaults.get(str(sockets), [375.0, 85.0, 95.0, 2.0])
 	var orb_x: float = float(def_arr[0])
 	var orb_y: float = float(def_arr[1])
 	var orb_size: float = float(def_arr[2])
@@ -399,30 +548,44 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 				clean_text = clean_text.replace("1 time", "%d %s" % [fh_n, "time" if fh_n == 1 else "times"])
 
 	# Compact active combat slots into slot1..slot3 positions, keep meta fixed at slot4 (matches renderer.js)
-	var global_stats: Dictionary = (_data.get("global", {}) as Dictionary).get("stats", {})
+	var g_root: Dictionary = _data.get("global", {})
+	var g_frames: Dictionary = g_root.get("frames", {})
+	var auto_tubes: bool = bool(g_frames.get("autoTubes", false))
+	var tube_ov: String = String(g_frames.get("tubeModeOverride", "auto"))
+	var show_tubes: bool = auto_tubes or not (tube_ov in ["auto", "none", ""])
+
+	var global_stats: Dictionary = g_root.get("stats", {})
+	var icon_theme: String = String(global_stats.get("iconTheme", "only_text"))
+	var only_text: bool = (icon_theme == "only_text")
+	var slot_ov_map: Dictionary = rec.get("slotOverrides", {}) if has_rec and rec.get("slotOverrides", null) is Dictionary else {}
 	var placed_slots: Array[Dictionary] = []
 	var combat_idx: int = 0
 	for i in 3:
 		var sl: Dictionary = raw_slots[i]
 		if not sl.is_empty() and (String(sl.get("value", "")) != "" or String(sl.get("icon", "")) != ""):
 			combat_idx += 1
-			var scfg: Dictionary = global_stats.get("slot%d" % combat_idx, {})
+			var slot_k: String = "slot%d" % combat_idx
+			var scfg: Dictionary = (global_stats.get(slot_k, {}) as Dictionary).duplicate()
+			if slot_ov_map.has(slot_k) and slot_ov_map[slot_k] is Dictionary:
+				scfg.merge(slot_ov_map[slot_k] as Dictionary, true)
 			placed_slots.append({
-				"slot": "slot%d" % combat_idx,
+				"slot": slot_k,
 				"group": "combat",
 				"kind": String(sl.get("kind", "")),
 				"icon": String(sl.get("icon", "")),
 				"value": String(sl.get("value", "")),
 				"mod": int(sl.get("mod", 0)),
-				"x": float(scfg.get("x", 202.0 + (combat_idx - 1) * 168.0)) + shift_x,
-				"y": float(scfg.get("y", 727.0)),
+				"x": float(scfg.get("x", 90.0 + (combat_idx - 1) * 155.0)) + shift_x,
+				"y": float(scfg.get("y", 925.0)),
 				"iconSize": float(scfg.get("iconSize", 62.0)),
 				"fontSize": float(scfg.get("fontSize", 52.0)),
 				"gap": float(scfg.get("gap", 6.0)),
 			})
 	var meta_sl: Dictionary = raw_slots[3]
 	if not meta_sl.is_empty() and (String(meta_sl.get("value", "")) != "" or String(meta_sl.get("icon", "")) != ""):
-		var mcfg: Dictionary = global_stats.get("slot4", {})
+		var mcfg: Dictionary = (global_stats.get("slot4", {}) as Dictionary).duplicate()
+		if slot_ov_map.has("slot4") and slot_ov_map["slot4"] is Dictionary:
+			mcfg.merge(slot_ov_map["slot4"] as Dictionary, true)
 		placed_slots.append({
 			"slot": "slot4",
 			"group": "meta",
@@ -430,8 +593,8 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 			"icon": String(meta_sl.get("icon", "")),
 			"value": String(meta_sl.get("value", "")),
 			"mod": int(meta_sl.get("mod", 0)),
-			"x": float(mcfg.get("x", 195.0)) + shift_x,
-			"y": float(mcfg.get("y", 887.0)),
+			"x": float(mcfg.get("x", 581.0)) + shift_x,
+			"y": float(mcfg.get("y", 904.0)),
 			"iconSize": float(mcfg.get("iconSize", 62.0)),
 			"fontSize": float(mcfg.get("fontSize", 52.0)),
 			"gap": float(mcfg.get("gap", 6.0)),
@@ -441,10 +604,35 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 	var has_chg: bool = String((raw_slots[2] as Dictionary).get("kind", "")) == "charge" or live_text.contains("Charge")
 
 	var name_cfg: Dictionary = rec.get("nameLayout", {}) if has_rec else {}
-	var g_name: Dictionary = (_data.get("global", {}) as Dictionary).get("name", {})
-	var name_center: bool = bool(name_cfg.get("center", true))
-	var name_x: float = (375.0 if name_center else float(name_cfg.get("x", 375.0))) + shift_x
-	var name_y: float = float(name_cfg.get("y", g_name.get("y", 633.0)))
+	var g_name: Dictionary = g_root.get("name", {})
+	var name_center: bool = bool(name_cfg.get("center", g_name.get("center", true)))
+	var name_x: float = (375.0 if name_center else float(name_cfg.get("x", g_name.get("x", 375.0)))) + shift_x
+	var name_y: float = float(name_cfg.get("y", g_name.get("y", 744.0)))
+	var name_fs: float = float(name_cfg.get("fontSize", g_name.get("fontSize", 34.0)))
+	var name_min_fs: float = float(name_cfg.get("minFontSize", g_name.get("minFontSize", 20.0)))
+	var name_max_w: float = float(name_cfg.get("maxWidth", g_name.get("maxWidth", 590.0)))
+
+	var g_desc: Dictionary = g_root.get("description", {})
+	var desc_fs: float = float(g_desc.get("fontSize", 24.0))
+	var desc_min_fs: float = float(g_desc.get("minFontSize", 15.0))
+	var desc_uppercase: bool = bool(g_desc.get("uppercase", true))
+	var desc_box: Rect2
+	if has_rec and rec.get("descLayout", null) is Dictionary:
+		var dl: Dictionary = rec["descLayout"]
+		var dx_c: float = float(dl.get("x", 375.0)) + shift_x
+		var dy_c: float = float(dl.get("y", desc_win_rect.position.y + desc_win_rect.size.y * 0.5))
+		var dw_b: float = float(dl.get("width", minf(desc_win_rect.size.x - 56.0, 580.0)))
+		var dh_b: float = float(dl.get("height", maxf(120.0, desc_win_rect.size.y - 24.0)))
+		desc_box = Rect2(dx_c - dw_b * 0.5, dy_c - dh_b * 0.5, dw_b, dh_b)
+		desc_fs = float(dl.get("fontSize", desc_fs))
+		desc_min_fs = float(dl.get("minFontSize", desc_min_fs))
+		desc_uppercase = bool(dl.get("uppercase", desc_uppercase))
+	else:
+		var dw_f: float = minf(desc_win_rect.size.x - 56.0, 580.0)
+		var dh_f: float = maxf(120.0, desc_win_rect.size.y - 24.0)
+		var dx_f: float = 375.0 + shift_x
+		var dy_f: float = desc_win_rect.position.y + desc_win_rect.size.y * 0.5
+		desc_box = Rect2(dx_f - dw_f * 0.5, dy_f - dh_f * 0.5, dw_f, dh_f)
 
 	# Title plate only matches if the card hasn't been renamed by FuseScreen
 	var expected_name: String = String(rec.get("name", "")).strip_edges().to_upper()
@@ -467,15 +655,22 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 		"family": family,
 		"sockets": sockets,
 		"shift_x": shift_x,
-		"art_win": _rect_from_arr(_data.get("artWin", []), Rect2(46, 47, 658, 563)),
-		"desc_center": _rect_from_arr(_data.get("descCenter", []), Rect2(135, 686, 480, 244)),
-		"tube_left": _rect_from_arr(_data.get("tubeLeft", []), Rect2(68, 688, 48, 242)),
-		"tube_right": _rect_from_arr(_data.get("tubeRight", []), Rect2(634, 688, 48, 242)),
+		"art_win": art_win_rect,
+		"desc_center": desc_win_rect,
+		"tube_left": _rect_from_arr(_data.get("tubeLeft", []), Rect2(68, 780, 48, 190)),
+		"tube_right": _rect_from_arr(_data.get("tubeRight", []), Rect2(634, 780, 48, 190)),
 		"orbs": {"x": orb_x + shift_x, "y": orb_y, "size": orb_size, "gap": orb_gap},
 		"name_pos": Vector2(name_x, name_y),
-		"name_max_w": float(g_name.get("maxWidth", 590.0)),
-		"name_fs": float(g_name.get("fontSize", 36.0)),
+		"name_max_w": name_max_w,
+		"name_fs": name_fs,
+		"name_min_fs": name_min_fs,
 		"slots": placed_slots,
+		"only_text": only_text,
+		"show_tubes": show_tubes,
+		"desc_box": desc_box,
+		"desc_fs": desc_fs,
+		"desc_min_fs": desc_min_fs,
+		"desc_uppercase": desc_uppercase,
 		"clean_text": clean_text,
 		"live_text": live_text,
 		"has_dur": has_dur,

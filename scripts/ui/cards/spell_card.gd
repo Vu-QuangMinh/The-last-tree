@@ -45,6 +45,8 @@ var compact := false
 var zoom := 1.0
 var durability_left := -1
 var durability_max := -1
+var charge_count := 0
+var charge_at := 0
 var tube_fill_override := -1.0  # >= 0: preview override (VfxTestScreen)
 var no_lean := false  # static preview cards (VfxTestScreen): no hover lean or bright yellow edge
 
@@ -85,12 +87,19 @@ var _flame: CardBadge
 var _curse_marks: _CurseMarks
 var _cracks: CrackOverlay
 var _edge: _Edge
+var _gray_overlay: CardVfxOverlays.GrayscaleOverlay
+var _dur_rift: CardVfxOverlays.DurabilityRift
+var _charge_holder: Control
+var _charge_border: CardVfxOverlays.ChargeBorder
+var _charge_blink_t := 0.0
 var _tilt := 0.0
+static var _re_charge_at: RegEx
 
 var _view: Dictionary = {}
 var _last_live_text := ""
 var _last_title_name := ""
 var _last_frame_key := ""
+var _last_pat_key := ""
 
 
 func _z(x: float) -> float:
@@ -129,15 +138,12 @@ func _ready() -> void:
 		mouse_exited.connect(_on_hover.bind(false))
 
 	_box = StyleBoxFlat.new()
-	_box.bg_color = Color(0.08, 0.06, 0.05, 0.96)
-	_box.set_corner_radius_all(_zi(10))
+	_box.draw_center = false
+	_box.bg_color = Color(0.0, 0.0, 0.0, 0.0)
 	_box.content_margin_left = 0.0
 	_box.content_margin_right = 0.0
 	_box.content_margin_top = 0.0
 	_box.content_margin_bottom = 0.0
-	_box.shadow_color = Color(0.0, 0.0, 0.0, 0.52)
-	_box.shadow_size = _zi(5)
-	_box.shadow_offset = Vector2(0.0, _z(3.0))
 	add_theme_stylebox_override("panel", _box)
 
 	_view = StudioCardData.resolve(spell, durability_left, durability_max)
@@ -261,9 +267,9 @@ func _ready() -> void:
 			_rules.add_theme_font_override("normal_font", bf)
 			_rules.add_theme_font_override("bold_font", bf)
 		_rules.add_theme_color_override("default_color", Color("#F6F1E6"))
-		_rules.add_theme_constant_override("outline_size", maxi(2, roundi(3.5 * k)))
+		_rules.add_theme_constant_override("outline_size", 6)
 		_rules.add_theme_color_override("font_outline_color", Color("#14100d"))
-		_rules.add_theme_constant_override("line_separation", -maxi(1, roundi(2.0 * k)))
+		_rules.add_theme_constant_override("line_separation", -2)
 		_rules_holder.add_child(_rules)
 
 	_rebuild_stats_and_rules(false)
@@ -282,7 +288,27 @@ func _ready() -> void:
 	tooltip_text = Keywords.keyword_lines(SpellText.describe(spell), more_keys, more)
 	_base_tip = tooltip_text
 
-	# 8. COMBAT OVERLAYS (Anti-spell holo, Ephemeral static, Shade, OrbitSpark, Ignite, Curses, Cracks, Edge, State)
+	# 8. COMBAT OVERLAYS (Grayscale on 0 Durability, Astral Rift Cracks, Emerald Stream Charge Border, Anti/Ephemeral, Shade, Orbit, Ignite, Curses, Cracks, Edge, State)
+	_gray_overlay = CardVfxOverlays.GrayscaleOverlay.new()
+	_gray_overlay.custom_minimum_size = card_sz
+	_gray_overlay.size = card_sz
+	add_child(_gray_overlay)
+
+	_dur_rift = CardVfxOverlays.DurabilityRift.new()
+	_dur_rift.custom_minimum_size = card_sz
+	_dur_rift.size = card_sz
+	add_child(_dur_rift)
+
+	_charge_holder = Control.new()
+	_charge_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_charge_holder.clip_contents = false
+	_charge_holder.custom_minimum_size = card_sz
+	_charge_holder.size = card_sz
+	add_child(_charge_holder)
+
+	_charge_border = CardVfxOverlays.ChargeBorder.new()
+	_charge_holder.add_child(_charge_border)
+
 	if spell.get("anti", false):
 		_add_holo()
 	if spell.get("ephemeral", false):
@@ -374,18 +400,34 @@ func _apply_frame_texture() -> void:
 		return
 	_last_frame_key = key
 	_frame_tex.texture = StudioCardData.frame_tex(fam, sock)
+	var k: float = _k()
+	var art_r: Rect2 = _view.get("art_win", Rect2(22.0, 22.0, 706.0, 693.0))
+	if is_instance_valid(_art_tex):
+		_art_tex.position = art_r.position * k
+		_art_tex.size = art_r.size * k
+	if is_instance_valid(_art_fallback):
+		_art_fallback.position = art_r.position * k
+		_art_fallback.size = art_r.size * k
+	var desc_r: Rect2 = _view.get("desc_center", Rect2(28.0, 779.0, 694.0, 195.0))
+	if is_instance_valid(_desc_bg):
+		_desc_bg.position = desc_r.position * k
+		_desc_bg.size = desc_r.size * k
 
 
 func _build_pattern_orbs(k: float) -> void:
+	if _pat != null and is_instance_valid(_pat):
+		_pat.queue_free()
+		_pat = null
 	var ocfg: Dictionary = _view.get("orbs", {})
 	var cx: float = float(ocfg.get("x", 375.0)) * k
-	var cy: float = float(ocfg.get("y", 51.0)) * k
-	var orb_px: float = float(ocfg.get("size", 68.0)) * k
-	var gap_px: float = float(ocfg.get("gap", 6.0)) * k
+	var cy: float = float(ocfg.get("y", 85.0)) * k
+	var orb_px: float = float(ocfg.get("size", 95.0)) * k
+	var gap_px: float = float(ocfg.get("gap", 2.0)) * k
 
 	var full: String = String(spell.get("full_pattern", spell.get("pattern", "")))
 	var seals_arr: Array = spell.get("seals", [])
 	var alts: Array = spell.get("patterns", [])
+	_last_pat_key = "%s|%d" % [full, alts.size()]
 
 	var pat := HBoxContainer.new()
 	pat.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -461,13 +503,137 @@ func _sync_tubes(instant := false) -> void:
 	var r_fill: float = clampf(tube_fill_override, 0.0, 1.0) if tube_fill_override >= 0.0 else 1.0
 	_tube_right.set_fill(r_fill, instant)
 
+	var show_t: bool = bool(_view.get("show_tubes", false)) or tube_fill_override >= 0.0
+	_tube_left.visible = show_t
+	_tube_right.visible = show_t
+
 
 func refresh_tube_vfx() -> void:
 	if is_instance_valid(_tube_left):
 		_tube_left.refresh_params()
 	if is_instance_valid(_tube_right):
 		_tube_right.refresh_params()
+	if is_instance_valid(_dur_rift):
+		_dur_rift.refresh_params()
+	if is_instance_valid(_charge_border):
+		_charge_border.refresh_params()
 	_sync_tubes(false)
+	_sync_card_vfx()
+
+
+func _effective_charge_at() -> int:
+	if charge_at >= 2:
+		return charge_at
+	var txt: String = String(_view.get("live_text", spell.get("desc", "")))
+	if not txt.contains("Charge"):
+		return 0
+	if _re_charge_at == null:
+		_re_charge_at = RegEx.create_from_string("At (\\d+) Charges?")
+	var m: RegExMatch = _re_charge_at.search(txt)
+	if m != null:
+		return int(m.get_string(1))
+	return 0
+
+
+func is_max_charge() -> bool:
+	if state == "broken" or (durability_max > 0 and durability_left == 0):
+		return false
+	var eff_at: int = _effective_charge_at()
+	if eff_at < 2:
+		return false
+	return charge_count >= maxi(1, eff_at - 1)
+
+
+func _sync_card_vfx() -> void:
+	var dur_depleted: bool = durability_max > 0 and durability_left == 0
+	var ftex: Texture2D = _frame_tex.texture if is_instance_valid(_frame_tex) else null
+	var card_sz := Vector2(_w(), 120.0 if compact else _h()) * zoom
+	if is_instance_valid(_gray_overlay):
+		_gray_overlay.visible = dur_depleted
+		if dur_depleted:
+			_gray_overlay.set_card_mask(ftex, _view)
+	if is_instance_valid(_dur_rift):
+		_dur_rift.set_card_mask(ftex, _view)
+		_dur_rift.configure(durability_left, durability_max, String(spell.get("id", spell.get("name", ""))), zoom)
+	if is_instance_valid(_charge_border):
+		var eff_at: int = _effective_charge_at()
+		var chg_disabled: bool = dur_depleted or state == "broken"
+		_charge_border.configure(charge_count, eff_at, chg_disabled, card_sz, zoom)
+
+
+## Hot-reload live card metadata, art, layout, and rules text after SpellCardStudio syncs.
+func reload_from_studio() -> void:
+	if _canvas == null or not is_instance_valid(_canvas):
+		return
+	var is_fused: bool = bool(spell.get("fused", false)) or spell.has("parts")
+	var is_anti: bool = bool(spell.get("anti", false))
+	var base_id: String = StudioCardData.base_id_of(String(spell.get("id", "")), String(spell.get("name", "")))
+	if not is_fused and not is_anti and MarbleCards.has(base_id):
+		var lv: int = clampi(int(spell.get("level", 0)), 0, 2)
+		var fresh: Dictionary = MarbleCards.as_spell(base_id, lv)
+		spell["name"] = fresh["name"]
+		spell["rarity"] = fresh["rarity"]
+		spell["kind"] = fresh["kind"]
+		spell["power"] = fresh["power"]
+		spell["targeted"] = fresh["targeted"]
+		if String(spell.get("burden", "")) == "" and not bool(spell.get("shortened", false)):
+			var old_pat: String = String(spell.get("full_pattern", spell.get("pattern", "")))
+			if not old_pat.contains("?"):
+				spell["pattern"] = fresh["pattern"]
+				spell["full_pattern"] = fresh["pattern"]
+		if not aiming:
+			var new_desc: String = String(fresh.get("desc", ""))
+			if durability_left >= 0:
+				new_desc = MarbleCards.with_durability(new_desc, durability_left)
+			spell["desc"] = new_desc
+
+	_view = StudioCardData.resolve(spell, durability_left, durability_max)
+	var k: float = _k()
+	var art_r: Rect2 = _view.get("art_win", Rect2(22.0, 22.0, 706.0, 693.0))
+	if bool(_view.get("has_art", false)):
+		if is_instance_valid(_art_fallback):
+			_art_fallback.visible = false
+		if not is_instance_valid(_art_tex):
+			_art_tex = TextureRect.new()
+			_art_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_art_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			_art_tex.stretch_mode = TextureRect.STRETCH_SCALE
+			_art_tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_canvas.add_child(_art_tex)
+			_canvas.move_child(_art_tex, 0)
+		_art_tex.visible = true
+		_art_tex.texture = StudioCardData.art_tex(String(_view["base_id"]))
+		_art_tex.position = art_r.position * k
+		_art_tex.size = art_r.size * k
+	elif is_instance_valid(_art_fallback):
+		_art_fallback.category = String(_view.get("category", "Utility"))
+		_art_fallback.position = art_r.position * k
+		_art_fallback.size = art_r.size * k
+		_art_fallback.visible = true
+		_art_fallback.queue_redraw()
+		if is_instance_valid(_art_tex):
+			_art_tex.visible = false
+
+	if is_instance_valid(_desc_bg):
+		_desc_bg.texture = StudioCardData.desc_bg_tex(String(_view.get("category", "Utility")))
+	_last_frame_key = ""
+	_apply_frame_texture()
+	if is_instance_valid(_pat_wrap):
+		_build_pattern_orbs(k)
+	_last_title_name = String(spell.get("name", ""))
+	if is_instance_valid(_name_l):
+		_name_l.text = _last_title_name
+	if is_instance_valid(_title_bar):
+		_title_bar.setup(_view)
+	_rebuild_stats_and_rules(false)
+	_sync_tubes(false)
+	_sync_card_vfx()
+	_base_tip = Keywords.keyword_lines(SpellText.describe(spell))
+	if not has_meta("tip_pinned"):
+		tooltip_text = _base_tip
+	if is_instance_valid(_zoom):
+		_zoom.spell = spell.duplicate(true)
+		_zoom.reload_from_studio()
 
 
 func _rebuild_stats_and_rules(record_changes: bool) -> Array[String]:
@@ -509,38 +675,54 @@ func _rebuild_stats_and_rules(record_changes: bool) -> Array[String]:
 			_stat_badges.erase(existing_key)
 			_last_slot_vals.erase(existing_key)
 
-	if _rules != null and is_instance_valid(_rules_holder):
-		var clean_text: String = String(_view.get("clean_text", "")).strip_edges()
-		if clean_text == "":
-			_rules_holder.visible = false
-			_rules.text = ""
-		else:
-			_rules_holder.visible = true
-			var y0: float = 698.0
-			var y1: float = 918.0
-			var start_fs: float = 36.0
-			if has_top and has_bot:
-				y0 = 754.0
-				y1 = 858.0
-				start_fs = 23.0
-			elif has_top:
-				y0 = 764.0
-				y1 = 920.0
-				start_fs = 30.0
-			elif has_bot:
-				y0 = 696.0
-				y1 = 850.0
-				start_fs = 30.0
-			var box_x: float = 149.0 * k
-			var box_w: float = 452.0 * k
-			var box_y: float = y0 * k
-			var box_h: float = (y1 - y0) * k
-			_rules_holder.position = Vector2(box_x, box_y)
-			_rules_holder.size = Vector2(box_w, box_h)
+	var only_text: bool = bool(_view.get("only_text", false))
+	_stat_layer.visible = not only_text
 
-			var bb: String = "[center]" + Keywords.colorize(clean_text, false, false, maxi(8, roundi(start_fs * k))) + "[/center]"
-			_rules.text = bb
-			_fit_rules_text(box_w, box_h, start_fs * k, maxf(6.0, 12.0 * k))
+	if _rules != null and is_instance_valid(_rules_holder):
+		if only_text:
+			var live_rules: String = String(_view.get("live_text", "")).strip_edges()
+			if live_rules == "":
+				_rules_holder.visible = false
+				_rules.text = ""
+			else:
+				_rules_holder.visible = true
+				var dbox: Rect2 = _view.get("desc_box", Rect2(85.0, 785.0, 580.0, 170.0))
+				_rules_holder.position = dbox.position * k
+				_rules_holder.size = dbox.size
+				_rules_holder.scale = Vector2(k, k)
+				var bb_ot: String = "[center]" + StudioCardData.format_rules_bbcode(live_rules, bool(_view.get("desc_uppercase", true)), true) + "[/center]"
+				_rules.text = bb_ot
+				_fit_rules_text(dbox.size.x, dbox.size.y, float(_view.get("desc_fs", 24.0)), float(_view.get("desc_min_fs", 15.0)))
+		else:
+			var clean_text: String = String(_view.get("clean_text", "")).strip_edges()
+			if clean_text == "":
+				_rules_holder.visible = false
+				_rules.text = ""
+			else:
+				_rules_holder.visible = true
+				var y0: float = 785.0
+				var y1: float = 955.0
+				var start_fs: float = 30.0
+				if has_top and has_bot:
+					y0 = 785.0
+					y1 = 885.0
+					start_fs = 23.0
+				elif has_top:
+					y0 = 785.0
+					y1 = 890.0
+					start_fs = 26.0
+				elif has_bot:
+					y0 = 785.0
+					y1 = 885.0
+					start_fs = 26.0
+				var box_w_c: float = 520.0
+				var box_h_c: float = y1 - y0
+				_rules_holder.position = Vector2((375.0 - box_w_c * 0.5) * k, y0 * k)
+				_rules_holder.size = Vector2(box_w_c, box_h_c)
+				_rules_holder.scale = Vector2(k, k)
+				var bb: String = "[center]" + Keywords.colorize(clean_text, false, false, maxi(14, roundi(start_fs))) + "[/center]"
+				_rules.text = bb
+				_fit_rules_text(box_w_c, box_h_c, start_fs, 14.0)
 
 	_last_live_text = String(_view.get("live_text", ""))
 	return changed_slots
@@ -598,6 +780,8 @@ func _new_zoom(target: float, zsize: Vector2) -> SpellCard:
 	z.zoom = target
 	z.durability_left = durability_left
 	z.durability_max = durability_max
+	z.charge_count = charge_count
+	z.charge_at = charge_at
 	z.tube_fill_override = tube_fill_override
 	z.theme = UiTheme.get_theme()
 	z.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -690,6 +874,8 @@ func _sync_zoom() -> void:
 	z.selected = selected
 	z.durability_left = durability_left
 	z.durability_max = durability_max
+	z.charge_count = charge_count
+	z.charge_at = charge_at
 	z.tube_fill_override = tube_fill_override
 	z.refresh()
 
@@ -880,6 +1066,7 @@ func _add_overlay(shader: Shader) -> ShaderMaterial:
 func _process(d: float) -> void:
 	if _hover and not (is_visible_in_tree() and get_global_rect().has_point(get_global_mouse_position())):
 		_on_hover(false)
+	var max_chg: bool = is_max_charge()
 	if charges > 0 and state == "" and z_index == 0:
 		pivot_offset = size / 2.0 if base_scale >= 0.999 else Vector2.ZERO
 		_t += d
@@ -887,17 +1074,33 @@ func _process(d: float) -> void:
 		var s := (1.06 if aiming else 1.0 + 0.02 * sin(_t * 3.0)) * base_scale
 		scale = Vector2(s, s)
 		self_modulate = Color(1, 1, 1).lerp(Color(1.18, 1.12, 0.9), 0.5 + 0.5 * sin(_t * 4.0))
-		var glow := 0.5 + 0.5 * sin(_t * 4.0)
-		_box.shadow_color = Color(1.0, 0.82, 0.2, 0.55 + 0.35 * glow)
-		_box.shadow_size = _zi(10 + 8 * glow)
+		if not max_chg:
+			var glow := 0.5 + 0.5 * sin(_t * 4.0)
+			_box.shadow_color = Color(1.0, 0.82, 0.2, 0.55 + 0.35 * glow)
+			_box.shadow_size = _zi(10 + 8 * glow)
 	elif _t != 0.0:
 		rotation = _tilt
 		scale = Vector2(base_scale, base_scale)
 		self_modulate = Color.WHITE
 		pivot_offset = Vector2.ZERO
 		_t = 0.0
-		_box.shadow_color = Color(0, 0, 0, 0.52)
-		_box.shadow_size = _zi(5)
+		if not max_chg:
+			_box.shadow_color = Color(0, 0, 0, 0.52)
+			_box.shadow_size = _zi(5)
+	if max_chg:
+		_charge_blink_t += d
+		var ob: float = 0.5 + 0.5 * sin(_charge_blink_t * 6.5)
+		if is_instance_valid(_canvas):
+			_canvas.modulate = Color.WHITE.lerp(Color(1.48, 0.72, 0.20), 0.25 + 0.65 * ob)
+		_box.shadow_color = Color(1.0, 0.48, 0.08, 0.45 + 0.42 * ob)
+		_box.shadow_size = _zi(9.0 + 9.0 * ob)
+	elif _charge_blink_t != 0.0:
+		_charge_blink_t = 0.0
+		if is_instance_valid(_canvas):
+			_canvas.modulate = Color.WHITE
+		if _t == 0.0:
+			_box.shadow_color = Color(0, 0, 0, 0.52)
+			_box.shadow_size = _zi(5)
 	_lean(d)
 
 
@@ -920,7 +1123,7 @@ func _lean(d: float) -> void:
 	rotation += now - _tilt
 	_tilt = now
 	if _edge != null:
-		_edge.on = move_toward(_edge.on, 1.0 if held else 0.0, d * 8.0)
+		_edge.on = 0.0
 
 
 func live_orbs() -> Array:
@@ -959,17 +1162,20 @@ func pulse_numbers(col: Color) -> void:
 		refresh()
 		return
 	var prev_clean: String = String(_view.get("clean_text", ""))
+	var prev_live: String = String(_view.get("live_text", ""))
 	_view = StudioCardData.resolve(spell, durability_left, durability_max)
 	var changed_slots: Array[String] = _rebuild_stats_and_rules(true)
-	for skey in changed_slots:
-		var b: _StatBadge = _stat_badges.get(skey, null)
-		if b != null and is_instance_valid(b):
-			b.pop_flash(col)
-	if _rules != null and _rules.visible and prev_clean != String(_view.get("clean_text", "")):
+	if not bool(_view.get("only_text", false)):
+		for skey in changed_slots:
+			var b: _StatBadge = _stat_badges.get(skey, null)
+			if b != null and is_instance_valid(b):
+				b.pop_flash(col)
+	var rules_changed: bool = (prev_live != String(_view.get("live_text", ""))) if bool(_view.get("only_text", false)) else (prev_clean != String(_view.get("clean_text", "")))
+	if _rules != null and _rules_holder != null and _rules_holder.visible and (rules_changed or not changed_slots.is_empty()):
 		_rules.pivot_offset = _rules.size * 0.5
 		var tw := _rules.create_tween()
 		tw.tween_property(_rules, "modulate", col.lightened(0.45), 0.12)
-		tw.parallel().tween_property(_rules, "scale", Vector2(1.18, 1.18), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(_rules, "scale", Vector2(1.12, 1.12), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_rules, "modulate", Color.WHITE, 0.28)
 		tw.parallel().tween_property(_rules, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_SINE)
 	if is_instance_valid(_zoom):
@@ -986,10 +1192,15 @@ func refresh() -> void:
 	if durability_max > 0:
 		sp_check["durability_max"] = durability_max
 	var cur_live: String = SpellText.card_text(sp_check)
+	var cur_full_pat: String = String(spell.get("full_pattern", spell.get("pattern", "")))
+	var cur_alts: Array = spell.get("patterns", [])
+	var cur_pat_key: String = "%s|%d" % [cur_full_pat, cur_alts.size()]
 
-	if cur_live != _last_live_text or cur_name != _last_title_name:
+	if cur_live != _last_live_text or cur_name != _last_title_name or cur_pat_key != _last_pat_key:
 		_view = StudioCardData.resolve(spell, durability_left, durability_max)
 		_apply_frame_texture()
+		if cur_pat_key != _last_pat_key and is_instance_valid(_pat_wrap):
+			_build_pattern_orbs(_k())
 		_rebuild_stats_and_rules(false)
 		if cur_name != _last_title_name and is_instance_valid(_title_bar):
 			_last_title_name = cur_name
@@ -997,6 +1208,7 @@ func refresh() -> void:
 			_title_bar.setup(_view)
 
 	_sync_tubes(false)
+	_sync_card_vfx()
 
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if charges > 0 else Control.CURSOR_ARROW
 	var glow := Color(1.32, 1.16, 0.78) if charges > 0 else (Color(1.18, 1.08, 0.85) if fires > 0 and state == "" else Color.WHITE)
@@ -1006,8 +1218,9 @@ func refresh() -> void:
 	if is_instance_valid(split):
 		split.modulate = glow
 
+	var dur_depleted: bool = durability_max > 0 and durability_left == 0
 	modulate = Color(1, 1, 1, 0.45) if state == "used" else (Color(0.55, 0.55, 0.55, 0.8) if state == "spent" else Color.WHITE)
-	if state == "broken":
+	if state == "broken" and not dur_depleted:
 		modulate = Color(0.5, 0.5, 0.52, 0.9)
 	if spell.get("ephemeral", false):
 		modulate.a *= EPHEMERAL_ALPHA
@@ -1125,21 +1338,22 @@ class _TitleBar extends Control:
 	var _plate_tex: Texture2D
 	var _display_name: String = ""
 	var _upgrade_lv: int = 0
-	var _center: Vector2 = Vector2(375.0, 633.0)
+	var _center: Vector2 = Vector2(375.0, 744.0)
 	var _max_w: float = 590.0
-	var _fs: float = 36.0
+	var _fs: float = 34.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	func setup(view: Dictionary) -> void:
 		_use_plate = bool(view.get("use_title_plate", false))
 		_plate_tex = StudioCardData.title_tex(String(view.get("base_id", ""))) if _use_plate else null
 		_display_name = String(view.get("display_name", "")).strip_edges().to_upper()
 		_upgrade_lv = int(view.get("upgrade_lv", 0))
-		_center = view.get("name_pos", Vector2(375.0, 633.0))
+		_center = view.get("name_pos", Vector2(375.0, 744.0))
 		_max_w = float(view.get("name_max_w", 590.0))
-		_fs = float(view.get("name_fs", 36.0))
+		_fs = float(view.get("name_fs", 34.0))
 		queue_redraw()
 
 	func _draw() -> void:
@@ -1274,6 +1488,7 @@ class _StatBadge extends Control:
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 	func apply_spec(sd: Dictionary, k: float) -> void:
 		_k = k

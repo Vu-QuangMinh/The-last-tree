@@ -135,6 +135,10 @@ func open_settings() -> void:
 
 ## Right-click pins whatever tooltip is under the mouse; any click closes it again.
 func _input(ev: InputEvent) -> void:
+	if ev.is_action_pressed("dev_object_inspector") and UiSkin.dev_keys():
+		ObjectInspector.toggle(self)
+		get_viewport().set_input_as_handled()
+		return
 	if ev.is_action_pressed("dev_rope_mode") and UiSkin.dev_keys():
 		_test_flow._toggle_rope_mode()
 		get_viewport().set_input_as_handled()

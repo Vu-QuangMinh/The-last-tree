@@ -292,9 +292,15 @@ func _draw() -> void:
 		var hf := get_theme_default_font()
 		var hs := int(r * 1.35)
 		draw_string(hf, c + Vector2(-hs * 0.28, hs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, hs, Color(0.85, 0.87, 0.92, a))
-	elif plain and glass == "" and StudioCardData.orb_plain_tex(el) != null:
-		var pt: Texture2D = StudioCardData.orb_plain_tex(el)
-		draw_texture_rect(pt, Rect2(c - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), false, Color(1, 1, 1, a))
+	elif UiSkin.is_puppet() and glass == "" and StudioCardData.orb_plain_tex("?" if carve == "star" else el) != null:
+		var pt: Texture2D = StudioCardData.orb_plain_tex("?" if carve == "star" else el)
+		if plain:
+			var pr: float = minf(size.x, size.y) * 0.5
+			draw_texture_rect(pt, Rect2(c - Vector2(pr, pr) + Vector2(0.0, maxf(0.8, pr * 0.06)), Vector2(pr * 2.0, pr * 2.0)), false, Color(0.0, 0.0, 0.0, 0.55 * a))
+			draw_texture_rect(pt, Rect2(c - Vector2(pr, pr), Vector2(pr * 2.0, pr * 2.0)), false, Color(1, 1, 1, a))
+		else:
+			var rr: float = r + 1.0
+			draw_texture_rect(pt, Rect2(c - Vector2(rr, rr), Vector2(rr * 2.0, rr * 2.0)), false, Color(1, 1, 1, a))
 	elif UiSkin.draw_fit(self, glass if glass != "" else String(ART.get(el, "essence_any")), c, r * 2.0 + 2.0, Color(1, 1, 1, a)):
 		pass  # the New theme's art
 	elif CardPip.ICON.has(el):

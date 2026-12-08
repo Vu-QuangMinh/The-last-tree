@@ -1,0 +1,2802 @@
+{
+	"version": 1,
+	"editedCount": 0,
+	"cards": {
+		"air": {
+			"n": "Air",
+			"p": "A",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1,
+					"dur": 2
+				},
+				{
+					"x": 1,
+					"dur": 3
+				},
+				{
+					"x": 1,
+					"dur": 5
+				}
+			],
+			"texts": [
+				"Your Burn cards apply 1 more Burn. Durability 2.",
+				"Your Burn cards apply 1 more Burn. Durability 3.",
+				"Your Burn cards apply 1 more Burn. Durability 5."
+			]
+		},
+		"paper_cut": {
+			"n": "Paper Cut",
+			"p": "A",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 1,
+					"expose": 1,
+					"rep": 2
+				},
+				{
+					"d": 2,
+					"expose": 1,
+					"rep": 2
+				},
+				{
+					"d": 2,
+					"expose": 2,
+					"rep": 2
+				}
+			],
+			"texts": [
+				"Deal 1 damage and apply 1 Expose. Repeatable 2.",
+				"Deal 2 damage and apply 1 Expose. Repeatable 2.",
+				"Deal 2 damage and apply 2 Expose. Repeatable 2."
+			]
+		},
+		"sharp_wind": {
+			"n": "Sharp Wind",
+			"p": "A",
+			"rarity": "common",
+			"category": "Utility",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"expose": 1,
+					"rep": 2
+				},
+				{
+					"expose": 1,
+					"rep": 3
+				},
+				{
+					"expose": 1,
+					"rep": 5
+				}
+			],
+			"texts": [
+				"Apply 1 Expose. Repeatable 2.",
+				"Apply 1 Expose. Repeatable 3.",
+				"Apply 1 Expose. Repeatable 5."
+			]
+		},
+		"adams_finger": {
+			"n": "Adam's Finger",
+			"p": "F",
+			"rarity": "rare",
+			"category": "Offensive",
+			"t": true,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"burn": 1
+				},
+				{
+					"burn": 2
+				},
+				{
+					"burn": 3
+				}
+			],
+			"texts": [
+				"Power: choose an enemy. Each turn, apply 1 Burn to it.",
+				"Power: choose an enemy. Each turn, apply 2 Burn to it.",
+				"Power: choose an enemy. Each turn, apply 3 Burn to it."
+			]
+		},
+		"adams_resolve": {
+			"n": "Adam's Resolve",
+			"p": "F",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"power": 1
+				},
+				{
+					"power": 1,
+					"heal": 1
+				},
+				{
+					"power": 2,
+					"heal": 2
+				}
+			],
+			"texts": [
+				"Power: each time you damage yourself, gain 1 Might.",
+				"Power: each time you damage yourself, gain 1 Might and heal 1.",
+				"Power: each time you damage yourself, gain 2 Might and heal 2."
+			]
+		},
+		"flicker": {
+			"n": "Flicker",
+			"p": "F",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"burn": 1,
+					"rep": 2
+				},
+				{
+					"burn": 1,
+					"rep": 4
+				},
+				{
+					"burn": 1,
+					"rep": 99
+				}
+			],
+			"texts": [
+				"Apply 1 Burn. Repeatable 2.",
+				"Apply 1 Burn. Repeatable 4.",
+				"Apply 1 Burn. Repeatable."
+			]
+		},
+		"spark": {
+			"n": "Spark",
+			"p": "F",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 3,
+					"rep": 2
+				},
+				{
+					"d": 5,
+					"rep": 2
+				},
+				{
+					"d": 7,
+					"rep": 2
+				}
+			],
+			"texts": [
+				"Deal 3 damage. Repeatable 2.",
+				"Deal 5 damage. Repeatable 2.",
+				"Deal 7 damage. Repeatable 2."
+			]
+		},
+		"a_daughters_secret": {
+			"n": "A Daughter's Secret",
+			"p": "W",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"stun": 1,
+					"x": 10,
+					"dur": 1
+				},
+				{
+					"stun": 1,
+					"x": 7,
+					"dur": 1
+				},
+				{
+					"stun": 1,
+					"x": 5,
+					"dur": 1
+				}
+			],
+			"texts": [
+				"Lose 10 max HP (it can kill you). Apply 1 Stun. Durability 1.",
+				"Lose 7 max HP (it can kill you). Apply 1 Stun. Durability 1.",
+				"Lose 5 max HP (it can kill you). Apply 1 Stun. Durability 1."
+			]
+		},
+		"drop": {
+			"n": "Drop",
+			"p": "W",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"heal": 1,
+					"rep": 2
+				},
+				{
+					"heal": 1,
+					"rep": 3
+				},
+				{
+					"heal": 1,
+					"rep": 5
+				}
+			],
+			"texts": [
+				"Heal 1. Repeatable 2.",
+				"Heal 1. Repeatable 3.",
+				"Heal 1. Repeatable 5."
+			]
+		},
+		"glass_half_full": {
+			"n": "Glass Half Full",
+			"p": "W",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 5,
+					"self": 5
+				},
+				{
+					"d": 15,
+					"self": 7
+				},
+				{
+					"d": 20,
+					"self": 10
+				}
+			],
+			"texts": [
+				"Deal 5 damage. 50% chance to take 5 damage.",
+				"Deal 15 damage. 50% chance to take 7 damage.",
+				"Deal 20 damage. 50% chance to take 10 damage."
+			]
+		},
+		"splash": {
+			"n": "Splash",
+			"p": "W",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"shield": 2,
+					"rep": 2
+				},
+				{
+					"shield": 3,
+					"rep": 2
+				},
+				{
+					"shield": 4,
+					"rep": 2
+				}
+			],
+			"texts": [
+				"Gain 2 Shield. Repeatable 2.",
+				"Gain 3 Shield. Repeatable 2.",
+				"Gain 4 Shield. Repeatable 2."
+			]
+		},
+		"aoles_magic": {
+			"n": "Aole's Magic",
+			"p": "AA",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1
+				},
+				{
+					"x": 1
+				},
+				{
+					"x": 1
+				}
+			],
+			"texts": [
+				"Infuse 1 Star marble.",
+				"Infuse 1 Star marble.",
+				"Infuse 1 Star marble."
+			]
+		},
+		"insight_of_the_pianist": {
+			"n": "Insight of the Pianist",
+			"p": "AA",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1
+				},
+				{
+					"x": 1,
+					"rep": 2
+				},
+				{
+					"x": 2
+				}
+			],
+			"texts": [
+				"Infuse 1 marble of your choice from your bag.",
+				"Infuse 1 marble of your choice from your bag. Repeatable 2.",
+				"Infuse 2 marbles of your choice from your bag."
+			]
+		},
+		"tail_wind": {
+			"n": "Tail Wind",
+			"p": "AA",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"next": 1,
+					"rep": 2
+				},
+				{
+					"next": 2,
+					"rep": 2
+				},
+				{
+					"next": 3,
+					"rep": 2
+				}
+			],
+			"texts": [
+				"Get 1 more marble next turn. Repeatable 2.",
+				"Get 2 more marbles next turn. Repeatable 2.",
+				"Get 3 more marbles next turn. Repeatable 2."
+			]
+		},
+		"energize": {
+			"n": "Energize",
+			"p": "AF",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1
+				},
+				{
+					"x": 2
+				},
+				{
+					"x": 2,
+					"y": 1
+				}
+			],
+			"texts": [
+				"Give 1 Charge to the cards on both sides that have Charges.",
+				"Give 2 Charges to the cards on both sides that have Charges.",
+				"Give 2 Charges to every card that has Charges."
+			]
+		},
+		"heat_wave": {
+			"n": "Heat Wave",
+			"p": "AF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"burn": 1,
+					"all": true
+				},
+				{
+					"burn": 2,
+					"all": true
+				},
+				{
+					"burn": 3,
+					"all": true
+				}
+			],
+			"texts": [
+				"Apply 1 Burn to all enemies.",
+				"Apply 2 Burn to all enemies.",
+				"Apply 3 Burn to all enemies."
+			]
+		},
+		"freeze": {
+			"n": "Freeze!",
+			"p": "AW",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"stun": 1,
+					"dur": 1,
+					"y": 1
+				},
+				{
+					"stun": 1,
+					"dur": 2,
+					"y": 1
+				},
+				{
+					"stun": 1,
+					"dur": 2
+				}
+			],
+			"texts": [
+				"Apply 1 Stun to every enemy, and to yourself. Durability 1.",
+				"Apply 1 Stun to every enemy, and to yourself. Durability 2.",
+				"Apply 1 Stun to every enemy. Durability 2."
+			]
+		},
+		"sea_sickness": {
+			"n": "Sea Sickness",
+			"p": "AW",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"weak": 1,
+					"all": true
+				},
+				{
+					"weak": 2,
+					"all": true
+				},
+				{
+					"weak": 3,
+					"all": true
+				}
+			],
+			"texts": [
+				"Apply 1 Weakened to all enemies.",
+				"Apply 2 Weakened to all enemies.",
+				"Apply 3 Weakened to all enemies."
+			]
+		},
+		"firelance": {
+			"n": "Firelance",
+			"p": "FA",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"burn": 3
+				},
+				{
+					"burn": 4
+				},
+				{
+					"burn": 5
+				}
+			],
+			"texts": [
+				"Apply 3 Burn.",
+				"Apply 4 Burn.",
+				"Apply 5 Burn."
+			]
+		},
+		"warm_up": {
+			"n": "Warm Up",
+			"p": "FA",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 5
+				},
+				{
+					"x": 10
+				},
+				{
+					"x": 15
+				}
+			],
+			"texts": [
+				"Deal 0 damage. It grows by 5 each turn it wakes and you don't cast it (back to 0 once cast).",
+				"Deal 0 damage. It grows by 10 each turn it wakes and you don't cast it (back to 0 once cast).",
+				"Deal 0 damage. It grows by 15 each turn it wakes and you don't cast it (back to 0 once cast)."
+			]
+		},
+		"whim_of_the_pianist": {
+			"n": "Whim of the Pianist",
+			"p": "FA",
+			"rarity": "rare",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 3,
+					"cd": 1
+				},
+				{
+					"x": 4,
+					"cd": 1
+				},
+				{
+					"x": 5,
+					"cd": 1
+				}
+			],
+			"texts": [
+				"Deal 3 damage for each carved marble you own. Cooldown 1.",
+				"Deal 4 damage for each carved marble you own. Cooldown 1.",
+				"Deal 5 damage for each carved marble you own. Cooldown 1."
+			]
+		},
+		"adams_fist": {
+			"n": "Adam's Fist",
+			"p": "FF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"burn": 1,
+					"x": 2
+				},
+				{
+					"burn": 1,
+					"x": 3
+				},
+				{
+					"burn": 1,
+					"x": 4
+				}
+			],
+			"texts": [
+				"Apply 1 Burn. This turn, each time you apply Burn, deal 2 damage to that enemy.",
+				"Apply 1 Burn. This turn, each time you apply Burn, deal 3 damage to that enemy.",
+				"Apply 1 Burn. This turn, each time you apply Burn, deal 4 damage to that enemy."
+			]
+		},
+		"sadistic_nature": {
+			"n": "Sadistic Nature",
+			"p": "FW",
+			"rarity": "common",
+			"category": "Utility",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"vuln": 1
+				},
+				{
+					"vuln": 2
+				},
+				{
+					"vuln": 2,
+					"all": true
+				}
+			],
+			"texts": [
+				"Apply 1 Vulnerable. This turn, heal 1 for each debuff you apply (not Burn).",
+				"Apply 2 Vulnerable. This turn, heal 1 for each debuff you apply (not Burn).",
+				"Apply 2 Vulnerable to all enemies. This turn, heal 1 for each debuff you apply (not Burn)."
+			]
+		},
+		"steam_gun": {
+			"n": "Steam Gun",
+			"p": "FW",
+			"rarity": "rare",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1,
+					"dur": 1
+				},
+				{
+					"x": 1,
+					"dur": 2
+				},
+				{
+					"x": 1,
+					"dur": 3
+				}
+			],
+			"texts": [
+				"Deal 1 damage for each Wind marble you own. Durability 1.",
+				"Deal 1 damage for each Wind marble you own. Durability 2.",
+				"Deal 1 damage for each Wind marble you own. Durability 3."
+			]
+		},
+		"nilas_quickstep": {
+			"n": "Nila's Quickstep",
+			"p": "WA",
+			"rarity": "rare",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"dodge": 1,
+					"power": 1,
+					"dur": 1
+				},
+				{
+					"dodge": 1,
+					"power": 2,
+					"dur": 1
+				},
+				{
+					"dodge": 2,
+					"power": 2,
+					"dur": 2
+				}
+			],
+			"texts": [
+				"Gain 1 Dodge and 1 Might. Durability 1.",
+				"Gain 1 Dodge and 2 Might. Durability 1.",
+				"Gain 2 Dodge and 2 Might. Durability 2."
+			]
+		},
+		"wave": {
+			"n": "Wave",
+			"p": "WA",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1
+				},
+				{
+					"x": 2
+				},
+				{
+					"x": 3
+				}
+			],
+			"texts": [
+				"Gain 1 Shield. Increases by 1 each time this is cast.",
+				"Gain 1 Shield. Increases by 2 each time this is cast.",
+				"Gain 1 Shield. Increases by 3 each time this is cast."
+			]
+		},
+		"elizes_hesitation": {
+			"n": "Elize's Hesitation",
+			"p": "WF",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"stun": 1,
+					"at": 3,
+					"dur": 3
+				},
+				{
+					"stun": 1,
+					"at": 3,
+					"dur": 6
+				},
+				{
+					"stun": 1,
+					"at": 2,
+					"dur": 6
+				}
+			],
+			"texts": [
+				"Charge 1. At 3 Charges: apply 1 Stun. Durability 3.",
+				"Charge 1. At 3 Charges: apply 1 Stun. Durability 6.",
+				"Charge 1. At 2 Charges: apply 1 Stun. Durability 6."
+			]
+		},
+		"embracing_the_pain": {
+			"n": "Hemomancy",
+			"p": "WF",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"lose": 2,
+					"shield": 6
+				},
+				{
+					"lose": 2,
+					"shield": 9
+				},
+				{
+					"lose": 2,
+					"shield": 12
+				}
+			],
+			"texts": [
+				"Lose 2 HP. Gain 6 Shield.",
+				"Lose 2 HP. Gain 9 Shield.",
+				"Lose 2 HP. Gain 12 Shield."
+			]
+		},
+		"smoke_screen": {
+			"n": "Smoke Screen",
+			"p": "WF",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"shield": 1,
+					"weak": 1
+				},
+				{
+					"shield": 3,
+					"weak": 1
+				},
+				{
+					"shield": 3,
+					"weak": 3
+				}
+			],
+			"texts": [
+				"Gain 1 Shield. Apply 1 Weakened.",
+				"Gain 3 Shield. Apply 1 Weakened.",
+				"Gain 3 Shield. Apply 3 Weakened."
+			]
+		},
+		"full_glass": {
+			"n": "Full Glass",
+			"p": "WW",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 5,
+					"self": 1
+				},
+				{
+					"d": 7,
+					"self": 2
+				},
+				{
+					"d": 10,
+					"self": 3
+				}
+			],
+			"texts": [
+				"Deal 5 damage. Take 1 damage.",
+				"Deal 7 damage. Take 2 damage.",
+				"Deal 10 damage. Take 3 damage."
+			]
+		},
+		"gone_like_the_wind": {
+			"n": "Gone Like the Wind",
+			"p": "AAA",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"dodge": 1,
+					"dur": 1
+				},
+				{
+					"dodge": 2,
+					"dur": 1
+				},
+				{
+					"dodge": 2,
+					"dur": 2
+				}
+			],
+			"texts": [
+				"Gain 1 Dodge. Durability 1.",
+				"Gain 2 Dodge. Durability 1.",
+				"Gain 2 Dodge. Durability 2."
+			]
+		},
+		"thousand_cuts": {
+			"n": "Thousand Cuts",
+			"p": "AAA",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 1,
+					"hits": 4
+				},
+				{
+					"d": 1,
+					"hits": 6
+				},
+				{
+					"d": 1,
+					"hits": 8
+				}
+			],
+			"texts": [
+				"Deal 1 damage 4 times.",
+				"Deal 1 damage 6 times.",
+				"Deal 1 damage 8 times."
+			]
+		},
+		"focus_fire": {
+			"n": "Focus Fire",
+			"p": "AAF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 1,
+					"expose": 1,
+					"cd": 1
+				},
+				{
+					"d": 1,
+					"expose": 1
+				},
+				{
+					"d": 2,
+					"expose": 1
+				}
+			],
+			"texts": [
+				"Apply 1 Expose and deal 1 damage, 1 time. Increases by 1 time for each Wind in your chant. Cooldown 1.",
+				"Apply 1 Expose and deal 1 damage, 1 time. Increases by 1 time for each Wind in your chant.",
+				"Apply 1 Expose and deal 2 damage, 1 time. Increases by 1 time for each Wind in your chant."
+			]
+		},
+		"snuffing_the_candle": {
+			"n": "Snuffing the Candle",
+			"p": "AAF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 3,
+					"x": 8
+				},
+				{
+					"d": 3,
+					"x": 12
+				},
+				{
+					"d": 3,
+					"x": 16
+				}
+			],
+			"texts": [
+				"Deal 3 damage. Execute at 8 HP or less.",
+				"Deal 3 damage. Execute at 12 HP or less.",
+				"Deal 3 damage. Execute at 16 HP or less."
+			]
+		},
+		"bite": {
+			"n": "Bite",
+			"p": "AAW",
+			"rarity": "unique",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 4,
+					"heal": 2
+				},
+				{
+					"d": 6,
+					"heal": 4
+				},
+				{
+					"d": 8,
+					"heal": 6
+				}
+			],
+			"texts": [
+				"Deal 4 damage. Heal 2.",
+				"Deal 6 damage. Heal 4.",
+				"Deal 8 damage. Heal 6."
+			]
+		},
+		"refreshing_wind": {
+			"n": "Refreshing Wind",
+			"p": "AAW",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1,
+					"dur": 1
+				},
+				{
+					"x": 2,
+					"dur": 1
+				},
+				{
+					"x": 2,
+					"dur": 2
+				}
+			],
+			"texts": [
+				"Give 1 Durability back to the card to the left. Durability 1.",
+				"Give 1 Durability back to the cards on both sides. Durability 1.",
+				"Give 1 Durability back to the cards on both sides. Durability 2."
+			]
+		},
+		"backdraft": {
+			"n": "Backdraft",
+			"p": "AFA",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 2,
+					"cd": 2
+				},
+				{
+					"x": 2,
+					"cd": 1
+				},
+				{
+					"x": 2
+				}
+			],
+			"texts": [
+				"Remove all Burn from an enemy. Deal 2 damage for each Burn removed. Cooldown 2.",
+				"Remove all Burn from an enemy. Deal 2 damage for each Burn removed. Cooldown 1.",
+				"Remove all Burn from an enemy. Deal 2 damage for each Burn removed."
+			]
+		},
+		"heat_center": {
+			"n": "Heat Center",
+			"p": "AFA",
+			"rarity": "common",
+			"category": "Utility",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"dur": 1
+				},
+				{
+					"dur": 2
+				},
+				{
+					"dur": 3
+				}
+			],
+			"texts": [
+				"Choose an enemy: all Burn (yours too) moves onto it. Durability 1.",
+				"Choose an enemy: all Burn (yours too) moves onto it. Durability 2.",
+				"Choose an enemy: all Burn (yours too) moves onto it. Durability 3."
+			]
+		},
+		"flagellum_of_the_first_apostle": {
+			"n": "Flagellum of the First Apostle",
+			"p": "AFF",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{},
+				{
+					"thorns": 1
+				},
+				{
+					"thorns": 1,
+					"power": 1
+				}
+			],
+			"texts": [
+				"Power: your Might adds to your Thorns.",
+				"Power: your Might adds to your Thorns. Gain 1 Thorns each turn.",
+				"Power: your Might adds to your Thorns. Gain 1 Thorns and 1 Might each turn."
+			]
+		},
+		"forest_fire": {
+			"n": "Forest Fire",
+			"p": "AFF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"burn": 1
+				},
+				{
+					"burn": 2
+				},
+				{
+					"burn": 3
+				}
+			],
+			"texts": [
+				"Apply 1 Burn. Then every other enemy gains as much Burn as this one has.",
+				"Apply 2 Burn. Then every other enemy gains as much Burn as this one has.",
+				"Apply 3 Burn. Then every other enemy gains as much Burn as this one has."
+			]
+		},
+		"a_brothers_cleverness": {
+			"n": "A Brother's Cleverness",
+			"p": "AFW",
+			"rarity": "unique",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"dodge": 2,
+					"dur": 2
+				},
+				{
+					"dodge": 2,
+					"dur": 3
+				},
+				{
+					"dodge": 2,
+					"dur": 4
+				}
+			],
+			"texts": [
+				"Gain 2 Dodge. Durability 2.",
+				"Gain 2 Dodge. Durability 3.",
+				"Gain 2 Dodge. Durability 4."
+			]
+		},
+		"a_brothers_cluelessness": {
+			"n": "A Brother's Cluelessness",
+			"p": "AFW",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"shield": 1,
+					"dur": 2,
+					"x": 10
+				},
+				{
+					"shield": 1,
+					"dur": 2,
+					"x": 10
+				},
+				{
+					"shield": 1,
+					"dur": 2,
+					"x": 10
+				}
+			],
+			"texts": [
+				"Gain 1 Shield. Durability 2. After 10 casts, it becomes A Brother's Cleverness.",
+				"Gain 1 Shield. Durability 2. After 10 casts, it becomes A Brother's Cleverness (upgraded).",
+				"Gain 1 Shield. Durability 2. After 10 casts, it becomes A Brother's Cleverness (upgraded twice)."
+			]
+		},
+		"circle_of_life": {
+			"n": "Circle of Life",
+			"p": "AFW",
+			"rarity": "rare",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 3,
+					"dur": 1
+				},
+				{
+					"d": 3,
+					"dur": 2
+				},
+				{
+					"d": 3,
+					"dur": 3
+				}
+			],
+			"texts": [
+				"Deal 3 damage. Each time it kills an enemy, it deals 5 more for the rest of the run. Durability 1.",
+				"Deal 3 damage. Each time it kills an enemy, it deals 5 more for the rest of the run. Durability 2.",
+				"Deal 3 damage. Each time it kills an enemy, it deals 5 more for the rest of the run. Durability 3."
+			]
+		},
+		"aoles_grace": {
+			"n": "Aole's Grace",
+			"p": "AWA",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 2
+				},
+				{
+					"x": 3
+				},
+				{
+					"x": 4
+				}
+			],
+			"texts": [
+				"Repaint 2 marbles in your chant into Star marbles.",
+				"Repaint 3 marbles in your chant into Star marbles.",
+				"Repaint 4 marbles in your chant into Star marbles."
+			]
+		},
+		"cold_feet": {
+			"n": "Cold Feet",
+			"p": "AWA",
+			"rarity": "common",
+			"category": "Utility",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"stun": 1,
+					"dur": 1,
+					"svuln": 2
+				},
+				{
+					"stun": 1,
+					"dur": 1,
+					"svuln": 1
+				},
+				{
+					"stun": 1,
+					"dur": 2
+				}
+			],
+			"texts": [
+				"Apply 1 Stun. Gain 2 Vulnerable. Durability 1.",
+				"Apply 1 Stun. Gain 1 Vulnerable. Durability 1.",
+				"Apply 1 Stun. Durability 2."
+			]
+		},
+		"heed_my_call": {
+			"n": "Heed My Call",
+			"p": "AWF",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1
+				},
+				{
+					"x": 2
+				},
+				{
+					"x": 4
+				}
+			],
+			"texts": [
+				"Power: whenever you deal damage, deal 1 more.",
+				"Power: whenever you deal damage, deal 2 more.",
+				"Power: whenever you deal damage, deal 4 more."
+			]
+		},
+		"moth_to_flame": {
+			"n": "Moth to Flame",
+			"p": "AWF",
+			"rarity": "common",
+			"category": "Utility",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"dur": 1
+				},
+				{
+					"burn": 1,
+					"dur": 1
+				},
+				{
+					"burn": 1,
+					"dur": 2
+				}
+			],
+			"texts": [
+				"Choose a burning enemy. This turn, redirect all attacks toward it. Durability 1.",
+				"Apply 1 Burn. Then choose a burning enemy. This turn, redirect all attacks toward it. Durability 1.",
+				"Apply 1 Burn. Then choose a burning enemy. This turn, redirect all attacks toward it. Durability 2."
+			]
+		},
+		"still_lake": {
+			"n": "Still Lake",
+			"p": "AWW",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 2
+				},
+				{
+					"x": 4
+				},
+				{
+					"x": 6
+				}
+			],
+			"texts": [
+				"Silence the cards on both sides. Gain 2 Shield and heal 2 for each card Silenced.",
+				"Silence the cards on both sides. Gain 4 Shield and heal 4 for each card Silenced.",
+				"Silence the cards on both sides. Gain 6 Shield and heal 6 for each card Silenced."
+			]
+		},
+		"stream": {
+			"n": "Stream",
+			"p": "AWW",
+			"rarity": "rare",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1,
+					"dur": 3
+				},
+				{
+					"x": 2,
+					"dur": 3
+				},
+				{
+					"x": 3,
+					"dur": 3
+				}
+			],
+			"texts": [
+				"Deal 1 damage and gain 1 Shield. Then double it. Durability 3.",
+				"Deal 2 damage and gain 2 Shield. Then double it. Durability 3.",
+				"Deal 3 damage and gain 3 Shield. Then double it. Durability 3."
+			]
+		},
+		"toxic_wind": {
+			"n": "Toxic Wind",
+			"p": "FAA",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"vuln": 1,
+					"weak": 1,
+					"expose": 1,
+					"all": true,
+					"cd": 1
+				},
+				{
+					"vuln": 1,
+					"weak": 1,
+					"expose": 1,
+					"all": true
+				},
+				{
+					"vuln": 1,
+					"weak": 1,
+					"expose": 1,
+					"all": true
+				}
+			],
+			"texts": [
+				"Apply 1 Vulnerable, 1 Weakened and 1 Expose to all enemies. Cooldown 1.",
+				"Apply 1 Vulnerable, 1 Weakened and 1 Expose to all enemies.",
+				"Apply 1 Vulnerable, 1 Weakened and 1 Expose to all enemies."
+			]
+		},
+		"updraft": {
+			"n": "Updraft",
+			"p": "FAA",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"shield": 2,
+					"next": 1
+				},
+				{
+					"shield": 4,
+					"next": 1
+				},
+				{
+					"shield": 2,
+					"next": 2
+				}
+			],
+			"texts": [
+				"Gain 2 Shield. Get 1 more marble next turn.",
+				"Gain 4 Shield. Get 1 more marble next turn.",
+				"Gain 2 Shield. Get 2 more marbles next turn."
+			]
+		},
+		"ludwigs_inspiration": {
+			"n": "Ludwig's Inspiration",
+			"p": "FAF",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": true,
+			"shorten": false,
+			"L": [
+				{
+					"x": 2
+				},
+				{
+					"x": 3
+				},
+				{
+					"x": 4
+				}
+			],
+			"texts": [
+				"Permanently carve 2 random marbles in your chant. Ephemeral.",
+				"Permanently carve 3 random marbles in your chant. Ephemeral.",
+				"Permanently carve 4 random marbles in your chant. Ephemeral."
+			]
+		},
+		"pressure_cooker": {
+			"n": "Pressure Cooker",
+			"p": "FAF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 3
+				},
+				{
+					"d": 6
+				},
+				{
+					"d": 9
+				}
+			],
+			"texts": [
+				"Deal 3 damage. Double against a burning enemy.",
+				"Deal 6 damage. Double against a burning enemy.",
+				"Deal 9 damage. Double against a burning enemy."
+			]
+		},
+		"chosen_one": {
+			"n": "Chosen One",
+			"p": "FAW",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 3,
+					"x": 3
+				},
+				{
+					"d": 3,
+					"x": 5
+				},
+				{
+					"d": 3,
+					"x": 10
+				}
+			],
+			"texts": [
+				"Deal 3 damage. If it is your only damage card, deal 3 times as much.",
+				"Deal 3 damage. If it is your only damage card, deal 5 times as much.",
+				"Deal 3 damage. If it is your only damage card, deal 10 times as much."
+			]
+		},
+		"alchemy": {
+			"n": "Forgery",
+			"p": "FAW",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1
+				},
+				{
+					"x": 2
+				},
+				{
+					"x": 3
+				}
+			],
+			"texts": [
+				"Get 1 random ticket. Self-replace.",
+				"Get 2 random tickets. Self-replace.",
+				"Get 3 random tickets. Self-replace."
+			]
+		},
+		"fire_storm": {
+			"n": "Fire Storm",
+			"p": "FFA",
+			"rarity": "common",
+			"category": "Utility",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 2
+				},
+				{
+					"x": 3
+				},
+				{
+					"x": 5
+				}
+			],
+			"texts": [
+				"Apply 2 Burn. Increases by 2 each time this is cast.",
+				"Apply 3 Burn. Increases by 3 each time this is cast.",
+				"Apply 5 Burn. Increases by 5 each time this is cast."
+			]
+		},
+		"sun_burn": {
+			"n": "Sun Burn",
+			"p": "FFA",
+			"rarity": "common",
+			"category": "Utility",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"expose": 2
+				},
+				{
+					"expose": 3
+				},
+				{
+					"expose": 3,
+					"all": true
+				}
+			],
+			"texts": [
+				"Apply 2 Expose.",
+				"Apply 3 Expose.",
+				"Apply 3 Expose to all enemies."
+			]
+		},
+		"laser_beam": {
+			"n": "Laser Beam",
+			"p": "FFF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 10,
+					"self": 3
+				},
+				{
+					"d": 15,
+					"self": 3
+				},
+				{
+					"d": 20,
+					"self": 3
+				}
+			],
+			"texts": [
+				"Deal 10 damage. Take 3 damage.",
+				"Deal 15 damage. Take 3 damage.",
+				"Deal 20 damage. Take 3 damage."
+			]
+		},
+		"rain_of_pain": {
+			"n": "Rain of Pain",
+			"p": "FFF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 1,
+					"hits": 2,
+					"x": 1
+				},
+				{
+					"d": 1,
+					"hits": 2,
+					"x": 2
+				},
+				{
+					"d": 1,
+					"hits": 2,
+					"x": 3
+				}
+			],
+			"texts": [
+				"Deal 1 damage 2 times, plus 1 more time for each Fire in your chant.",
+				"Deal 1 damage 2 times, plus 2 more times for each Fire in your chant.",
+				"Deal 1 damage 2 times, plus 3 more times for each Fire in your chant."
+			]
+		},
+		"pyrophiliac": {
+			"n": "Pyrophiliac",
+			"p": "FFW",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"heal": 1,
+					"x": 1
+				},
+				{
+					"heal": 1,
+					"x": 2
+				},
+				{
+					"heal": 1,
+					"x": 3
+				}
+			],
+			"texts": [
+				"Heal 1. This turn, each time you heal, apply 1 Burn to a random enemy.",
+				"Heal 1. This turn, each time you heal, apply 2 Burn to a random enemy.",
+				"Heal 1. This turn, each time you heal, apply 3 Burn to a random enemy."
+			]
+		},
+		"steam_engine": {
+			"n": "Steam Engine",
+			"p": "FFW",
+			"rarity": "legendary",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": true,
+			"L": [
+				{
+					"x": 1,
+					"cd": 1
+				},
+				{
+					"x": 1,
+					"cd": 1
+				},
+				{
+					"x": 1,
+					"cd": 1
+				}
+			],
+			"texts": [
+				"Trigger the card to the right. Cooldown 1.",
+				"Trigger the card to the right. Cooldown 1.",
+				"Trigger the card to the right. Cooldown 1."
+			]
+		},
+		"elemental_core": {
+			"n": "Elemental Core",
+			"p": "FWA",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 2,
+					"shield": 2,
+					"heal": 1
+				},
+				{
+					"d": 4,
+					"shield": 4,
+					"heal": 2
+				},
+				{
+					"d": 8,
+					"shield": 8,
+					"heal": 4
+				}
+			],
+			"texts": [
+				"Deal 2 damage. Gain 2 Shield. Heal 1.",
+				"Deal 4 damage. Gain 4 Shield. Heal 2.",
+				"Deal 8 damage. Gain 8 Shield. Heal 4."
+			]
+		},
+		"glass_cannon": {
+			"n": "Glass Cannon",
+			"p": "FWA",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 2,
+					"dur": 1
+				},
+				{
+					"x": 3,
+					"dur": 1
+				},
+				{
+					"x": 3,
+					"dur": 2
+				}
+			],
+			"texts": [
+				"Deal 2 damage for each marble in your chant. Those marbles are gone for the rest of this fight. Durability 1.",
+				"Deal 3 damage for each marble in your chant. Those marbles are gone for the rest of this fight. Durability 1.",
+				"Deal 3 damage for each marble in your chant. Those marbles are gone for the rest of this fight. Durability 2."
+			]
+		},
+		"geyser": {
+			"n": "Geyser",
+			"p": "FWF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 20,
+					"at": 3
+				},
+				{
+					"d": 30,
+					"at": 3
+				},
+				{
+					"d": 30,
+					"at": 2
+				}
+			],
+			"texts": [
+				"Charge 1. At 3 Charges: deal 20 damage to all enemies.",
+				"Charge 1. At 3 Charges: deal 30 damage to all enemies.",
+				"Charge 1. At 2 Charges: deal 30 damage to all enemies."
+			]
+		},
+		"might_of_the_first_apostle": {
+			"n": "Might of the First Apostle",
+			"p": "FWF",
+			"rarity": "rare",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"burn": 3,
+					"power": 1
+				},
+				{
+					"burn": 4,
+					"power": 1
+				},
+				{
+					"burn": 5,
+					"power": 1
+				}
+			],
+			"texts": [
+				"Apply 3 Burn. If it is your first spell this turn, gain 1 Might.",
+				"Apply 4 Burn. If it is your first spell this turn, gain 1 Might.",
+				"Apply 5 Burn. If it is your first spell this turn, gain 1 Might."
+			]
+		},
+		"hot_blood": {
+			"n": "Hot Blood",
+			"p": "FWW",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 20
+				},
+				{
+					"x": 15
+				},
+				{
+					"x": 10
+				}
+			],
+			"texts": [
+				"Power: gain 1 Might for every 20% of your HP that is missing.",
+				"Power: gain 1 Might for every 15% of your HP that is missing.",
+				"Power: gain 1 Might for every 10% of your HP that is missing."
+			]
+		},
+		"hot_spring": {
+			"n": "Hot Spring",
+			"p": "FWW",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"heal": 3
+				},
+				{
+					"heal": 5
+				},
+				{
+					"heal": 7
+				}
+			],
+			"texts": [
+				"Heal 3.",
+				"Heal 5.",
+				"Heal 7."
+			]
+		},
+		"hail": {
+			"n": "Hail",
+			"p": "WAA",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 3
+				},
+				{
+					"d": 5
+				},
+				{
+					"d": 7
+				}
+			],
+			"texts": [
+				"Deal 3 damage. Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it.",
+				"Deal 5 damage. Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it.",
+				"Deal 7 damage. Your Might, the enemy's Expose and Vulnerable, and your carved marbles count double for it."
+			]
+		},
+		"knivels_innocence": {
+			"n": "Knivel's Innocence",
+			"p": "WAA",
+			"rarity": "legendary",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1,
+					"dur": 3
+				},
+				{
+					"x": 2,
+					"dur": 3
+				},
+				{
+					"x": 3,
+					"dur": 3
+				}
+			],
+			"texts": [
+				"Gain {x} Shield. Increase Shield by 1 permanently. Durability 3.",
+				"Gain {x} Shield. Increase Shield by 1 permanently. Durability 3. Cast twice.",
+				"Gain {x} Shield. Increase Shield by 1 permanently. Durability 3. Cast three times."
+			]
+		},
+		"set_fire_to_the_rain": {
+			"n": "Set Fire to the Rain",
+			"p": "WAF",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1
+				},
+				{
+					"x": 2
+				},
+				{
+					"x": 3
+				}
+			],
+			"texts": [
+				"This turn, each time you cast a card with Water: apply 1 Burn to a random enemy.",
+				"This turn, each time you cast a card with Water: apply 2 Burn to a random enemy.",
+				"This turn, each time you cast a card with Water: apply 3 Burn to a random enemy."
+			]
+		},
+		"mist": {
+			"n": "Mist",
+			"p": "WAW",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"weak": 1,
+					"shield": 2,
+					"all": true
+				},
+				{
+					"weak": 1,
+					"vuln": 1,
+					"shield": 2,
+					"all": true
+				},
+				{
+					"weak": 2,
+					"vuln": 2,
+					"shield": 2,
+					"all": true
+				}
+			],
+			"texts": [
+				"Apply 1 Weakened to all enemies. Gain 2 Shield.",
+				"Apply 1 Weakened and 1 Vulnerable to all enemies. Gain 2 Shield.",
+				"Apply 2 Weakened and 2 Vulnerable to all enemies. Gain 2 Shield."
+			]
+		},
+		"nilas_blades": {
+			"n": "Nila's Blades",
+			"p": "WAW",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 5,
+					"x": 1
+				},
+				{
+					"d": 5,
+					"x": 2
+				},
+				{
+					"d": 5,
+					"x": 3
+				}
+			],
+			"texts": [
+				"Deal 5 damage, plus 1 more time for each Dodge you gained.",
+				"Deal 5 damage, plus 2 more times for each Dodge you gained.",
+				"Deal 5 damage, plus 3 more times for each Dodge you gained."
+			]
+		},
+		"heat_armor": {
+			"n": "Heat Armor",
+			"p": "WFA",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"thorns": 2,
+					"shield": 2
+				},
+				{
+					"thorns": 3,
+					"shield": 3
+				},
+				{
+					"thorns": 4,
+					"shield": 4
+				}
+			],
+			"texts": [
+				"Gain 2 Thorns. Gain 2 Shield.",
+				"Gain 3 Thorns. Gain 3 Shield.",
+				"Gain 4 Thorns. Gain 4 Shield."
+			]
+		},
+		"random_things_go": {
+			"n": "Random Things Go!",
+			"p": "WFA",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1
+				},
+				{
+					"x": 2
+				},
+				{
+					"x": 3
+				}
+			],
+			"texts": [
+				"Power: gain 1 Might for each Extension. Self-replace.",
+				"Power: gain 2 Might for each Extension. Self-replace.",
+				"Power: gain 3 Might for each Extension. Self-replace."
+			]
+		},
+		"alcohol": {
+			"n": "Alcohol",
+			"p": "WFF",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"power": 1,
+					"sburn": 3
+				},
+				{
+					"power": 1,
+					"sburn": 2
+				},
+				{
+					"power": 1
+				}
+			],
+			"texts": [
+				"Gain 1 Might. Gain 3 Burn.",
+				"Gain 1 Might. Gain 2 Burn.",
+				"Gain 1 Might."
+			]
+		},
+		"over_exertion": {
+			"n": "Over Exertion",
+			"p": "WFF",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 3
+				},
+				{
+					"x": 2
+				},
+				{
+					"x": 1
+				}
+			],
+			"texts": [
+				"Trigger the cards on both sides, then Silence them for 3 turns.",
+				"Trigger the cards on both sides, then Silence them for 2 turns.",
+				"Trigger the cards on both sides, then Silence them for 1 turn."
+			]
+		},
+		"cyclone": {
+			"n": "Cyclone",
+			"p": "WFW",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1
+				},
+				{
+					"x": 2
+				},
+				{
+					"x": 3
+				}
+			],
+			"texts": [
+				"For each card with Water you cast this turn: deal 1 damage and gain 1 Shield.",
+				"For each card with Water you cast this turn: deal 2 damage and gain 2 Shield.",
+				"For each card with Water you cast this turn: deal 3 damage and gain 3 Shield."
+			]
+		},
+		"iron_maiden": {
+			"n": "Iron Maiden",
+			"p": "WWA",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"thorns": 1,
+					"x": 1
+				},
+				{
+					"thorns": 1,
+					"x": 2
+				},
+				{
+					"thorns": 2,
+					"x": 2
+				}
+			],
+			"texts": [
+				"Gain 1 Thorns. Gain 1 Shield for each Thorns you have.",
+				"Gain 1 Thorns. Gain 2 Shield for each Thorns you have.",
+				"Gain 2 Thorns. Gain 2 Shield for each Thorns you have."
+			]
+		},
+		"rain": {
+			"n": "Rain",
+			"p": "WWA",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"shield": 2
+				},
+				{
+					"shield": 4
+				},
+				{
+					"shield": 6
+				}
+			],
+			"texts": [
+				"Cleanse. Gain 2 Shield.",
+				"Cleanse. Gain 4 Shield.",
+				"Cleanse. Gain 6 Shield."
+			]
+		},
+		"borrowed_warmth": {
+			"n": "Borrowed Warmth",
+			"p": "WWF",
+			"rarity": "common",
+			"category": "Utility",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 50,
+					"dur": 1
+				},
+				{
+					"x": 100,
+					"dur": 1
+				},
+				{
+					"x": 100,
+					"dur": 2
+				}
+			],
+			"texts": [
+				"Remove all Burn from an enemy. Heal half as much as was removed. Durability 1.",
+				"Remove all Burn from an enemy. Heal as much as was removed. Durability 1.",
+				"Remove all Burn from an enemy. Heal as much as was removed. Durability 2."
+			]
+		},
+		"water_gun": {
+			"n": "Water Gun",
+			"p": "WWF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 2
+				},
+				{
+					"x": 3
+				},
+				{
+					"x": 4
+				}
+			],
+			"texts": [
+				"Deal 2 damage, increases by 2 for each spell with Water casted this turn.",
+				"Deal 3 damage, increases by 3 for each spell with Water casted this turn.",
+				"Deal 4 damage, increases by 4 for each spell with Water casted this turn."
+			]
+		},
+		"endless_well": {
+			"n": "Endless Well",
+			"p": "WWW",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": true,
+			"L": [
+				{},
+				{},
+				{}
+			],
+			"texts": [
+				"Power: your Shield stays from turn to turn.",
+				"Power: your Shield stays from turn to turn.",
+				"Power: your Shield stays from turn to turn."
+			]
+		},
+		"ocean": {
+			"n": "Ocean",
+			"p": "WWW",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"shield": 5
+				},
+				{
+					"shield": 7
+				},
+				{
+					"shield": 9
+				}
+			],
+			"texts": [
+				"Gain 5 Shield.",
+				"Gain 7 Shield.",
+				"Gain 9 Shield."
+			]
+		},
+		"aoles_last_wish": {
+			"n": "Aole's Last Wish",
+			"p": "AAAA",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": true,
+			"L": [
+				{
+					"next": 2
+				},
+				{
+					"next": 2
+				},
+				{
+					"next": 2
+				}
+			],
+			"texts": [
+				"Power: get 2 more marbles each turn.",
+				"Power: get 2 more marbles each turn.",
+				"Power: get 2 more marbles each turn."
+			]
+		},
+		"curse_of_the_night": {
+			"n": "Curse of the Night",
+			"p": "AAAW",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{},
+				{},
+				{}
+			],
+			"texts": [
+				"Power: the cards on both sides become Bites (deal 4 damage, heal 2).",
+				"Power: the cards on both sides become Bites (deal 6 damage, heal 4).",
+				"Power: the cards on both sides become Bites (deal 8 damage, heal 6)."
+			]
+		},
+		"stoke_the_fire": {
+			"n": "Stoke the Fire",
+			"p": "AAFF",
+			"rarity": "common",
+			"category": "Utility",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 2,
+					"dur": 1
+				},
+				{
+					"x": 3,
+					"dur": 1
+				},
+				{
+					"x": 3,
+					"dur": 2
+				}
+			],
+			"texts": [
+				"Double an enemy's Burn. Durability 1.",
+				"Triple an enemy's Burn. Durability 1.",
+				"Triple an enemy's Burn. Durability 2."
+			]
+		},
+		"ludwigs_passion": {
+			"n": "Ludwig's Passion",
+			"p": "AFAF",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 30
+				},
+				{
+					"x": 50
+				},
+				{
+					"x": 75
+				}
+			],
+			"texts": [
+				"Power: your spells have a 30% chance to be cast twice.",
+				"Power: your spells have a 50% chance to be cast twice.",
+				"Power: your spells have a 75% chance to be cast twice."
+			]
+		},
+		"thunderstorm": {
+			"n": "Thunderstorm",
+			"p": "AWWA",
+			"rarity": "rare",
+			"category": "Offensive",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1
+				},
+				{
+					"x": 2
+				},
+				{
+					"x": 3
+				}
+			],
+			"texts": [
+				"Power: each turn, deal 1 damage to a random enemy. It hits 1 time, then 1 more time each turn.",
+				"Power: each turn, deal 1 damage to a random enemy. It hits 1 time, then 2 more times each turn.",
+				"Power: each turn, deal 1 damage to a random enemy. It hits 1 time, then 3 more times each turn."
+			]
+		},
+		"adams_awakening": {
+			"n": "Adam's Awakening",
+			"p": "FFAW",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": true,
+			"L": [
+				{},
+				{},
+				{}
+			],
+			"texts": [
+				"Power: your Might adds to the Burn you apply.",
+				"Power: your Might adds to the Burn you apply.",
+				"Power: your Might adds to the Burn you apply."
+			]
+		},
+		"all_out": {
+			"n": "All-Out",
+			"p": "FFFA",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 30
+				},
+				{
+					"x": 40
+				},
+				{
+					"x": 60
+				}
+			],
+			"texts": [
+				"Power: you deal 30% more damage. You can't gain Shield: your Shield cards deal that much damage instead.",
+				"Power: you deal 40% more damage. You can't gain Shield: your Shield cards deal that much damage instead.",
+				"Power: you deal 60% more damage. You can't gain Shield: your Shield cards deal that much damage instead."
+			]
+		},
+		"burn_them_all": {
+			"n": "Burn Them All",
+			"p": "FFFF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"burn": 5,
+					"dur": 1,
+					"all": true
+				},
+				{
+					"burn": 7,
+					"dur": 1,
+					"all": true
+				},
+				{
+					"burn": 10,
+					"dur": 1,
+					"all": true
+				}
+			],
+			"texts": [
+				"Apply 5 Burn to all enemies, then double their Burn. Durability 1.",
+				"Apply 7 Burn to all enemies, then double their Burn. Durability 1.",
+				"Apply 10 Burn to all enemies, then double their Burn. Durability 1."
+			]
+		},
+		"primitive_engine": {
+			"n": "Primitive Engine",
+			"p": "FFFW",
+			"rarity": "common",
+			"category": "Utility",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": true,
+			"L": [
+				{
+					"x": 1,
+					"cd": 2
+				},
+				{
+					"x": 1,
+					"cd": 2
+				},
+				{
+					"x": 1,
+					"cd": 2
+				}
+			],
+			"texts": [
+				"Trigger the card to the left. Cooldown 2.",
+				"Trigger the card to the left. Cooldown 2.",
+				"Trigger the card to the left. Cooldown 2."
+			]
+		},
+		"stick_and_carrot": {
+			"n": "Stick and Carrot",
+			"p": "FFWW",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"d": 0
+				},
+				{
+					"d": 3
+				},
+				{
+					"d": 5
+				}
+			],
+			"texts": [
+				"Deal damage equal to your Shield.",
+				"Deal 3 damage, plus your Shield.",
+				"Deal 5 damage, plus your Shield."
+			]
+		},
+		"flame_of_vengeance": {
+			"n": "Crown of Thorns",
+			"p": "FWFW",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 5
+				},
+				{
+					"x": 4
+				},
+				{
+					"x": 3
+				}
+			],
+			"texts": [
+				"Power: for every 5 Shield you lose, gain 1 Thorns.",
+				"Power: for every 4 Shield you lose, gain 1 Thorns.",
+				"Power: for every 3 Shield you lose, gain 1 Thorns."
+			]
+		},
+		"implosion": {
+			"n": "Implosion",
+			"p": "WFFA",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"x": 1
+				},
+				{
+					"x": 2
+				},
+				{
+					"x": 3
+				}
+			],
+			"texts": [
+				"Deal 1 damage for each marble you own.",
+				"Deal 2 damage for each marble you own.",
+				"Deal 3 damage for each marble you own."
+			]
+		},
+		"desperate_drop": {
+			"n": "Cleansing Flame",
+			"p": "WFFF",
+			"rarity": "common",
+			"category": "Offensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"burn": 3,
+					"all": true
+				},
+				{
+					"burn": 5,
+					"all": true
+				},
+				{
+					"burn": 7,
+					"all": true
+				}
+			],
+			"texts": [
+				"Cleanse. Apply 3 Burn to all enemies for each debuff removed.",
+				"Cleanse. Apply 5 Burn to all enemies for each debuff removed.",
+				"Cleanse. Apply 7 Burn to all enemies for each debuff removed."
+			]
+		},
+		"fervor_of_the_first_apostle": {
+			"n": "Fervor of the First Apostle",
+			"p": "WFFW",
+			"rarity": "rare",
+			"category": "Utility",
+			"t": false,
+			"power": true,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{},
+				{
+					"thorns": 1
+				},
+				{
+					"thorns": 2
+				}
+			],
+			"texts": [
+				"Power: your Thorns apply Burn instead of dealing damage.",
+				"Power: your Thorns apply Burn instead of dealing damage. Gain 1 Thorns each turn.",
+				"Power: your Thorns apply Burn instead of dealing damage. Gain 2 Thorns each turn."
+			]
+		},
+		"gaze_of_the_princess": {
+			"n": "Gaze of the Princess",
+			"p": "WFWF",
+			"rarity": "legendary",
+			"category": "Utility",
+			"t": true,
+			"power": false,
+			"eph": false,
+			"shorten": true,
+			"L": [
+				{
+					"stun": 1,
+					"dur": 2
+				},
+				{
+					"stun": 1,
+					"dur": 2
+				},
+				{
+					"stun": 1,
+					"dur": 2
+				}
+			],
+			"texts": [
+				"Apply 1 Stun. Durability 2.",
+				"Apply 1 Stun. Durability 2.",
+				"Apply 1 Stun. Durability 2."
+			]
+		},
+		"carrot_and_stick": {
+			"n": "Carrot and Stick",
+			"p": "WWFF",
+			"rarity": "common",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"shield": 0
+				},
+				{
+					"shield": 3
+				},
+				{
+					"shield": 7
+				}
+			],
+			"texts": [
+				"Gain Shield equal to half the damage you dealt this turn.",
+				"Gain 3 Shield, plus half the damage you dealt this turn.",
+				"Gain 7 Shield, plus half the damage you dealt this turn."
+			]
+		},
+		"ghost_of_the_well": {
+			"n": "Ghost of the Well",
+			"p": "WA",
+			"rarity": "unique",
+			"category": "Defensive",
+			"t": false,
+			"power": false,
+			"eph": false,
+			"shorten": false,
+			"L": [
+				{
+					"heal": 3,
+					"sweak": 3
+				},
+				{
+					"heal": 5,
+					"sweak": 2
+				},
+				{
+					"heal": 7
+				}
+			],
+			"texts": [
+				"Heal 3. Apply 3 Weakened to yourself.",
+				"Heal 5. Apply 2 Weakened to yourself.",
+				"Heal 7."
+			]
+		}
+	}
+}

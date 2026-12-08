@@ -39,8 +39,10 @@ var lever_shift := Vector2.ZERO
 var over := Control.new()  # (straight tube: its clamp, over the Essence)
 
 var _lamps: Array = []
+var _lamp_glows: Array = []
 var _lamp_on: Texture2D
 var _lamp_off: Texture2D
+var _use_on_for_base := false
 var _boxes: Array = []  # a clipping box over each reel
 var _faces: Array = [null, null, null]  # the Essence icon standing on each reel
 var _strips: Array = [null, null, null]
@@ -49,6 +51,12 @@ var _lever_stick: TextureRect
 var _lever_ball: TextureRect
 var _lever_tw: Tween
 var _lever_k := 0.0
+var _lev_ball_r := LEVER_BALL
+var _lev_stick_r := LEVER_STICK
+var _lev_hub_r := LEVER_HUB
+var _lev_pivot := LEVER_PIVOT
+var _lev_base := Vector2.ZERO
+var _dec_spec: Dictionary = {}
 var _chase_tw: Tween
 var _flash_tw: Tween
 var blind := false  # Blind: every Essence in or out of the reels shows only "?" (the "hidden" Essence)
@@ -56,7 +64,33 @@ var _face_els: Array = ["", "", ""]  # what each reel really shows (so Blind can
 
 
 func _funnel() -> Rect2:
+	if not _dec_spec.is_empty():
+		return _dec_spec["funnel"] as Rect2
 	return PuppetSlotMachine.FUNNEL_TOP
+
+
+func _body_rect() -> Rect2:
+	if not _dec_spec.is_empty():
+		return _dec_spec["body"] as Rect2
+	return PuppetSlotMachine.BODY
+
+
+func _to_local(p: Vector2) -> Vector2:
+	if not _dec_spec.is_empty():
+		return p - NewUiLayout.BAG_AT
+	return local(p)
+
+
+func _art_local(tex_name: String, r: Rect2) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = UiSkin.tex(tex_name)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_SCALE
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.position = _to_local(r.position)
+	t.size = r.size
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
 
 
 static func local(p: Vector2) -> Vector2:
@@ -132,11 +166,15 @@ static func _screen(t: TextureRect) -> TextureRect:
 func build() -> void:
 	for c in [back, behind, front, over]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dec_spec = DecHud.machine_spec() if NewUiLayout.dec else {}
+	var is_dec := not _dec_spec.is_empty()
 	# a plain soft shadow behind the cabinet and its funnel: the machine stands apart from the stage behind it
-	var body: Rect2 = PuppetSlotMachine.BODY
-	back.add_child(_shadow(body.grow(-2.0), 56.0, 1.0))
+	var body: Rect2 = _body_rect()
+	if not is_dec:
+		back.add_child(_shadow(body.grow(-2.0), 56.0, 1.0))
 	var top: Rect2 = _funnel()
-	back.add_child(_shadow(Rect2(top.position + Vector2(18.0, 8.0), top.size - Vector2(36.0, 16.0)), 40.0, 0.9))
+	if not is_dec:
+		back.add_child(_shadow(Rect2(top.position + Vector2(18.0, 8.0), top.size - Vector2(36.0, 16.0)), 40.0, 0.9))
 	# the glass under the Essence: Screen at 50 %. (The real Screen shader reads the screen behind it and, drawn below the Essence, makes them vanish in
 	# Compatibility; for these small bright patches over a dark floor "Add" at 50 % looks the same: screen(a, b) = a + b - a*b is almost a + b when b is small.)
 	if not straight:
@@ -147,41 +185,64 @@ func build() -> void:
 		under.modulate.a = 0.5
 		behind.add_child(under)
 	# (no port hole in the Bag strip any more: the Essence roll straight out of the tube into the Bag)
-	front.add_child(_art("slot_funnel_top", _funnel()))
-	if straight:
+	front.add_child(_art_local("slot_funnel_top", top))
+	if straight and not is_dec:
 		# the straight tube (UI/SlotMachine/slot_tube_straight.png, 2 px per pt) lies behind the Bag strip and goes in under the cabinet; its clamp is over the Essence
 		var tube := _strip_pic("slot_tube_straight", NewUiLayout.TUBE_AT)
 		if NewUiLayout.carnival:
 			tube.size.x = 150.0  # (stops inside the 170 px carnival cabinet instead of poking out over the lever)
 		behind.add_child(tube)
 		over.add_child(_strip_pic("slot_tube_clamp", NewUiLayout.TUBE_CLAMP_AT))
-	else:
+	elif not straight:
 		# the tube's glass over the Essence (Screen blend, 50 %: it only lightens, so they show through) and its metal (collars, clamps), under the cabinet
 		behind.add_child(_screen(_art("slot_tube_glass", PuppetSlotMachine.TUBE_GLASS)))
 		behind.add_child(_art("slot_tube_metal", PuppetSlotMachine.TUBE_METAL))
-	front.add_child(_art("slot_body", PuppetSlotMachine.BODY))
+	front.add_child(_art_local("slot_body", body))
+	var reel_xs: Array = (_dec_spec["reel_x"] as Array) if is_dec else PuppetSlotMachine.REEL_X
+	var reel_y: float = float(_dec_spec["reel_y"]) if is_dec else PuppetSlotMachine.REEL_Y
+	var reel_sz: Vector2 = (_dec_spec["reel_size"] as Vector2) if is_dec else PuppetSlotMachine.REEL_SIZE
 	for i in 3:
-		var at := Vector2(PuppetSlotMachine.REEL_X[i], PuppetSlotMachine.REEL_Y)
-		front.add_child(_art("slot_reel", Rect2(at, PuppetSlotMachine.REEL_SIZE)))
+		var at := Vector2(float(reel_xs[i]), reel_y)
+		front.add_child(_art_local("slot_reel", Rect2(at, reel_sz)))
 		var box := Control.new()
 		box.clip_contents = true
-		box.position = local(at) + Vector2(2.0, 4.0)  # (only the face of the drum, not the shading around it: what spins must not spill out of the window)
-		box.size = PuppetSlotMachine.REEL_SIZE - Vector2(4.0, 18.0)
+		box.position = _to_local(at) + (Vector2(1.0, 2.0) if is_dec else Vector2(2.0, 4.0))  # (only the face of the drum, not the shading around it: what spins must not spill out of the window)
+		box.size = reel_sz - (Vector2(2.0, 4.0) if is_dec else Vector2(4.0, 18.0))
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		front.add_child(box)
 		_boxes.append(box)
 	_lamp_on = UiSkin.tex("slot_lamp_on")
 	_lamp_off = UiSkin.tex("slot_lamp_off")
-	for x in PuppetSlotMachine.LAMP_X:
+	_use_on_for_base = is_dec or _lamp_off == null
+	var lamp_xs: Array = (_dec_spec["lamp_x"] as Array) if is_dec else PuppetSlotMachine.LAMP_X
+	var lamp_y: float = float(_dec_spec["lamp_y"]) if is_dec else PuppetSlotMachine.LAMP_Y
+	var lamp_sz: Vector2 = (_dec_spec["lamp_size"] as Vector2) if is_dec else PuppetSlotMachine.LAMP_SIZE
+	var glow_mat := CanvasItemMaterial.new()
+	glow_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var glow_t: Texture2D = Vfx.glow_tex()
+	var glow_sz: Vector2 = lamp_sz * 2.4
+	for x in lamp_xs:
 		var l := TextureRect.new()
-		l.texture = _lamp_off
+		l.texture = _lamp_on if _use_on_for_base else _lamp_off
 		l.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		l.stretch_mode = TextureRect.STRETCH_SCALE
-		l.size = PuppetSlotMachine.LAMP_SIZE
-		l.position = local(Vector2(x, PuppetSlotMachine.LAMP_Y) - PuppetSlotMachine.LAMP_SIZE / 2.0)
+		l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		l.size = lamp_sz
+		l.position = _to_local(Vector2(float(x), lamp_y) - lamp_sz / 2.0)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		front.add_child(l)
 		_lamps.append(l)
+		var g := TextureRect.new()
+		g.texture = glow_t
+		g.material = glow_mat
+		g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		g.stretch_mode = TextureRect.STRETCH_SCALE
+		g.size = glow_sz
+		g.position = _to_local(Vector2(float(x), lamp_y) - glow_sz / 2.0)
+		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		g.visible = false
+		front.add_child(g)
+		_lamp_glows.append(g)
 	_build_lever()
 	set_lamps(false)
 	if xs != 1.0 or xp != Vector2.ZERO:
@@ -209,13 +270,18 @@ static func _strip_pic(tex_name: String, at: Vector2) -> TextureRect:
 # ------------------------------------------------------------------ places (Bag strip coordinates, centres)
 
 func reel_center(i: int) -> Vector2:
+	if not _dec_spec.is_empty():
+		var rxs: Array = _dec_spec["reel_x"] as Array
+		var rsz: Vector2 = _dec_spec["reel_size"] as Vector2
+		return _x(_to_local(Vector2(float(rxs[i]), float(_dec_spec["reel_y"])) + rsz / 2.0))
 	return _x(local(Vector2(PuppetSlotMachine.REEL_X[i], PuppetSlotMachine.REEL_Y) + PuppetSlotMachine.REEL_SIZE / 2.0))
 
 
 ## The mouth of the top funnel: where a bonus Essence goes in.
 func funnel_top_mouth() -> Vector2:
 	var r: Rect2 = _funnel()
-	return _x(local(Vector2(r.position.x + r.size.x / 2.0, r.position.y + 14.0)))
+	var mx: float = float(_dec_spec["funnel_mouth_x"]) if not _dec_spec.is_empty() and _dec_spec.has("funnel_mouth_x") else (r.position.x + r.size.x / 2.0)
+	return _x(_to_local(Vector2(mx, r.position.y + 14.0)))
 
 
 ## Where an Essence enters the tube: just under the cabinet, still hidden behind it (there is no bottom funnel: the tube starts right under the cabinet).
@@ -251,14 +317,34 @@ func port_center() -> Vector2:
 ## The lever stands on the right of the machine, as page 2 of the PDF draws it. It is pulled TOWARDS the player: seen from the front the stick swings about
 ## its hub out of the screen, so it grows shorter until it points straight at you, and the ball on its end comes nearer (bigger).
 func _build_lever() -> void:
+	if not _dec_spec.is_empty():
+		_lev_ball_r = _dec_spec["lever_ball"] as Rect2
+		_lev_stick_r = _dec_spec["lever_stick"] as Rect2
+		_lev_hub_r = _dec_spec["lever_hub"] as Rect2
+		_lev_pivot = _dec_spec["lever_pivot"] as Vector2
+		_lev_base = NewUiLayout.BAG_AT
+		_lever_stick = _art_local("slot_lever_stick", _lev_stick_r)
+		_lever_stick.pivot_offset = _lev_pivot - _lev_stick_r.position
+		_lever_ball = _art_local("slot_lever_ball", _lev_ball_r)
+		_lever_ball.pivot_offset = _lev_ball_r.size / 2.0
+		front.add_child(_lever_stick)
+		front.add_child(_art_local("slot_lever_hub", _lev_hub_r))
+		front.add_child(_lever_ball)
+		_set_lever(0.0)
+		return
+	_lev_ball_r = LEVER_BALL
+	_lev_stick_r = LEVER_STICK
+	_lev_hub_r = LEVER_HUB
+	_lev_pivot = LEVER_PIVOT
+	_lev_base = PuppetLayout.BAG_AT
 	var tex := func(n: String, r: Rect2) -> TextureRect:  # (these are page positions: _art's local() adds the machine's shift, so take it off first)
 		return _art(n, Rect2(r.position - PuppetLayout.MACHINE_SHIFT + lever_shift, r.size))
-	_lever_stick = tex.call("slot_lever_stick", LEVER_STICK)
-	_lever_stick.pivot_offset = LEVER_PIVOT - LEVER_STICK.position
-	_lever_ball = tex.call("slot_lever_ball", LEVER_BALL)
-	_lever_ball.pivot_offset = LEVER_BALL.size / 2.0
+	_lever_stick = tex.call("slot_lever_stick", _lev_stick_r)
+	_lever_stick.pivot_offset = _lev_pivot - _lev_stick_r.position
+	_lever_ball = tex.call("slot_lever_ball", _lev_ball_r)
+	_lever_ball.pivot_offset = _lev_ball_r.size / 2.0
 	front.add_child(_lever_stick)
-	front.add_child(tex.call("slot_lever_hub", LEVER_HUB))  # (the hub does not move)
+	front.add_child(tex.call("slot_lever_hub", _lev_hub_r))  # (the hub does not move)
 	front.add_child(_lever_ball)
 	_set_lever(0.0)
 
@@ -269,11 +355,12 @@ func _set_lever(k: float) -> void:
 	var a := deg_to_rad(LEVER_PULL_DEG) * k
 	var c := cos(a)
 	var near := sin(a)  # (how far the stick points out of the screen)
-	var ball_len: float = LEVER_PIVOT.y - LEVER_BALL.get_center().y
+	var ball_len: float = _lev_pivot.y - _lev_ball_r.get_center().y
 	var drift := LEVER_DRIFT * near
 	_lever_stick.scale = Vector2(1.0 + 0.25 * near, c - drift)  # (a negative height turns the stick over the hub: it points down)
 	_lever_ball.scale = Vector2.ONE * (1.0 + 0.5 * near)
-	_lever_ball.position = LEVER_PIVOT + Vector2(0.0, -ball_len * (c - drift)) - LEVER_BALL.size / 2.0 - PuppetLayout.BAG_AT + lever_shift  # (the ball rides the tip)
+	var shift := Vector2.ZERO if not _dec_spec.is_empty() else lever_shift
+	_lever_ball.position = _lev_pivot + Vector2(0.0, -ball_len * (c - drift)) - _lev_ball_r.size / 2.0 - _lev_base + shift  # (the ball rides the tip)
 
 
 func lever_pull() -> void:
@@ -307,19 +394,49 @@ func set_blind(on: bool) -> void:
 			_faces[i] = ic
 
 
+func _set_lamp_level(idx: int, level: float) -> void:
+	if idx < 0 or idx >= _lamps.size():
+		return
+	var l: TextureRect = _lamps[idx] as TextureRect
+	var k: float = clampf(level, 0.0, 1.0)
+	if _use_on_for_base:
+		l.texture = _lamp_on
+		var base_col := Color(0.55, 0.50, 0.48, 1.0)
+		l.self_modulate = base_col if k <= 0.01 else base_col.lerp(Color(1.25, 1.20, 1.08, 1.0), k)
+	else:
+		l.texture = _lamp_on if k > 0.25 else _lamp_off
+		l.self_modulate = Color.WHITE.lerp(Color(1.2, 1.15, 1.05, 1.0), k)
+	if idx < _lamp_glows.size():
+		var g: TextureRect = _lamp_glows[idx] as TextureRect
+		g.visible = k > 0.02
+		g.modulate = Color(1.0, 0.80, 0.35, 0.72 * k)
+
+
 func set_lamps(on: bool) -> void:
-	for l in _lamps:
-		l.texture = _lamp_on if on else _lamp_off
-
-
-func _chase_start() -> void:
-	_chase_stop()
-	_chase_tw = front.create_tween().set_loops()
+	var lv: float = 1.0 if on else 0.0
 	for i in _lamps.size():
-		_chase_tw.tween_callback(func() -> void:
-			for k in _lamps.size():
-				_lamps[k].texture = _lamp_on if k == i else _lamp_off)
-		_chase_tw.tween_interval(0.07)
+		_set_lamp_level(i, lv)
+
+
+## Sweep light from left to right 3 times across all lamps (all bulbs remain visible at base level).
+func _chase_start(dur := 2.0) -> void:
+	_chase_stop()
+	var n: int = _lamps.size()
+	if n <= 0:
+		return
+	var passes: int = 3
+	var sweep_dur: float = maxf(0.36, dur - 0.04)
+	var step_dt: float = sweep_dur / float(passes * n)
+	_chase_tw = front.create_tween()
+	for _pass in passes:
+		for i in n:
+			var cur_i: int = i
+			_chase_tw.tween_callback(func() -> void:
+				for k in n:
+					var lv: float = 1.0 if k == cur_i else (0.35 if k == cur_i - 1 else 0.0)
+					_set_lamp_level(k, lv))
+			_chase_tw.tween_interval(step_dt)
+	_chase_tw.tween_callback(set_lamps.bind(false))
 
 
 func _chase_stop() -> void:
@@ -328,17 +445,18 @@ func _chase_stop() -> void:
 	_chase_tw = null
 
 
-## All the lamps flash twice.
-func _flash() -> void:
+## All the lamps flash simultaneously 3 times when the result lands.
+func _flash() -> float:
 	_chase_stop()
 	if _flash_tw != null and _flash_tw.is_valid():
 		_flash_tw.kill()
 	_flash_tw = front.create_tween()
-	for k in 2:
+	for _k in 3:
 		_flash_tw.tween_callback(set_lamps.bind(true))
-		_flash_tw.tween_interval(0.12)
+		_flash_tw.tween_interval(0.11)
 		_flash_tw.tween_callback(set_lamps.bind(false))
-		_flash_tw.tween_interval(0.1)
+		_flash_tw.tween_interval(0.09)
+	return 0.60
 
 
 # ------------------------------------------------------------------ the reels
@@ -395,7 +513,7 @@ func spin(finals: Array, dur := 2.0) -> void:
 		var tw := strip.create_tween().set_loops()
 		tw.tween_property(strip, "position:y", y0 + SPIN_STEP * 6.0, 0.28).from(y0)
 		_spin_tw[i] = tw
-	_chase_start()
+	_chase_start(dur)
 	var stops := [maxf(0.1, dur - 0.6), maxf(0.1, dur - 0.3), dur]
 	var t0 := Time.get_ticks_msec()
 	for i in 3:
@@ -414,8 +532,8 @@ func spin(finals: Array, dur := 2.0) -> void:
 		if i < finals.size() and String(finals[i]) != "":
 			set_faces_one(i, String(finals[i]))
 		Audio.play("sfx_reel_stop", -2.0, randf_range(0.95, 1.05))
-	_flash()
-	await front.get_tree().create_timer(0.35).timeout
+	var flash_dur: float = _flash()
+	await front.get_tree().create_timer(flash_dur).timeout
 
 
 func set_faces_one(i: int, el: String) -> void:

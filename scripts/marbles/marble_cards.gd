@@ -10,15 +10,16 @@ extends RefCounted
 ## Card flags: t (needs a target), power (a Power: once cast, it works for the rest of the fight).
 
 const PATH := "res://data/HP_spell_new.json"
+const BALANCE_PATH := "res://data/spell_balance.json"
 ## Cards whose upgrade is Shorten (the user 2026-12-05): each level cracks one orb of their pattern away (the player picks
 ## which, RunState.shorten), and their words and numbers stay as they are.
-const SHORTEN := ["steam_engine", "primitive_engine", "adams_awakening", "gaze_of_the_princess", "aoles_last_wish", "endless_well"]
+const BASE_SHORTEN := ["steam_engine", "primitive_engine", "adams_awakening", "gaze_of_the_princess", "aoles_last_wish", "endless_well"]
 const START := ["spark", "splash", "paper_cut"]  # (the user's starting cards, one 1-marble card of each colour: 2026-11-23, Paper Cut for Tail Wind)
 const MAX_BACKPACK := 5
 const INF := 99
 
-## id -> {p: pattern, n: name, t, power, L: [level 0, level 1, level 2]}
-const C := {
+## Built-in fallback definitions: id -> {p: pattern, n: name, t, power, L: [level 0, level 1, level 2]}
+const BASE_C := {
 	# ---- list 1 (one per pattern)
 	"flicker": {"p": "F", "n": "Flicker", "t": true, "L": [{"burn": 1, "rep": 2}, {"burn": 1, "rep": 4}, {"burn": 1, "rep": INF}]},
 	"drop": {"p": "W", "n": "Drop", "L": [{"heal": 1, "rep": 2}, {"heal": 1, "rep": 3}, {"heal": 1, "rep": 5}]},
@@ -124,16 +125,158 @@ const C := {
 }
 
 ## Cards that apply Burn (Air makes their Burn bigger).
-const BURN_CARDS := ["flicker", "firelance", "heat_wave", "fire_storm", "forest_fire", "burn_them_all", "desperate_drop",
+const BASE_BURN_CARDS := ["flicker", "firelance", "heat_wave", "fire_storm", "forest_fire", "burn_them_all", "desperate_drop",
 	"adams_finger", "adams_fist", "might_of_the_first_apostle", "moth_to_flame"]
 ## Cards that deal damage (Chosen One: "the only damaging spell you have").
-const DAMAGE_CARDS := ["spark", "paper_cut", "steam_gun", "wave", "laser_beam", "geyser", "elemental_core", "pressure_cooker", "chosen_one", "cyclone",
+const BASE_DAMAGE_CARDS := ["spark", "paper_cut", "steam_gun", "wave", "laser_beam", "geyser", "elemental_core", "pressure_cooker", "chosen_one", "cyclone",
 	"water_gun", "hail", "circle_of_life", "backdraft", "stream", "snuffing_the_candle", "thousand_cuts", "stick_and_carrot",
 	"implosion", "thunderstorm", "glass_half_full", "adams_fist", "warm_up", "full_glass", "rain_of_pain", "glass_cannon",
 	"nilas_blades", "focus_fire", "bite", "whim_of_the_pianist"]
 
+static var _balance_path: String = BALANCE_PATH
+static var C: Dictionary = {}
+static var SHORTEN: Array = []
+static var BURN_CARDS: Array = []
+static var DAMAGE_CARDS: Array = []
 static var _texts := {}
 static var _rarity := {}
+static var _custom_rarity := {}
+
+
+static func _static_init() -> void:
+	reload()
+
+
+static func set_balance_path(p: String) -> void:
+	_balance_path = p
+	reload()
+
+
+static func get_balance_path() -> String:
+	return _balance_path
+
+
+static func _sanitize_level_dict(raw_lv: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for raw_k in raw_lv.keys():
+		var k: String = String(raw_k)
+		var v: Variant = raw_lv[raw_k]
+		if k == "all":
+			if bool(v):
+				out[k] = true
+		elif v is float:
+			var fv: float = float(v)
+			if is_equal_approx(fv, roundf(fv)):
+				out[k] = int(roundf(fv))
+			else:
+				out[k] = fv
+		elif v is int:
+			out[k] = int(v)
+		elif v is bool:
+			if bool(v):
+				out[k] = true
+		else:
+			out[k] = v
+	return out
+
+
+## Reloads base card definitions, HP_spell_new.json texts, and optional SpellCardStudio balance overrides.
+static func reload() -> void:
+	C = BASE_C.duplicate(true)
+	SHORTEN = BASE_SHORTEN.duplicate()
+	BURN_CARDS = BASE_BURN_CARDS.duplicate()
+	DAMAGE_CARDS = BASE_DAMAGE_CARDS.duplicate()
+	_texts.clear()
+	_rarity.clear()
+	_custom_rarity.clear()
+	_load_texts()
+	_load_balance_overrides()
+
+
+static func _load_balance_overrides() -> void:
+	if _balance_path == "" or not FileAccess.file_exists(_balance_path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_balance_path))
+	if not (parsed is Dictionary):
+		return
+	var root_d: Dictionary = parsed
+	var cards_d: Variant = root_d.get("cards", {})
+	if not (cards_d is Dictionary):
+		return
+	for raw_cid in (cards_d as Dictionary).keys():
+		var cid: String = String(raw_cid)
+		var rec_v: Variant = (cards_d as Dictionary)[raw_cid]
+		if not (rec_v is Dictionary):
+			continue
+		var rec: Dictionary = rec_v
+		var base_entry: Dictionary = (C.get(cid, {}) as Dictionary).duplicate(true)
+		if rec.has("n") and String(rec["n"]).strip_edges() != "":
+			base_entry["n"] = String(rec["n"]).strip_edges()
+		if rec.has("p") and String(rec["p"]).strip_edges() != "":
+			base_entry["p"] = String(rec["p"]).strip_edges().to_upper()
+		if rec.has("t"):
+			if bool(rec["t"]):
+				base_entry["t"] = true
+			else:
+				base_entry.erase("t")
+		if rec.has("power"):
+			if bool(rec["power"]):
+				base_entry["power"] = true
+			else:
+				base_entry.erase("power")
+		if rec.has("eph"):
+			if bool(rec["eph"]):
+				base_entry["eph"] = true
+			else:
+				base_entry.erase("eph")
+		if rec.has("L") and rec["L"] is Array:
+			var raw_levels: Array = rec["L"]
+			var clean_levels: Array = []
+			for lv_v in raw_levels:
+				if lv_v is Dictionary:
+					clean_levels.append(_sanitize_level_dict(lv_v as Dictionary))
+				else:
+					clean_levels.append({})
+			if clean_levels.size() >= 3:
+				base_entry["L"] = clean_levels.slice(0, 3)
+		if not base_entry.is_empty():
+			C[cid] = base_entry
+
+		if rec.has("texts") and rec["texts"] is Array:
+			var t_arr: Array = rec["texts"]
+			var clean_t: Array = []
+			for tv in t_arr:
+				clean_t.append(String(tv))
+			if clean_t.size() >= 3:
+				_texts[cid] = clean_t.slice(0, 3)
+
+		if rec.has("rarity") and String(rec["rarity"]).strip_edges() != "":
+			var r_low: String = String(rec["rarity"]).strip_edges().to_lower()
+			_rarity[cid] = r_low
+			_custom_rarity[cid] = r_low
+
+		if rec.has("shorten"):
+			var is_sh: bool = bool(rec["shorten"])
+			if is_sh and not (cid in SHORTEN):
+				SHORTEN.append(cid)
+			elif not is_sh and (cid in SHORTEN):
+				SHORTEN.erase(cid)
+
+		# Keep BURN_CARDS / DAMAGE_CARDS aligned if balance edits add burn or damage
+		var lv_arr: Array = base_entry.get("L", [])
+		var has_burn: bool = false
+		var has_dmg: bool = false
+		for lv_item in lv_arr:
+			if lv_item is Dictionary:
+				var ld: Dictionary = lv_item
+				if ld.has("burn") and int(ld["burn"]) > 0:
+					has_burn = true
+				if ld.has("d") and int(ld["d"]) > 0:
+					has_dmg = true
+		if has_burn and not (cid in BURN_CARDS):
+			BURN_CARDS.append(cid)
+		if has_dmg and not (cid in DAMAGE_CARDS):
+			DAMAGE_CARDS.append(cid)
 
 
 ## A card's rarity: "common", "rare" or "legendary" (the Notes column of the user's sheet; Common when it says nothing).
@@ -192,7 +335,9 @@ static func as_spell(id: String, level := 0, perm := {}) -> Dictionary:
 	elif p.has("shield") or p.has("heal") or p.has("thorns") or p.has("dodge"):
 		kind = "defense"
 	var rar := String(c.get("rarity", "common"))
-	if id in ["a_brothers_cleverness", "bite", "ghost_of_the_well"]:
+	if _custom_rarity.has(id):
+		rar = String(_custom_rarity[id])
+	elif id in ["a_brothers_cleverness", "bite", "ghost_of_the_well"]:
 		rar = "unique"  # (never offered: Cluelessness becomes it; Curse of the Night makes Bites)
 	return {"id": id, "name": String(c.name) + ("+".repeat(int(c.level))), "pattern": String(c.pattern), "kind": kind,
 		"rarity": rar, "power": bool(c.power), "upgraded": int(c.level) > 0, "level": int(c.level), "desc": String(c.text),

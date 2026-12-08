@@ -1,17 +1,13 @@
 {
-	"roles": {
-		"default_left": "",
-		"default_right": "",
-		"durability_left": "astral_rift",
-		"charge_right": "gilded_void",
-		"awake_right": "solar_flame_jet"
+	"cards": {
+
 	},
 	"categories": {
-		"Offensive": {
+		"Defensive": {
 			"left": "",
 			"right": ""
 		},
-		"Defensive": {
+		"Offensive": {
 			"left": "",
 			"right": ""
 		},
@@ -20,5 +16,11 @@
 			"right": ""
 		}
 	},
-	"cards": {}
+	"roles": {
+		"awake_right": "solar_flame_jet",
+		"charge_right": "",
+		"default_left": "",
+		"default_right": "",
+		"durability_left": ""
+	}
 }

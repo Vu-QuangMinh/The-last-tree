@@ -270,6 +270,16 @@ func durability_max(spell: Dictionary) -> int:
 	return int(m.card(ci).p.get("dur", -1)) if ci >= 0 else -1
 
 
+func card_charge(spell: Dictionary) -> int:
+	var ci := _ci(String(spell.get("id", "")))
+	return int(m.charge.get(ci, 0)) if ci >= 0 else 0
+
+
+func card_charge_at(spell: Dictionary) -> int:
+	var ci := _ci(String(spell.get("id", "")))
+	return int(m.card(ci).p.get("at", 0)) if ci >= 0 else 0
+
+
 func target_candidates() -> Array:
 	var out := []
 	for i in m.targets(-1):

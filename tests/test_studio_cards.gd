@@ -110,3 +110,152 @@ func test_card_tube_vfx_assignments_and_persistence() -> void:
 	CardTubeVfx.set_config_path(orig_path)
 	var live_json: String = FileAccess.get_file_as_string("res://data/card_tube_vfx.json")
 	assert_true(live_json.begins_with("{\n\t\"roles\":") and not live_json.contains("void_oblivion_bolt"), "test never touches res://data/card_tube_vfx.json")
+
+
+func test_marble_cards_balance_override_and_hot_reload() -> void:
+	var orig_bal: String = MarbleCards.get_balance_path()
+	var tmp_bal: String = "user://test_spell_balance.json"
+	_cleanup_tmp(tmp_bal)
+
+	var override_payload := {
+		"version": 1,
+		"cards": {
+			"spark": {
+				"n": "Spark",
+				"p": "FA",
+				"rarity": "rare",
+				"t": true,
+				"power": false,
+				"eph": false,
+				"shorten": false,
+				"L": [
+					{"d": 6, "rep": 3},
+					{"d": 9, "rep": 3},
+					{"d": 13, "rep": 99},
+				],
+				"texts": [
+					"Deal 6 damage. Repeatable 3.",
+					"Deal 9 damage. Repeatable 3.",
+					"Deal 13 damage. Repeatable INF.",
+				],
+			}
+		}
+	}
+	var f := FileAccess.open(tmp_bal, FileAccess.WRITE)
+	f.store_string(JSON.stringify(override_payload))
+	f.close()
+
+	MarbleCards.set_balance_path(tmp_bal)
+	var c0: Dictionary = MarbleCards.card("spark", 0)
+	var c2: Dictionary = MarbleCards.card("spark", 2)
+	assert_eq(String(c0["pattern"]), "FA", "balance override updates pattern F -> FA")
+	assert_eq(String(c0["rarity"]), "rare", "balance override updates rarity common -> rare")
+	assert_eq(typeof((c0["p"] as Dictionary)["d"]), TYPE_INT, "JSON float sanitized to TYPE_INT")
+	assert_eq(int((c0["p"] as Dictionary)["d"]), 6, "balance override updates Lv0 damage 3 -> 6")
+	assert_eq(int((c2["p"] as Dictionary)["rep"]), 99, "balance override updates Lv2 rep -> 99")
+	assert_eq(String(c2["text"]), "Deal 13 damage. Repeatable INF.", "balance override updates Lv2 text")
+
+	# Verify live SpellCard.reload_from_studio() picks up updated pattern & text
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var holder := Control.new()
+	tree.root.add_child(holder)
+	var sp: Dictionary = MarbleCards.as_spell("spark", 0)
+	var card: SpellCard = SpellCard.make(sp)
+	holder.add_child(card)
+	assert_eq(card.live_orbs().size(), 2, "overridden Spark starts with 2 orbs (FA)")
+
+	# Restore original balance path and hot-reload the live card
+	MarbleCards.set_balance_path(orig_bal)
+	card.reload_from_studio()
+	assert_eq(card.live_orbs().size(), 1, "reload_from_studio restores live card orbs to 1 (F)")
+	assert_eq(int((MarbleCards.card("spark", 0)["p"] as Dictionary)["d"]), 3, "restoring balance path restores base damage 3")
+
+	holder.free()
+	_cleanup_tmp(tmp_bal)
+
+
+func test_spell_card_hover_no_border_durability_rift_and_charge_emerald() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var holder := Control.new()
+	tree.root.add_child(holder)
+
+	# 1. Hover border removed (SpellCard._Edge and Wiggle halo on SpellCard)
+	var sp_hover: Dictionary = MarbleCards.as_spell("spark", 0)
+	var c_hover: SpellCard = SpellCard.make(sp_hover)
+	holder.add_child(c_hover)
+	var wig: Wiggle = Wiggle.attach(c_hover)
+	c_hover._on_hover(true)
+	c_hover._lean(0.2)
+	assert_near(c_hover._edge.on, 0.0, 0.001, "Hovered SpellCard keeps code-drawn _Edge off")
+	assert_true(is_instance_valid(c_hover._zoom), "Hover spawns magnified copy")
+	if is_instance_valid(c_hover._zoom):
+		c_hover._zoom._lean(0.2)
+		assert_near(c_hover._zoom._edge.on, 0.0, 0.001, "Hovered zoom copy keeps code-drawn _Edge off")
+	assert_true(Wiggle._is_spell_card_node(c_hover), "Wiggle recognizes SpellCard to skip border halo")
+	wig._process(0.1)
+	c_hover.drop_zoom()
+
+	# 2. Durability cracks (PuppetShatter power diagram + Astral Rift) widen on each loss + grayscale at 0
+	var sp_dur: Dictionary = MarbleCards.as_spell("steam_gun", 2)  # Durability 3
+	var c_dur: SpellCard = SpellCard.make(sp_dur)
+	c_dur.durability_max = 3
+	c_dur.durability_left = 3
+	holder.add_child(c_dur)
+	c_dur.size = Vector2(SpellCard.W, SpellCard.H)
+	c_dur.refresh()
+	assert_true(not c_dur._dur_rift.visible, "Full durability (3/3) shows no cracks")
+	assert_true(not c_dur._gray_overlay.visible, "Full durability (3/3) is not grayscale")
+
+	c_dur.durability_left = 2
+	c_dur.refresh()
+	assert_true(c_dur._dur_rift.visible, "Losing 1 durability (2/3) shows Astral Rift cracks")
+	var w1: float = c_dur._dur_rift.crack_width
+	assert_true(w1 > 0.0, "Crack width > 0 after losing 1 durability")
+	assert_true(not c_dur._gray_overlay.visible, "Still colored at 2/3 durability")
+
+	c_dur.durability_left = 1
+	c_dur.refresh()
+	var w2: float = c_dur._dur_rift.crack_width
+	assert_true(w2 > w1, "Crack widens when durability drops 2 -> 1")
+	assert_true(not c_dur._gray_overlay.visible, "Still colored at 1/3 durability")
+
+	c_dur.durability_left = 0
+	c_dur.state = "broken"
+	c_dur.refresh()
+	var w3: float = c_dur._dur_rift.crack_width
+	assert_true(w3 > w2, "Crack widens further when durability hits 0")
+	assert_true(c_dur._gray_overlay.visible, "Depleted durability card turns black-and-white")
+	assert_eq(c_dur.modulate, Color.WHITE, "Root modulate stays WHITE so Astral Rift VFX keeps full color")
+
+	# 3. Charge Emerald Stream border intensity (0.3 .. 1.0) & max charge orange blink
+	assert_near(CardVfxOverlays.compute_charge_intensity(0, 3), 0.0, 0.001, "0 charges -> 0 intensity")
+	assert_near(CardVfxOverlays.compute_charge_intensity(1, 3), 0.3, 0.001, "At 3 Charges: 1 charge -> 0.3")
+	assert_near(CardVfxOverlays.compute_charge_intensity(2, 3), 1.0, 0.001, "At 3 Charges: 2 charges (max) -> 1.0")
+	assert_near(CardVfxOverlays.compute_charge_intensity(1, 4), 0.3, 0.001, "At 4 Charges: 1 charge -> 0.3")
+	assert_near(CardVfxOverlays.compute_charge_intensity(2, 4), 0.65, 0.001, "At 4 Charges: 2 charges (mid) -> 0.65")
+	assert_near(CardVfxOverlays.compute_charge_intensity(3, 4), 1.0, 0.001, "At 4 Charges: 3 charges (max) -> 1.0")
+	assert_near(CardVfxOverlays.compute_charge_intensity(1, 2), 1.0, 0.001, "At 2 Charges: 1 charge (ready) -> 1.0")
+
+	var sp_chg: Dictionary = MarbleCards.as_spell("geyser", 0)  # At 3 Charges
+	var c_chg: SpellCard = SpellCard.make(sp_chg)
+	c_chg.charge_at = 3
+	c_chg.charge_count = 0
+	holder.add_child(c_chg)
+	c_chg.refresh()
+	assert_true(not c_chg._charge_border.visible, "0 charges hides Emerald Stream border")
+	assert_true(not c_chg.is_max_charge(), "0 charges is not max charge")
+
+	c_chg.charge_count = 1
+	c_chg.refresh()
+	assert_true(c_chg._charge_border.visible, "1 charge shows Emerald Stream border")
+	assert_near(c_chg._charge_border.glow_intensity, 0.3, 0.001, "1/3 charge sets Emerald Stream glow intensity to 0.3")
+	assert_true(not c_chg.is_max_charge(), "1/3 charge is not max charge")
+
+	c_chg.charge_count = 2
+	c_chg.refresh()
+	assert_near(c_chg._charge_border.glow_intensity, 1.0, 0.001, "2/3 charge (ready) sets glow intensity to 1.0")
+	assert_true(c_chg.is_max_charge(), "2/3 charge enters max charge ready state")
+	c_chg._process(0.15)
+	assert_true(c_chg._canvas.modulate.r > c_chg._canvas.modulate.b + 0.1, "Max charge pulses card orange")
+
+	holder.free()

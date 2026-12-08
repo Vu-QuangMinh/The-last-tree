@@ -16,6 +16,8 @@ var _book_btn: Button
 
 
 var _lasting_label: Label  # "Lasting N" above the HP bar
+var _dec_cast_kind := ""
+var _dec_end_kind := ""
 
 
 
@@ -438,18 +440,21 @@ func _rebuild_character_panel() -> void:
 	scr.move_child(scr._top_layer, scr._stage.get_index() + 1)
 	for n in [scr._nu_back, scr._hp_bar, scr._hp_label, scr._shield_box, _lasting_label, scr._bottle_row, scr._arts, scr._player_panel]:
 		n.reparent(scr._top_layer, false)
-	if L.carnival:  # (the carnival console: the arch's lamps and the strings of coloured bulbs, over the console and under the cards)
+	if L.carnival and not L.dec:  # (the carnival console: the arch's lamps and the strings of coloured bulbs, over the console and under the cards)
 		scr._top_layer.add_child(CarnivalHud.Lights.new())
 		scr._top_layer.move_child(scr._top_layer.get_child(-1), scr._nu_back.get_index() + 1)
 		_carnival_next_label()
 	scr._info.reparent(scr._top_layer, false)  # (no hanging sign: the Act / Floor / Turn line is written on the second tab of the HUD, always shown)
 	scr._info.position = L.ACT_TEXT.position
 	scr._info.size = L.ACT_TEXT.size
-	scr._info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	scr._info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if L.dec else HORIZONTAL_ALIGNMENT_LEFT
 	scr._info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	scr._info.autowrap_mode = TextServer.AUTOWRAP_OFF
-	scr._info.add_theme_font_size_override("font_size", 15 if L.carnival else 18)  # (the carnival console: beside the Menu, a narrow box)
+	scr._info.add_theme_font_size_override("font_size", 13 if L.dec else (15 if L.carnival else 18))  # (the carnival console: beside the Menu, a narrow box)
 	scr._info.add_theme_color_override("font_color", Color.WHITE)
+	if L.dec:
+		scr._info.add_theme_constant_override("outline_size", 4)
+		scr._info.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.95))
 	var oblique := UiTheme.cut("oblique")
 	if oblique != null:
 		scr._info.add_theme_font_override("font", oblique)
@@ -495,6 +500,10 @@ func _style_nu_menu(b: Button) -> void:
 	if NewUiLayout.carnival:  # (the carnival console: the word stands on its own plate, MENU_BTN; the New UI keeps the 130 x 44 its word was placed with)
 		b.custom_minimum_size = _menu_rest().size
 		b.set_deferred("size", _menu_rest().size)
+		if NewUiLayout.dec:
+			b.add_theme_font_size_override("font_size", 15)
+			b.add_theme_constant_override("outline_size", 3)
+			b.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.95))
 		if b.has_meta("hg_orig"):  # (the font settings put back the colour the button had when it was made, the menu style's dark ink: white on this plate)
 			var orig: Dictionary = b.get_meta("hg_orig")
 			orig["color"] = Color(1.0, 0.93, 0.78)
@@ -526,7 +535,7 @@ func _fit_hud_frames() -> void:
 	if L.carnival:  # (the carnival console: the HP number stands on the round medallion at the tube's left end)
 		var medal: Rect2 = Rect2(L.HP_BAR.position + L.HP_CAP.position, L.HP_CAP.size)
 		scr._hp_label.size = Vector2(110.0, 24.0)
-		scr._hp_label.position = medal.get_center() - scr._hp_label.size / 2.0 + Vector2(0.0, 4.0)
+		scr._hp_label.position = medal.get_center() - scr._hp_label.size / 2.0 + (Vector2.ZERO if L.dec else Vector2(0.0, 4.0))
 		scr._hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		scr._hp_label.add_theme_font_size_override("font_size", 15)
 		scr._hp_label.add_theme_constant_override("outline_size", 5)
@@ -712,6 +721,9 @@ func _circus_strips() -> bool:
 func _build_strips_puppet() -> void:
 	var cp := PanelContainer.new()
 	cp.add_theme_stylebox_override("panel", StyleBoxEmpty.new())  # (the dark block of the page is the Chant strip)
+	if NewUiLayout.dec:
+		cp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cp.z_index = 2  # (Dec HUD: CLEAR/PASS sits beside the Bag tray; keep it clickable above _bag_panel)
 	scr._chant_panel = cp
 	cp.position = scr._h_machine._bag_at() + scr._h_machine._chant_at()
 	cp.custom_minimum_size = PuppetLayout.FRAME_CHANT
@@ -767,6 +779,8 @@ func _build_strips_puppet() -> void:
 	var sp := PanelContainer.new()
 	scr._bag_panel = sp
 	sp.add_theme_stylebox_override("panel", StyleBoxEmpty.new())  # (the Bag tray is drawn in NewUiLayout.Back)
+	if NewUiLayout.dec:
+		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sp.position = scr._h_machine._bag_at()
 	sp.custom_minimum_size = PuppetLayout.FRAME_BAG
 	var inner := Control.new()
@@ -787,7 +801,7 @@ func _build_strips_puppet() -> void:
 	inner.add_child(scr._machine.back)
 	scr._stock_row = Control.new()
 	scr._stock_row.mouse_filter = Control.MOUSE_FILTER_PASS
-	scr._stock_row.custom_minimum_size = Vector2(1100.0, PuppetLayout.FRAME_BAG.y)
+	scr._stock_row.custom_minimum_size = Vector2(560.0 if NewUiLayout.dec else 1100.0, PuppetLayout.FRAME_BAG.y)
 	scr._stock_row.size = scr._stock_row.custom_minimum_size
 	inner.add_child(scr._stock_row)
 	inner.add_child(scr._machine.over)  # (the tube's clamp, over the Essence)
@@ -873,10 +887,20 @@ const FAN_GAP := 8.0
 func _build_fan() -> void:
 	var spells := scr.fight.shown_spells()
 	var n := maxi(spells.size(), FAN_SLOTS)
-	var room := CarnivalHud.P_CARDS.size.x - 24.0 - FAN_GAP * (n - 1)
-	var w := floorf(SpellCard.PW * minf(1.0, room / (n * SpellCard.PW)))
-	var fit := w / SpellCard.PW
-	scr._spell_row.add_theme_constant_override("separation", roundi(FAN_GAP))
+	var fit := 1.0
+	var sep := roundi(FAN_GAP)
+	if NewUiLayout.dec and n <= FAN_SLOTS:
+		var w_dec := floorf(SpellCard.PW * minf(162.71 / SpellCard.PW, 220.95 / SpellCard.PH))
+		fit = w_dec / SpellCard.PW
+		sep = roundi(182.50 - w_dec)
+		NewUiLayout.SPELL_BOTTOM = 827.92 + (220.95 + SpellCard.PH * fit) / 2.0
+	else:
+		var room := (900.0 if NewUiLayout.dec else CarnivalHud.P_CARDS.size.x - 24.0) - FAN_GAP * (n - 1)
+		var w := floorf(SpellCard.PW * minf(1.0, room / (n * SpellCard.PW)))
+		fit = w / SpellCard.PW
+		if NewUiLayout.dec:
+			NewUiLayout.SPELL_BOTTOM = 1052.0
+	scr._spell_row.add_theme_constant_override("separation", sep)
 	for i in n:
 		var holder := Control.new()  # (in the row: the row's container resets its children's rotation, so the turned one is the arm inside it)
 		holder.custom_minimum_size = Vector2(SpellCard.PW, SpellCard.PH) * fit
@@ -887,6 +911,8 @@ func _build_fan() -> void:
 		holder.add_child(arm)
 		scr._spell_row.add_child(holder)
 		if i >= spells.size():  # an empty place of the hand
+			if NewUiLayout.dec:
+				continue  # (Dec HUD: the 5 painted card slot frames are drawn on Back)
 			var slot_tex := UiSkin.tex("card_slot_portrait")
 			if slot_tex != null:
 				var slot_img := TextureRect.new()
@@ -1154,11 +1180,22 @@ Turn %d" % [scr.run.act, scr.run.floor_no(), scr.fight.turn]))  # (two lines on 
 		var dl := scr.fight.durability_left(s)
 		card.durability_left = maxi(0, dl) if dl >= 0 or Fight.base_durability(s) > 0 else -1  # (the card shows what's left)
 		card.durability_max = scr.fight.durability_max(s)  # (out of how much: "Durability 2/3")
+		card.charge_count = scr.fight.card_charge(s)
+		card.charge_at = scr.fight.card_charge_at(s)
 		card.state = ""
 		card.state_text = ""
 		card.ignited = p.ignited.has(s.id)
 		card.ignite_dmg = scr.fight.ignite_damage(s.id)
-		card.cracks = 3 if scr.fight.broken.has(s.id) else scr.fight.hammer_hits.get(s.id, 0)
+		var hammer_n: int = int(scr.fight.hammer_hits.get(s.id, 0))
+		var dur_broken: bool = card.durability_max > 0 and card.durability_left == 0 and hammer_n <= 0
+		card.cracks = 0 if dur_broken else (3 if scr.fight.broken.has(s.id) else hammer_n)
+		if card.cracks == 0 and card.has_meta("split_node"):
+			var old_split: Node = card.get_meta("split_node")
+			if is_instance_valid(old_split):
+				old_split.queue_free()
+			card.remove_meta("split_node")
+			if card.has_meta("split_level"):
+				card.remove_meta("split_level")
 		if UiSkin.is_puppet() and card.cracks > 0 and card.get_meta("split_level", 0) != card.cracks:
 			scr._h_anim._split_card(card, card.cracks, false)
 		if scr.phase == "spells" and scr.fight.used.has(s.id) and scr.fight.charges.get(s.id, 0) <= 0 and not p.used_powers.has(s.id):
@@ -1212,11 +1249,22 @@ Turn %d" % [scr.run.act, scr.run.floor_no(), scr.fight.turn]))  # (two lines on 
 	else:
 		scr._cast_btn.text = "Release" if _puppet_strips() else UiTheme.hk("Release", "E")
 		scr._cast_btn.disabled = scr.busy or scr.aiming or scr.move_view != null or scr.pick_view != null or scr.chant_mode != ""
-	if NewUiLayout.carnival:  # (Clear and Pass are one button, left of the cups)
+	if NewUiLayout.carnival:  # (Clear and Pass are one button, left of the cups / below Chant in Dec)
 		var clearing := scr.phase == "build" and not scr.chant_idx.is_empty()
 		scr._clear_btn.visible = false
 		scr._end_btn.text = "Clear" if clearing else "Pass"
 		scr._end_btn.tooltip_text = "Clear the chant row (Backspace)." if clearing else "End your turn (you keep your Essence). (E)"
+		if NewUiLayout.dec:
+			var cast_kind := "chant" if (scr.phase == "build" or scr.fight.no_release) else "release"
+			if _dec_cast_kind != cast_kind:
+				_dec_cast_kind = cast_kind
+				UiTheme.style_puppet_button(scr._cast_btn, cast_kind, 18)
+			var end_kind := "clear" if clearing else "pass"
+			if _dec_end_kind != end_kind:
+				_dec_end_kind = end_kind
+				UiTheme.style_puppet_button(scr._end_btn, end_kind, 17)
+			if not clearing:
+				scr._end_btn.text = "PASS"
 	for b in _test_btns:
 		b.disabled = scr.busy or scr._auto_busy or scr.phase != "build" or scr.aiming or scr.move_view != null or scr.pick_view != null or scr.chant_mode != "" or scr.fight.over
 	var live_spells := scr.fight.charges.size() > 0 and scr.phase == "spells"
@@ -1264,7 +1312,14 @@ func _refresh_chant() -> void:
 		slot.custom_minimum_size = Vector2(px, px)
 		var lit: bool = i == scr._step_pos or (scr.chant_mode == "pick" and i == scr.chant_i)
 		var slot_art := UiSkin.box("chant_slot_empty")
-		if slot_art != null:
+		if NewUiLayout.dec and lit:
+			var glow := StyleBoxFlat.new()
+			glow.bg_color = Color(1.0, 0.85, 0.35, 0.18)
+			glow.border_color = Color(1.0, 0.88, 0.42, 0.95)
+			glow.set_border_width_all(3)
+			glow.set_corner_radius_all(px / 2)
+			slot.add_theme_stylebox_override("panel", glow)
+		elif slot_art != null:
 			slot.add_theme_stylebox_override("panel", slot_art)
 			slot.self_modulate = Color(1.7, 1.45, 0.7) if lit else Color.WHITE
 		else:
@@ -1610,6 +1665,101 @@ var _row_order: Array = []  # every enemy of this fight in its place on the stag
 
 
 var _row_fight: Fight  # the fight _row_order belongs to
+
+
+## Hot-swaps the fight HUD in-place when the player changes Theme in Settings (live mid-fight or on the stage map/event).
+func rebuild_theme() -> void:
+	if scr.fight == null:
+		return
+	var saved_shift := scr._hud_shift
+	var was_peek := scr._peek
+	var was_ready := scr._machine_ready
+	scr._hud_shift = 0.0
+	_dec_cast_kind = ""
+	_dec_end_kind = ""
+	NewUiLayout.use(UiSkin.is_console())
+	# Keep existing stock marbles from re-launching through the machine when rebuilt into the new Bag tray
+	for s in scr.fight.player.stock:
+		scr._bag_seen[int(s.uid)] = true
+	scr._bag_icons.clear()
+	scr._bag_target.clear()
+	scr._h_machine._pending.clear()
+	for old_n in [scr._chant_panel, scr._bag_panel, scr._top_layer]:
+		if old_n != null and is_instance_valid(old_n):
+			if old_n.get_parent() != null:
+				old_n.get_parent().remove_child(old_n)
+			old_n.queue_free()
+	scr._chant_panel = null
+	scr._bag_panel = null
+	scr._top_layer = null
+	scr._nu_back = null
+	scr._hp_bar = null
+	scr._menu_btn = null
+	scr._machine = null
+	scr._stock_row = null
+	if scr._player_panel != null and is_instance_valid(scr._player_panel):
+		if scr._player_panel.get_parent() != null:
+			scr._player_panel.get_parent().remove_child(scr._player_panel)
+		scr._player_panel.queue_free()
+	scr._player_panel = null
+	scr.theme = UiTheme.get_theme()
+	scr._info = UiTheme.label("", 22, Color.WHITE)
+	scr._info.position = Vector2(30, 14)
+	scr.add_child(scr._info)
+	scr._arts = _make_arts()
+	scr.add_child(scr._arts)
+	if _puppet_strips():
+		scr._spell_row.z_index = 1
+		_build_strips_puppet()
+	else:
+		_build_strips_classic()
+	if scr._chant_panel != null and scr._spell_row != null:
+		scr.move_child(scr._chant_panel, scr._spell_row.get_index() + 1)
+	if scr._bag_panel != null and scr._chant_panel != null:
+		scr.move_child(scr._bag_panel, scr._chant_panel.get_index() + 1)
+	if UiSkin.is_puppet():
+		_rebuild_character_panel()
+	var menu_btn := UiTheme.button("☰ Menu", scr._h_input._open_pause_menu, 18)
+	menu_btn.custom_minimum_size = Vector2(130, 44)
+	menu_btn.position = Vector2(1920 - 150, 1024)
+	if UiSkin.is_puppet():
+		menu_btn.text = "Menu"
+		menu_btn.custom_minimum_size = _menu_rest().size
+		menu_btn.size = _menu_rest().size
+		menu_btn.position = _menu_rest().position
+		menu_btn.z_index = PuppetStage.CEILING_Z + 1
+		scr._menu_btn = menu_btn
+	UiTheme.use_menu_style(menu_btn)
+	UiTheme.use_heading_font(menu_btn)
+	_style_nu_menu(menu_btn)
+	if scr._top_layer != null:
+		scr._top_layer.add_child(menu_btn)
+	else:
+		scr.add_child(menu_btn)
+	if scr._log != null and is_instance_valid(scr._log):
+		scr._log.visible = not UiSkin.is_puppet()
+	_build_spells()
+	scr._machine_ready = was_ready
+	_refresh_all()
+	_place_spell_row()
+	if scr._machine != null and not scr.fight.player.next_draw.is_empty():
+		var ranked: Array = []
+		for i in scr.fight.player.next_draw.size():
+			var d: Dictionary = scr.fight.player.next_draw[i]
+			ranked.append([maxi(0, "FWA".find(String(d.el)) + 1), i, d])
+		ranked.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+		var els: Array = []
+		for r in ranked:
+			if els.size() < 3:
+				els.append(String(r[2].el) + ("|" + String(r[2].sym) if String(r[2].get("sym", "")) != "" else ""))
+		scr._machine.set_faces(els, false)
+	if saved_shift != 0.0:
+		_set_hud_shift(saved_shift)
+		if scr.map_mode and was_peek and scr._top_layer != null:
+			scr._top_layer.position.y -= FightScreen.HUD_DOWN
+	scr._sync_amber_counter()
+	if scr._pause_overlay != null and is_instance_valid(scr._pause_overlay):
+		scr.move_child(scr._pause_overlay, -1)
 
 
 func _style_slam_label(l: Label, text: String, col: Color, outline: Color, font_px: int) -> void:

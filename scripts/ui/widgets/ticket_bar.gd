@@ -16,6 +16,7 @@ const HOME := Vector2(24, 112)
 var _shown_tickets: Array = []
 var _shown_discount := false
 var _shown_has_run := false
+var _shown_theme := ""
 var _views: Array = []
 var _menu: Control
 var _sel := -1
@@ -32,9 +33,11 @@ func _process(_dt: float) -> void:
 	var r: RunState = get_run.call() if get_run.is_valid() else null
 	var has_r := r != null
 	var disc := r.discount_ready if has_r else false
-	if has_r != _shown_has_run or disc != _shown_discount or (has_r and r.tickets != _shown_tickets):
+	var cur_theme: String = UiSkin.theme_id()
+	if has_r != _shown_has_run or disc != _shown_discount or cur_theme != _shown_theme or (has_r and r.tickets != _shown_tickets):
 		_shown_has_run = has_r
 		_shown_discount = disc
+		_shown_theme = cur_theme
 		_shown_tickets = r.tickets.duplicate() if has_r else []
 		_rebuild(r)
 	if _menu != null and is_instance_valid(_menu):
@@ -56,15 +59,17 @@ func _rebuild(r: RunState) -> void:
 	if r == null:
 		return
 	var w := H * TicketView.RATIO
+	var show_outline: bool = not UiSkin.is_dec()
 	for i in Tickets.SLOTS:
 		var at := Vector2(i * (w + GAP), 0)
-		var outline := Control.new()  # (an empty slot: a faint outline of a ticket)
-		outline.position = at
-		outline.size = Vector2(w, H)
-		outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		outline.draw.connect(func():
-			outline.draw_polyline(_closed(TicketView._ticket_shape(Rect2(Vector2.ZERO, outline.size), H * 0.16, H * 0.07)), Color(1, 1, 1, 0.22), 1.5, true))
-		add_child(outline)
+		if show_outline:
+			var outline := Control.new()  # (an empty slot: a faint outline of a ticket)
+			outline.position = at
+			outline.size = Vector2(w, H)
+			outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			outline.draw.connect(func():
+				outline.draw_polyline(_closed(TicketView._ticket_shape(Rect2(Vector2.ZERO, outline.size), H * 0.16, H * 0.07)), Color(1, 1, 1, 0.22), 1.5, true))
+			add_child(outline)
 		if i < r.tickets.size():
 			var tv := TicketView.make(String(r.tickets[i]), H)
 			tv.slot = i

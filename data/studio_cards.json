@@ -1,80 +1,307 @@
 {
-	"version": 1,
+	"version": 2,
 	"canvas": [
 		750,
 		1000
 	],
 	"artWin": [
-		46,
-		47,
-		658,
-		563
+		21.8,
+		21.7,
+		706.4,
+		692.8
 	],
 	"descCenter": [
-		135,
-		686,
-		480,
-		244
+		27.8,
+		779.0,
+		694.4,
+		194.9
 	],
 	"tubeLeft": [
 		68,
-		688,
+		780,
 		48,
-		242
+		190
 	],
 	"tubeRight": [
 		634,
-		688,
+		780,
 		48,
-		242
+		190
 	],
 	"frameShiftX": {
 		"wood_1": 0.0,
 		"wood_2": 0.0,
 		"wood_3": 0.0,
-		"wood_4": -1.09,
-		"wood_5": 0.0,
+		"wood_4": 0.0,
+		"wood_5": -0.86,
 		"iron_1": 0.0,
-		"iron_2": -1.05,
-		"iron_3": 0.0,
+		"iron_2": 0.0,
+		"iron_3": -1.72,
 		"iron_4": 0.0,
 		"iron_5": 0.0,
 		"brass_1": 0.0,
 		"brass_2": 0.0,
 		"brass_3": 0.0,
-		"brass_4": 1.05,
+		"brass_4": 0.0,
 		"brass_5": 0.0
+	},
+	"frameWindows": {
+		"wood_1": {
+			"artWin": [
+				31.85,
+				31.8,
+				686.3,
+				678.9
+			],
+			"descWin": [
+				37.85,
+				782.0,
+				674.3,
+				183.5
+			],
+			"shiftX": 0.0
+		},
+		"wood_2": {
+			"artWin": [
+				21.8,
+				20.1,
+				706.4,
+				694.4
+			],
+			"descWin": [
+				28.25,
+				780.6,
+				694.32,
+				193.3
+			],
+			"shiftX": 0.0
+		},
+		"wood_3": {
+			"artWin": [
+				21.8,
+				21.7,
+				706.4,
+				692.8
+			],
+			"descWin": [
+				27.8,
+				779.0,
+				694.4,
+				194.9
+			],
+			"shiftX": 0.0
+		},
+		"wood_4": {
+			"artWin": [
+				19.17,
+				19.2,
+				711.65,
+				692.3
+			],
+			"descWin": [
+				25.17,
+				776.4,
+				699.65,
+				196.7
+			],
+			"shiftX": 0.0
+		},
+		"wood_5": {
+			"artWin": [
+				20.82,
+				20.9,
+				706.62,
+				695.3
+			],
+			"descWin": [
+				28.1,
+				779.5,
+				693.8,
+				195.3
+			],
+			"shiftX": -0.86
+		},
+		"iron_1": {
+			"artWin": [
+				28.02,
+				27.3,
+				693.95,
+				677.6
+			],
+			"descWin": [
+				34.78,
+				768.9,
+				680.45,
+				197.8
+			],
+			"shiftX": 0.0
+		},
+		"iron_2": {
+			"artWin": [
+				20.98,
+				17.1,
+				708.05,
+				691.2
+			],
+			"descWin": [
+				26.98,
+				768.9,
+				696.95,
+				208.0
+			],
+			"shiftX": 0.0
+		},
+		"iron_3": {
+			"artWin": [
+				17.68,
+				17.1,
+				711.2,
+				691.2
+			],
+			"descWin": [
+				25.25,
+				768.9,
+				698.6,
+				208.0
+			],
+			"shiftX": -1.72
+		},
+		"iron_4": {
+			"artWin": [
+				17.68,
+				17.2,
+				714.65,
+				686.7
+			],
+			"descWin": [
+				23.6,
+				764.7,
+				703.7,
+				212.1
+			],
+			"shiftX": 0.0
+		},
+		"iron_5": {
+			"artWin": [
+				17.68,
+				17.2,
+				714.65,
+				686.7
+			],
+			"descWin": [
+				23.6,
+				764.7,
+				703.7,
+				212.1
+			],
+			"shiftX": 0.0
+		},
+		"brass_1": {
+			"artWin": [
+				31.25,
+				27.3,
+				687.5,
+				674.2
+			],
+			"descWin": [
+				37.25,
+				768.9,
+				676.33,
+				197.8
+			],
+			"shiftX": 0.0
+		},
+		"brass_2": {
+			"artWin": [
+				20.98,
+				20.5,
+				708.05,
+				684.4
+			],
+			"descWin": [
+				26.98,
+				768.9,
+				696.05,
+				204.6
+			],
+			"shiftX": 0.0
+		},
+		"brass_3": {
+			"artWin": [
+				20.98,
+				20.5,
+				708.05,
+				684.4
+			],
+			"descWin": [
+				26.98,
+				768.9,
+				696.05,
+				204.6
+			],
+			"shiftX": 0.0
+		},
+		"brass_4": {
+			"artWin": [
+				17.68,
+				17.2,
+				714.65,
+				686.7
+			],
+			"descWin": [
+				23.6,
+				764.7,
+				702.8,
+				212.1
+			],
+			"shiftX": 0.0
+		},
+		"brass_5": {
+			"artWin": [
+				17.68,
+				17.2,
+				714.65,
+				686.7
+			],
+			"descWin": [
+				23.6,
+				764.7,
+				702.8,
+				212.1
+			],
+			"shiftX": 0.0
+		}
 	},
 	"socketDefaults": {
 		"1": [
 			375.0,
-			50.0,
-			68.0,
-			6.0
+			85.0,
+			103.0,
+			0.0
 		],
 		"2": [
 			375.0,
-			49.0,
-			68.0,
-			13.0
+			85.0,
+			103.0,
+			0.0
 		],
 		"3": [
 			375.0,
-			51.0,
-			68.0,
-			13.0
+			84.0,
+			95.0,
+			2.0
 		],
 		"4": [
 			375.0,
-			51.0,
-			68.0,
-			6.0
+			86.0,
+			95.0,
+			4.0
 		],
 		"5": [
 			375.0,
-			51.0,
-			68.0,
-			6.0
+			86.0,
+			84.0,
+			2.0
 		]
 	},
 	"kindIcons": {
@@ -100,30 +327,41 @@
 		"ephemeral": "icon_ephemeral.png"
 	},
 	"global": {
+		"frames": {
+			"autoTubes": false,
+			"tubeModeOverride": "auto"
+		},
 		"name": {
 			"x": 375.0,
-			"y": 633.0,
+			"y": 736.0,
+			"center": true,
 			"maxWidth": 590.0,
-			"fontSize": 36.0,
+			"fontSize": 34.0,
 			"minFontSize": 20.0,
 			"letterGap": -2.0
 		},
 		"description": {
-			"x": 375.0,
-			"y": 803.0,
-			"width": 452.0,
-			"height": 116.0,
-			"fontSize": 26.0,
-			"minFontSize": 16.0,
+			"x": 435.0,
+			"y": 867.0,
+			"center": true,
+			"width": 638.0,
+			"height": 180.0,
+			"fontSize": 44.0,
+			"minFontSize": 15.0,
+			"lineHeight": 1.25,
+			"uppercase": true,
 			"color": "#F6F1E6",
-			"strokeColor": "#14100d"
+			"strokeColor": "#14100d",
+			"highlightKeywords": true,
+			"stripStatSentences": true
 		},
 		"stats": {
+			"iconTheme": "only_text",
 			"numberGap": -2.0,
 			"slot1": {
 				"visible": true,
-				"x": 202,
-				"y": 728,
+				"x": 90,
+				"y": 925,
 				"iconSize": 62,
 				"fontSize": 52,
 				"gap": 6,
@@ -133,8 +371,8 @@
 			},
 			"slot2": {
 				"visible": true,
-				"x": 368,
-				"y": 726,
+				"x": 245,
+				"y": 925,
 				"iconSize": 62,
 				"fontSize": 52,
 				"gap": 6,
@@ -144,8 +382,8 @@
 			},
 			"slot3": {
 				"visible": true,
-				"x": 539,
-				"y": 727,
+				"x": 405,
+				"y": 925,
 				"iconSize": 62,
 				"fontSize": 52,
 				"gap": 6,
@@ -155,8 +393,8 @@
 			},
 			"slot4": {
 				"visible": true,
-				"x": 195,
-				"y": 887,
+				"x": 581,
+				"y": 904,
 				"iconSize": 62,
 				"fontSize": 52,
 				"gap": 6,
@@ -176,14 +414,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -235,15 +490,32 @@
 			"hasArt": true,
 			"hasTitle": true,
 			"orbs": {
-				"x": 374.0,
-				"y": 50.0,
-				"size": 68.0,
-				"gap": 6.0
+				"x": 375.0,
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 365.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -309,7 +581,23 @@
 					],
 					"cleanEffect": ""
 				}
-			]
+			],
+			"slotOverrides": {
+				"slot1": {
+					"x": 41,
+					"y": 152,
+					"iconSize": 99,
+					"fontSize": 82
+				},
+				"slot2": {
+					"x": 43,
+					"y": 827
+				},
+				"slot4": {
+					"x": 45,
+					"y": 926
+				}
+			}
 		},
 		"sharp_wind": {
 			"name": "Sharp Wind",
@@ -320,14 +608,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 50.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 380.0,
-				"y": 636.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -381,7 +686,12 @@
 					],
 					"cleanEffect": ""
 				}
-			]
+			],
+			"slotOverrides": {
+				"slot2": {
+					"x": 368
+				}
+			}
 		},
 		"adams_finger": {
 			"name": "Adam's Finger",
@@ -392,14 +702,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 50.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -440,20 +767,41 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 50.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
 					"slots": [
 						{},
-						{},
+						{
+							"kind": "might",
+							"icon": "power.png",
+							"value": "+1"
+						},
 						{},
 						{}
 					],
@@ -496,14 +844,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 50.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -568,14 +933,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 50.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 368.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -640,14 +1022,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 50.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -724,14 +1123,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 50.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -796,14 +1212,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 50.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -856,14 +1289,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 50.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -928,14 +1378,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -976,14 +1443,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1028,14 +1512,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1100,14 +1601,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1148,14 +1666,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1208,14 +1743,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1288,14 +1840,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1348,14 +1917,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1408,14 +1994,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1468,14 +2071,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1528,14 +2148,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1588,14 +2225,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1648,14 +2302,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1708,14 +2379,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1792,14 +2480,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1852,14 +2557,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -1936,14 +2658,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2008,14 +2747,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2080,14 +2836,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2152,14 +2925,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 52.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2224,14 +3014,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2284,14 +3091,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2360,14 +3184,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2420,14 +3261,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 85.0,
+				"size": 103.0,
+				"gap": 0.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2492,14 +3350,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2552,14 +3427,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2608,14 +3500,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2668,14 +3577,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2728,14 +3654,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2788,14 +3731,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 85.0,
+				"size": 103.0,
+				"gap": 0.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2860,14 +3820,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -2932,14 +3909,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3004,14 +3998,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3052,14 +4063,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3132,14 +4160,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3180,14 +4225,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3248,14 +4310,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3296,14 +4375,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3380,14 +4476,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3468,14 +4581,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3540,14 +4670,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3600,14 +4747,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3660,14 +4824,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3720,14 +4901,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3780,23 +4978,36 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
 					"slots": [
-						{
-							"kind": "burn",
-							"icon": "burn_ignited.png",
-							"value": "+2"
-						},
+						{},
 						{},
 						{},
 						{}
@@ -3832,14 +5043,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3892,14 +5120,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -3964,14 +5209,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4024,14 +5286,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4084,14 +5363,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 85.0,
+				"size": 103.0,
+				"gap": 0.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 736.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4144,14 +5440,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4228,14 +5541,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4288,14 +5618,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4360,14 +5707,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4377,7 +5741,11 @@
 							"icon": "burn_ignited.png",
 							"value": "+3"
 						},
-						{},
+						{
+							"kind": "might",
+							"icon": "power.png",
+							"value": "+1"
+						},
 						{},
 						{}
 					],
@@ -4420,14 +5788,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4468,14 +5853,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4528,14 +5930,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4588,14 +6007,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 85.0,
+				"size": 103.0,
+				"gap": 0.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 736.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4660,14 +6096,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4708,14 +6161,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4788,14 +6258,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4848,14 +6335,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4920,14 +6424,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -4980,14 +6501,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5048,14 +6586,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5096,14 +6651,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5144,14 +6716,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5204,14 +6793,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5264,14 +6870,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5324,14 +6947,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5384,14 +7024,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 103.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5432,14 +7089,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 634.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5492,14 +7166,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5540,14 +7231,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5588,14 +7296,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5648,14 +7373,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5696,14 +7438,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5744,14 +7503,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5792,14 +7568,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5840,14 +7633,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5912,14 +7722,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -5972,19 +7799,40 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
 					"slots": [
-						{},
+						{
+							"kind": "damage",
+							"icon": "damage.png",
+							"value": "0"
+						},
 						{},
 						{},
 						{}
@@ -6028,14 +7876,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -6076,14 +7941,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -6124,14 +8006,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -6172,14 +8071,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -6228,14 +8144,31 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -6300,20 +8233,41 @@
 			"hasTitle": true,
 			"orbs": {
 				"x": 375.0,
-				"y": 51.0,
-				"size": 68.0,
-				"gap": 6.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
 					"slots": [
 						{},
-						{},
+						{
+							"kind": "shield",
+							"icon": "shield.png",
+							"value": "+0"
+						},
 						{},
 						{}
 					],
@@ -6352,18 +8306,35 @@
 			"category": "Defensive",
 			"rarity": "Unique",
 			"code": "WA",
-			"hasArt": false,
+			"hasArt": true,
 			"hasTitle": false,
 			"orbs": {
 				"x": 375.0,
-				"y": 49.0,
-				"size": 68.0,
-				"gap": 13.0
+				"y": 83.0,
+				"size": 95.0,
+				"gap": 5.0,
+				"visible": true
 			},
 			"nameLayout": {
 				"x": 375.0,
-				"y": 633.0,
-				"center": true
+				"y": 734.0,
+				"center": true,
+				"fontSize": 34.0,
+				"minFontSize": 20.0,
+				"maxWidth": 590.0,
+				"visible": true
+			},
+			"descLayout": {
+				"x": 375.0,
+				"y": 867.0,
+				"center": true,
+				"width": 638.0,
+				"height": 180.0,
+				"fontSize": 44.0,
+				"minFontSize": 15.0,
+				"lineHeight": 1.25,
+				"uppercase": true,
+				"visible": true
 			},
 			"levels": [
 				{
@@ -6377,33 +8348,25 @@
 						},
 						{}
 					],
-					"cleanEffect": "Gain 3 Weakened."
+					"cleanEffect": "Heal 3. Apply 3 Weakened to yourself."
 				},
 				{
 					"slots": [
 						{},
 						{},
-						{
-							"kind": "heal",
-							"icon": "heal.png",
-							"value": "+5"
-						},
+						{},
 						{}
 					],
-					"cleanEffect": "Gain 2 Weakened."
+					"cleanEffect": "Heal 5. Apply 2 Weakened to yourself."
 				},
 				{
 					"slots": [
 						{},
 						{},
-						{
-							"kind": "heal",
-							"icon": "heal.png",
-							"value": "+7"
-						},
+						{},
 						{}
 					],
-					"cleanEffect": ""
+					"cleanEffect": "Heal 7."
 				}
 			]
 		}

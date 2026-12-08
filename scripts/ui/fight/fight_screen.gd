@@ -259,9 +259,13 @@ func setup(p_run: RunState, p_fight: Fight) -> void:
 	fight.anim = _h_anim._anim
 
 
+var _built_theme := ""
+
+
 func _ready() -> void:
 	add_to_group("fight_screen")  # (the bars of the screens laid over it leave the artifacts to this one)
-	NewUiLayout.use(UiSkin.is_carnival())  # (the carnival console is the same HUD code with other numbers)
+	_built_theme = UiSkin.theme_id()
+	NewUiLayout.use(UiSkin.is_console())  # (the carnival / Dec consoles use the same HUD code with their own layout)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UiTheme.get_theme()
 	_backdrop = Backdrop.new()
@@ -1460,6 +1464,13 @@ func _spell_chooser(spells: Array, why := "grimoire") -> int:
 
 func _open_pause_menu() -> void:
 	_h_input._open_pause_menu()
+
+
+func apply_theme_if_changed() -> void:
+	if not is_inside_tree() or _built_theme == UiSkin.theme_id():
+		return
+	_built_theme = UiSkin.theme_id()
+	_h_hud.rebuild_theme()
 
 
 func _close_pause_menu() -> void:

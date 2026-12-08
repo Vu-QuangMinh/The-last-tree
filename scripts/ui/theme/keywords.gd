@@ -90,6 +90,7 @@ const NUMBER_LIGHT := Color(0.55, 0.3, 0.0)
 const LETTER_KEY := {"F": "fire", "W": "water", "A": "air"}
 const ELEMENT_WORDS := {"Fire": "F", "Water": "W", "Air": "A", "Wind": "A", "Random": "?"}
 const ELEMENT_ART := {"F": "essence_fire", "W": "essence_water", "A": "essence_wind", "?": "essence_any"}
+const ELEMENT_ART_PLAIN := {"F": "essence_fire_plain", "W": "essence_water_plain", "A": "essence_wind_plain", "?": "essence_any"}
 
 
 ## An element's bead picture for rich text ("" when there's none, or outside the running game: the UI skin needs the
@@ -98,7 +99,11 @@ static func _element_pic(el: String, px: int) -> String:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null or not tree.root.has_node("SaveManager"):
 		return ""
-	return load("res://scripts/ui/theme/ui_skin.gd").inline(ELEMENT_ART[el], "", px)
+	var skin := load("res://scripts/ui/theme/ui_skin.gd")
+	var plain_name: String = String(ELEMENT_ART_PLAIN.get(el, ""))
+	if plain_name != "" and skin.tex(plain_name) != null:
+		return skin.inline(plain_name, "", px)
+	return skin.inline(ELEMENT_ART[el], "", px)
 
 
 ## Does a capitalised word follow (so the element name is part of a name, like "Fire Ball")?

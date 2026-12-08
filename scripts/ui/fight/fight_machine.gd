@@ -302,7 +302,9 @@ func _slot_route(ic: ElementIcon, delay: float, mode: String, from_local := Vect
 			var at := _path_point(pts, u * total)
 			ic.position = at - half
 			ic.rotation = -u * TAU * maxf(1.0, roundf(total / (PI * FightScreen.BAG_PX)))
-			ic.scale = Vector2.ONE * _ball_k(), 0.0, 1.0, dur)
+			ic.scale = Vector2.ONE * _ball_k()
+			if NewUiLayout.dec:  # (hidden under-console tunnel from machine to Bag tray: fade in at the Bag tray's right mouth)
+				ic.modulate.a = clampf((NewUiLayout.MOUTH_X + 10.0 - at.x) / 14.0, 0.0, 1.0), 0.0, 1.0, dur)
 	return delay + fly + dur  # (the tube is straight: the Essence runs out of its mouth into the Bag tray, where _nu_roll takes it on at the same speed)
 
 

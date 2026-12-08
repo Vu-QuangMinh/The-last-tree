@@ -40,8 +40,9 @@ static var TUBE_AT := Vector2(810.0, -4.0)  # slot_tube_straight.png (2 px per p
 static var TUBE_CLAMP_AT := Vector2(899.0, -4.0)  # slot_tube_clamp.png
 static var TUBE_ROW_Y := 45.0  # the row the Essence roll along
 
-## The carnival console (theme "carnival", CarnivalHud): the same HUD code path with other values (CarnivalHud.apply sets them; use(false) puts the New UI ones back).
+## The carnival console (theme "carnival", CarnivalHud) and December HUD themes ("dec_1".."dec_8", DecHud): the same HUD code path with other values.
 static var carnival := false
+static var dec := false
 static var CHANT_AT := Vector2(0.0, -92.0)  # the Chant strip's top-left, from the Bag strip's (PuppetLayout.CHANT_AT)
 static var BTN_CHANT := Rect2(683.6, 17.8, 92.5, 52.5)  # (Clear first, then Chant, then Pass: the user 2026-12-03)  # (from the Chant strip's top-left)
 static var BTN_CLEAR := Rect2(620.8, 29.0, 52.8, 30.0)
@@ -52,6 +53,7 @@ static var RING_STEP := 60.1
 ## Chooses which HUD the values are: the carnival console (true) or New UI (false). The fight screen calls it when it is built.
 static func use(on: bool) -> void:
 	carnival = on
+	dec = on and UiSkin.is_dec()
 	DEBUFF_ROW = 45.0
 	BAG_AT = Vector2(701.0, 970.0)
 	MENU_BTN = Rect2(17.0, 917.0, 106.0, 26.0)
@@ -86,9 +88,12 @@ static func use(on: bool) -> void:
 	RING_STEP = 60.1
 	HP_FILL = Rect2(9.75, 2.96, 310.0, 32.0)
 	HP_CAP = Rect2(3.75, 1.96, 12.0, 33.0)
-	if on:
+	if dec:
+		DecHud.apply()
+	elif on:
 		CarnivalHud.apply()
 	CarnivalArt.clear()
+	DecArt.clear()
 
 
 const BLOCKS := [  # [picture, where (, "menu")] in the order they are painted (each one over the one before): the two tabs first (the Menu button and the Act line), then the blocks
@@ -146,6 +151,9 @@ class Back extends Control:
 			draw_rect(r, NewUiLayout.DARK)
 
 	func _draw() -> void:
+		if NewUiLayout.dec:
+			DecHud.draw_back(self, debuffs, menu_state)
+			return
 		if NewUiLayout.carnival:
 			CarnivalHud.draw_back(self, debuffs, menu_state)
 			return
@@ -353,7 +361,7 @@ class Bar extends HpBar:
 				cols.append(Color(col.r * shade, col.g * shade, col.b * shade, col.a))
 			if moved.size() >= 3 and not Geometry2D.triangulate_polygon(moved).is_empty():  # (a polygon that crosses itself, e.g. a very short Shield in a wave, is skipped)
 				node.draw_polygon(moved, cols)
-				if NewUiLayout.carnival and node == _solid and shaded:  # (the carnival console: white candy stripes over the liquid)
+				if NewUiLayout.carnival and not NewUiLayout.dec and node == _solid and shaded:  # (the carnival console: white candy stripes over the liquid)
 					var uvs := PackedVector2Array()
 					for q in moved:
 						uvs.append(q / 32.0)

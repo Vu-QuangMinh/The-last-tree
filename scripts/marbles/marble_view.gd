@@ -55,7 +55,19 @@ func _draw() -> void:
 	# the main mode's Essence art (2026-11-21: Marble mode looks like the main mode); the plain ball when the art is missing
 	var star := sym == "star" and not veiled
 	var glass := ElementIcon.carved_art(colour, sym)
-	var art: Texture2D = null if veiled else UiSkin.tex("essence_any" if star else (glass if glass != "" else String(ElementIcon.ART.get(colour, ""))))
+	var art: Texture2D = null
+	if not veiled:
+		if star:
+			art = StudioCardData.orb_plain_tex("?") if UiSkin.is_puppet() else null
+			if art == null:
+				art = UiSkin.tex("essence_any")
+		elif glass != "":
+			art = UiSkin.tex(glass)
+		else:
+			if UiSkin.is_puppet():
+				art = StudioCardData.orb_plain_tex(colour)
+			if art == null:
+				art = UiSkin.tex(String(ElementIcon.ART.get(colour, "")))
 	if art != null:
 		draw_texture_rect(art, Rect2(Vector2.ZERO, size), false)
 	else:

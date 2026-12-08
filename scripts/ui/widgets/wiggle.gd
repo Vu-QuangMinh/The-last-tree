@@ -19,7 +19,6 @@ var _hot := 0.0  # 0 idle .. 1 hovered (eased)
 var _over := false
 var _phase := 0.0  # (the swing's own clock: it runs faster under the mouse but never jumps)
 var _halo: Control
-var _zoom_halo: Control
 
 
 static func attach(c: Control, hover_from: Control = null) -> Wiggle:
@@ -32,6 +31,10 @@ static func attach(c: Control, hover_from: Control = null) -> Wiggle:
 	src.mouse_exited.connect(func(): w._over = false)
 	w._halo = w._make_halo(c)
 	return w
+
+
+static func _is_spell_card_node(c: Control) -> bool:
+	return c is SpellCard or (c.get_child_count() > 0 and c.get_child(0) is SpellCard)
 
 
 ## The highlight: a soft glow behind the thing, a bright rim, both as strong as the hover.
@@ -49,7 +52,7 @@ func _make_halo(c: Control) -> Control:
 	rim.draw_center = false
 	rim.set_border_width_all(3)
 	h.draw.connect(func():
-		if _hot <= 0.01:
+		if _hot <= 0.01 or _is_spell_card_node(c):
 			return
 		var r := Rect2(-h.position, c.size)  # (the whole thing, even when a container fits this inside its margins)
 		var round_thing := not (c is SpellCard or c is PanelContainer or c is TicketView) and absf(r.size.x - r.size.y) < 4.0  # (a marble: a round outline)
@@ -84,12 +87,9 @@ func _process(dt: float) -> void:
 	target.self_modulate = Color.WHITE.lerp(Color(1.25, 1.2, 1.05), _hot)  # (it brightens: its own picture or frame, not its children)
 	if was != _hot or _hot > 0.0:
 		_halo.queue_redraw()
-	if target is SpellCard:  # (its magnified copy shows while the mouse is on it: it wiggles and glows instead)
+	if target is SpellCard:  # (its magnified copy shows while the mouse is on it: it wiggles instead; no code-drawn hover border)
 		var z = (target as SpellCard).get("_zoom")
 		if z != null and is_instance_valid(z):
 			var zc := z as Control
 			zc.pivot_offset = zc.size / 2.0
 			zc.rotation = rot
-			if _zoom_halo == null or not is_instance_valid(_zoom_halo) or _zoom_halo.get_parent() != zc:
-				_zoom_halo = _make_halo(zc)
-			_zoom_halo.queue_redraw()

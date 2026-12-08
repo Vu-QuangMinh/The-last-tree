@@ -110,8 +110,9 @@ func _ready() -> void:
 		cell.gui_input.connect(func(ev: InputEvent):
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 				_click(ii))
-		cell.mouse_entered.connect(func(): if not (ii in _chosen): cell.add_theme_stylebox_override("panel", _cell_box(false, true)))
-		cell.mouse_exited.connect(func(): if not (ii in _chosen): cell.add_theme_stylebox_override("panel", _cell_box(false)))
+		var is_card: bool = Wiggle._is_spell_card_node(views[i])
+		cell.mouse_entered.connect(func(): if not (ii in _chosen) and not is_card: cell.add_theme_stylebox_override("panel", _cell_box(false, true)))
+		cell.mouse_exited.connect(func(): if not (ii in _chosen) and not is_card: cell.add_theme_stylebox_override("panel", _cell_box(false)))
 		grid.add_child(cell)
 		_cells.append(cell)
 	if pick_n > 1:
