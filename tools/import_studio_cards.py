@@ -4,15 +4,21 @@ Outputs:
   - assets/Puppet/Card/Studio/{frames,desc_bg,arts,titles,letters,numbers,icons,orbs}/
   - data/studio_cards.json
 
-Usage:
-  & "D:\GitHub Projects\02_studio\SpellCardStudio\.venv\Scripts\python.exe" tools/import_studio_cards.py
-  & "D:\GitHub Projects\02_studio\SpellCardStudio\.venv\Scripts\python.exe" tools/import_studio_cards.py --patch-imports
+Usage (run with the Studio's own venv Python):
+  & <studio>\.venv\Scripts\python.exe tools/import_studio_cards.py
+  & <studio>\.venv\Scripts\python.exe tools/import_studio_cards.py --patch-imports
+
+Where the Studio is (first match wins):
+  --studio <dir>  >  env SPELL_CARD_STUDIO  >  SpellCardStudio folder next to the game
+  >  D:\GitHub Projects\02_studio\SpellCardStudio (Banana's machine)
+--out <dir>: write assets + studio_cards.json under <dir> instead of the game (dry run / compare).
 """
 
 from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -22,9 +28,40 @@ from urllib.parse import unquote
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
 GAME_ROOT = Path(__file__).resolve().parent.parent
-STUDIO_ROOT = Path(r"D:\GitHub Projects\02_studio\SpellCardStudio")
-OUT_ROOT = GAME_ROOT / "assets" / "Puppet" / "Card" / "Studio"
-DATA_OUT = GAME_ROOT / "data" / "studio_cards.json"
+
+
+def _arg_value(flag: str) -> Optional[str]:
+    if flag in sys.argv:
+        i = sys.argv.index(flag)
+        if i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    return None
+
+
+def _find_studio_root() -> Path:
+    candidates = [
+        _arg_value("--studio"),
+        os.environ.get("SPELL_CARD_STUDIO"),
+        str(GAME_ROOT.parent / "SpellCardStudio"),
+        r"D:\GitHub Projects\02_studio\SpellCardStudio",
+    ]
+    for c in candidates:
+        if c and (Path(c) / "backend" / "config.py").is_file():
+            return Path(c).resolve()
+    sys.exit("SpellCardStudio not found: pass --studio <dir> or set SPELL_CARD_STUDIO")
+
+
+STUDIO_ROOT = _find_studio_root()
+_OUT_BASE = _arg_value("--out")
+if _OUT_BASE:
+    OUT_ROOT = Path(_OUT_BASE) / "assets" / "Puppet" / "Card" / "Studio"
+    DATA_OUT = Path(_OUT_BASE) / "data" / "studio_cards.json"
+    DATA_OUT.parent.mkdir(parents=True, exist_ok=True)
+else:
+    OUT_ROOT = GAME_ROOT / "assets" / "Puppet" / "Card" / "Studio"
+    DATA_OUT = GAME_ROOT / "data" / "studio_cards.json"
+print("Studio:", STUDIO_ROOT)
+print("Output:", OUT_ROOT, "|", DATA_OUT)
 
 sys.path.insert(0, str(STUDIO_ROOT))
 from backend.assets_index import build_assets_catalog, measure_frame_metrics  # noqa: E402
