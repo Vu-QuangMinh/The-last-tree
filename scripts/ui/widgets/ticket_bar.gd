@@ -44,10 +44,18 @@ func _process(_dt: float) -> void:
 		_update_menu()
 	var spot: Rect2 = get_spot.call() if get_spot.is_valid() else Rect2()
 	if spot.has_area():  # (in a fight the tickets sit where the bottles were, and go up and down with the HUD: the user 2026-11-29)
-		var w := Tickets.SLOTS * (H * TicketView.RATIO + GAP) - GAP
-		position = (spot.get_center() - Vector2(w, H) / 2.0).round()
+		var sz := _ticket_metrics()
+		var w := Tickets.SLOTS * (sz.x + sz.z) - sz.z
+		position = (spot.get_center() - Vector2(w, sz.y) / 2.0).round()
 	else:
 		position = HOME
+
+
+## (ticket_w, ticket_h, gap): Dec 9 arc fits snugly into the two red perforated cutouts of ticket board.png.
+static func _ticket_metrics() -> Vector3:
+	if UiSkin.is_dec9_arc():
+		return Vector3(103.0, 45.0, 19.0)
+	return Vector3(H * TicketView.RATIO, H, GAP)
 
 
 func _rebuild(r: RunState) -> void:
@@ -58,20 +66,27 @@ func _rebuild(r: RunState) -> void:
 	_sel = -1
 	if r == null:
 		return
-	var w := H * TicketView.RATIO
+	var sz := _ticket_metrics()
+	var w := sz.x
+	var th := sz.y
+	var gap := sz.z
 	var show_outline: bool = not UiSkin.is_dec()
 	for i in Tickets.SLOTS:
-		var at := Vector2(i * (w + GAP), 0)
+		var at := Vector2(i * (w + gap), 0)
 		if show_outline:
 			var outline := Control.new()  # (an empty slot: a faint outline of a ticket)
 			outline.position = at
-			outline.size = Vector2(w, H)
+			outline.size = Vector2(w, th)
 			outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			outline.draw.connect(func():
-				outline.draw_polyline(_closed(TicketView._ticket_shape(Rect2(Vector2.ZERO, outline.size), H * 0.16, H * 0.07)), Color(1, 1, 1, 0.22), 1.5, true))
+				outline.draw_polyline(_closed(TicketView._ticket_shape(Rect2(Vector2.ZERO, outline.size), th * 0.16, th * 0.07)), Color(1, 1, 1, 0.22), 1.5, true))
 			add_child(outline)
 		if i < r.tickets.size():
-			var tv := TicketView.make(String(r.tickets[i]), H)
+			var tv := TicketView.make(String(r.tickets[i]), th)
+			if UiSkin.is_dec9_arc():
+				tv.custom_minimum_size = Vector2(w, th)
+				tv.size = Vector2(w, th)
+				tv.pivot_offset = tv.size / 2.0
 			tv.slot = i
 			tv.position = at
 			tv.pressed.connect(_on_pressed)
@@ -79,7 +94,7 @@ func _rebuild(r: RunState) -> void:
 			_views.append(tv)
 	if r.discount_ready:  # (a Discount waits for the next price: a little % next to the slots)
 		var d := UiTheme.label("% ready", 18, Color(1.0, 0.85, 0.4))
-		d.position = Vector2(Tickets.SLOTS * (w + GAP), H * 0.3)
+		d.position = Vector2(Tickets.SLOTS * (w + gap), th * 0.3)
 		d.add_theme_constant_override("outline_size", 5)
 		d.add_theme_color_override("font_outline_color", Color(0.15, 0.05, 0.02))
 		d.tooltip_text = "A Ticket of Discount: the next price (the shop, or an event) is cut."

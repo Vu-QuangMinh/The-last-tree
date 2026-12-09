@@ -23,7 +23,7 @@ func open_test_mode() -> void:
 	var t := TestModeScreen.new()
 	t.setup(_test_state)
 	t.back.connect(main.show_menu)
-	t.fight_requested.connect(func(ids, spells, artifacts, bottles): _test_fight(ids, spells, Callable(), artifacts, bottles))
+	t.fight_requested.connect(func(ids, spells, artifacts, bottles, tickets): _test_fight(ids, spells, Callable(), artifacts, bottles, tickets))
 	t.event_requested.connect(_test_event)
 	t.custom_requested.connect(_test_custom)
 	t.run_test_requested.connect(_run_test)
@@ -195,11 +195,12 @@ func _card_fx_play(fs: FightScreen, cid: String, t: int, from_card: Control = nu
 
 
 ## A test fight: the picked enemies against the picked spells, at full HP, then back to the test screen.
-func _test_fight(ids: Array, spells: Array, tweak := Callable(), artifacts := [], bottles := []) -> void:
+func _test_fight(ids: Array, spells: Array, tweak := Callable(), artifacts := [], bottles := [], tickets := []) -> void:
 	var r := RunState.new()
 	r.setup(GameData.db, [], [], 0)
 	r.artifacts = artifacts.duplicate()  # (no Seed of Life unless picked: it's a test)
 	r.player.bottles = bottles.duplicate()
+	r.tickets = tickets.duplicate()
 	r.spellbook = spells.duplicate()
 	r.loadout = spells.duplicate()
 	var top_act := 1

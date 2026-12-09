@@ -65,9 +65,12 @@ func _start_down() -> void:
 		_arrive()
 
 
-## The Act / Floor / Turn line, written on the HUD's tab ("Act 1 · Floor 5\nTurn 2" -> "Act1 - Floor 5 - Turn 2", as the page writes it).
+## The Act / Floor / Turn line, written on the HUD's tab ("Act 1 · Floor 5\nTurn 2" -> "Act1 - Floor 5 - Turn 2", as the page writes it; Dec 9 arc keeps 2 centred lines on its blackboard).
 func _set_info(text: String) -> void:
-	scr._info.text = text.replace("\r", "").replace("\n", " - ").replace(" · ", " - ").replace("Act ", "Act")
+	if UiSkin.is_dec9_arc():
+		scr._info.text = text.replace("\r", "")
+	else:
+		scr._info.text = text.replace("\r", "").replace("\n", " - ").replace(" · ", " - ").replace("Act ", "Act")
 	scr._info.visible = true
 
 
@@ -444,18 +447,42 @@ func _rebuild_character_panel() -> void:
 		scr._top_layer.add_child(CarnivalHud.Lights.new())
 		scr._top_layer.move_child(scr._top_layer.get_child(-1), scr._nu_back.get_index() + 1)
 		_carnival_next_label()
+	if UiSkin.is_dec9_arc():  # (Dec 9 arc: 6 coloured twinkling bulbs on a thin black wire along the red arc, behind _spell_row + glass lids over the 5 artifact squares)
+		scr._top_layer.add_child(DecHud.ArcLights.new())
+		scr._top_layer.move_child(scr._top_layer.get_child(-1), scr._nu_back.get_index() + 1)
+		scr._top_layer.add_child(DecHud.ArtifactGlassLids.new())
+	if UiSkin.is_dec9() and not UiSkin.is_dec9_arc():  # (Dec 9: top-right painted MENU marquee plaque also opens the pause menu)
+		var top_menu := Button.new()
+		top_menu.flat = true
+		top_menu.focus_mode = Control.FOCUS_NONE
+		top_menu.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+			top_menu.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		top_menu.position = DecHud.D9_TOP_MENU.position
+		top_menu.size = DecHud.D9_TOP_MENU.size
+		top_menu.custom_minimum_size = DecHud.D9_TOP_MENU.size
+		top_menu.z_index = 4
+		top_menu.pressed.connect(scr._h_input._open_pause_menu)
+		top_menu.mouse_entered.connect(func() -> void: _nu_menu_state(1))
+		top_menu.mouse_exited.connect(func() -> void: _nu_menu_state(0))
+		top_menu.button_down.connect(func() -> void: _nu_menu_state(2))
+		top_menu.button_up.connect(func() -> void: _nu_menu_state(1 if top_menu.is_hovered() else 0))
+		scr._top_layer.add_child(top_menu)
 	scr._info.reparent(scr._top_layer, false)  # (no hanging sign: the Act / Floor / Turn line is written on the second tab of the HUD, always shown)
 	scr._info.position = L.ACT_TEXT.position
 	scr._info.size = L.ACT_TEXT.size
 	scr._info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if L.dec else HORIZONTAL_ALIGNMENT_LEFT
 	scr._info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	scr._info.autowrap_mode = TextServer.AUTOWRAP_OFF
-	scr._info.add_theme_font_size_override("font_size", 13 if L.dec else (15 if L.carnival else 18))  # (the carnival console: beside the Menu, a narrow box)
-	scr._info.add_theme_color_override("font_color", Color.WHITE)
+	var info_sz := 13 if UiSkin.is_dec9_arc() else (12 if UiSkin.is_dec9() else (13 if L.dec else (15 if L.carnival else 18)))
+	scr._info.add_theme_font_size_override("font_size", info_sz)  # (the carnival console: beside the Menu, a narrow box)
+	if scr._info.has_meta("hg_size"):
+		scr._info.set_meta("hg_size", info_sz)
+	scr._info.add_theme_color_override("font_color", Color(0.95, 0.94, 0.88) if UiSkin.is_dec9_arc() else Color.WHITE)
 	if L.dec:
-		scr._info.add_theme_constant_override("outline_size", 4)
-		scr._info.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.95))
-	var oblique := UiTheme.cut("oblique")
+		scr._info.add_theme_constant_override("outline_size", 2 if UiSkin.is_dec9_arc() else 4)
+		scr._info.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.05, 0.85) if UiSkin.is_dec9_arc() else Color(0.08, 0.04, 0.02, 0.95))
+	var oblique := UiTheme.cut("bold") if UiSkin.is_dec9_arc() else UiTheme.cut("oblique")
 	if oblique != null:
 		scr._info.add_theme_font_override("font", oblique)
 	scr._info.z_index = 4
@@ -475,7 +502,7 @@ func _make_arts() -> ArtifactBar:
 	var bar := ArtifactBar.make(scr.fight.artifacts, scr.fight.artifact_plus)
 	bar.position = Vector2(28, 52)
 	bar.chip_px = NewUiLayout.ART_PX
-	bar.row_width = NewUiLayout.ART_CELL.x * NewUiLayout.ART_COLS
+	bar.row_width = 315.0 if UiSkin.is_dec9_arc() else (303.0 if UiSkin.is_dec9() else (NewUiLayout.ART_CELL.x * NewUiLayout.ART_COLS))
 	bar.slot_step = NewUiLayout.ART_CELL.x
 	bar.per_row = 0 if NewUiLayout.carnival else NewUiLayout.ART_COLS
 	bar.row_gap = NewUiLayout.ART_CELL.y - NewUiLayout.ART_PX
@@ -500,11 +527,22 @@ func _style_nu_menu(b: Button) -> void:
 	if NewUiLayout.carnival:  # (the carnival console: the word stands on its own plate, MENU_BTN; the New UI keeps the 130 x 44 its word was placed with)
 		b.custom_minimum_size = _menu_rest().size
 		b.set_deferred("size", _menu_rest().size)
-		if NewUiLayout.dec:
+		if UiSkin.is_dec9_arc():
+			# menu_btn.png already carries painted "MENU" artwork: strip button text and hg metadata so no text draws over it
+			b.text = ""
+			if b.has_meta("hg"):
+				b.remove_meta("hg")
+			if b.has_meta("hg_orig"):
+				b.remove_meta("hg_orig")
+			b.size = _menu_rest().size
+			b.mouse_filter = Control.MOUSE_FILTER_STOP
+			b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			b.add_theme_constant_override("outline_size", 0)
+		elif NewUiLayout.dec:
 			b.add_theme_font_size_override("font_size", 15)
 			b.add_theme_constant_override("outline_size", 3)
 			b.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.95))
-		if b.has_meta("hg_orig"):  # (the font settings put back the colour the button had when it was made, the menu style's dark ink: white on this plate)
+		if not UiSkin.is_dec9_arc() and b.has_meta("hg_orig"):  # (the font settings put back the colour the button had when it was made, the menu style's dark ink: white on this plate)
 			var orig: Dictionary = b.get_meta("hg_orig")
 			orig["color"] = Color(1.0, 0.93, 0.78)
 	b.mouse_entered.connect(func() -> void: _nu_menu_state(1))
@@ -523,7 +561,12 @@ func _nu_menu_state(k: int) -> void:
 func _fit_hud_frames() -> void:
 	var L = NewUiLayout
 	scr._arts.visible = true
-	scr._arts.position = L.ART_AT + (L.ART_CELL - Vector2.ONE * L.ART_PX) / 2.0
+	if UiSkin.is_dec9_arc():
+		scr._arts.position = Vector2(DecHud.D9A_ART_SLOT_X0 + (DecHud.D9A_ART_SLOT_SIZE.x - L.ART_PX) / 2.0, DecHud.D9A_ART_SLOT_Y + (DecHud.D9A_ART_SLOT_SIZE.y - L.ART_PX) / 2.0)
+	elif UiSkin.is_dec9():
+		scr._arts.position = Vector2(DecHud.D9_ART_SLOT_X0 + (DecHud.D9_ART_SLOT_SIZE.x - L.ART_PX) / 2.0, DecHud.D9_ART_SLOT_Y + (DecHud.D9_ART_SLOT_SIZE.y - L.ART_PX) / 2.0)
+	else:
+		scr._arts.position = L.ART_AT + (L.ART_CELL - Vector2.ONE * L.ART_PX) / 2.0
 	scr._bottle_row.visible = true
 	scr._bottle_row.position = L.BOTTLE_AT + (L.BOTTLE_CELL - Vector2.ONE * L.BOTTLE_PX) / 2.0
 	var bar := scr._hp_bar as NewUiLayout.Bar
@@ -532,14 +575,22 @@ func _fit_hud_frames() -> void:
 	scr._hp_label.position = fill.position + Vector2(30.0, 0.0)  # (clear of the left clamp)
 	scr._hp_label.size = Vector2(110.0, fill.size.y)
 	scr._hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	if L.carnival:  # (the carnival console: the HP number stands on the round medallion at the tube's left end)
-		var medal: Rect2 = Rect2(L.HP_BAR.position + L.HP_CAP.position, L.HP_CAP.size)
-		scr._hp_label.size = Vector2(110.0, 24.0)
-		scr._hp_label.position = medal.get_center() - scr._hp_label.size / 2.0 + (Vector2.ZERO if L.dec else Vector2(0.0, 4.0))
-		scr._hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		scr._hp_label.add_theme_font_size_override("font_size", 15)
-		scr._hp_label.add_theme_constant_override("outline_size", 5)
-		scr._hp_label.add_theme_color_override("font_outline_color", Color(0.25, 0.02, 0.04))
+	if L.carnival:  # (the carnival console: the HP number stands on the round medallion at the tube's left end, or inside the pill on Dec 9)
+		if UiSkin.is_dec9():
+			scr._hp_label.size = Vector2(96.0, fill.size.y)
+			scr._hp_label.position = fill.position + Vector2(10.0, 0.0)
+			scr._hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			scr._hp_label.add_theme_font_size_override("font_size", 15)
+			scr._hp_label.add_theme_constant_override("outline_size", 5)
+			scr._hp_label.add_theme_color_override("font_outline_color", Color(0.22, 0.03, 0.04, 0.98))
+		else:
+			var medal: Rect2 = Rect2(L.HP_BAR.position + L.HP_CAP.position, L.HP_CAP.size)
+			scr._hp_label.size = Vector2(110.0, 24.0)
+			scr._hp_label.position = medal.get_center() - scr._hp_label.size / 2.0 + (Vector2.ZERO if L.dec else Vector2(0.0, 4.0))
+			scr._hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			scr._hp_label.add_theme_font_size_override("font_size", 15)
+			scr._hp_label.add_theme_constant_override("outline_size", 5)
+			scr._hp_label.add_theme_color_override("font_outline_color", Color(0.25, 0.02, 0.04))
 	var end_x: float = fill.position.x + parts.x  # (the Shield lies over the end of the HP: its number stands at the end of the HP)
 	scr._shield_box.custom_minimum_size = Vector2(60.0, fill.size.y)
 	scr._shield_box.position = Vector2(maxf(end_x - 12.0 - 60.0, scr._hp_label.position.x + 80.0), fill.position.y)
@@ -691,13 +742,14 @@ func _place_spell_row() -> void:
 ## Puppet Stage: the Bag's balls swap into their types (fire, water, wind) once a launch is over: first the new balls stack after the old
 ## ones, a moment later everybody slides to the right place, with a small lift and one wooden "swap".
 func _resort_bag() -> void:
-	if not _puppet_strips() or scr._resort_wait or scr._keep_bag_order:
+	if not _puppet_strips() or scr._resort_wait or (scr._keep_bag_order and not UiSkin.is_dec9_arc()):
 		return
 	scr._resort_wait = true
-	await FightWait.seconds(scr, 0.45)
+	await FightWait.seconds(scr, 0.35 if UiSkin.is_dec9_arc() else 0.45)
 	scr._resort_wait = false
 	if scr.fight == null or not scr.is_inside_tree() or scr._launching > 0 or scr._tube_prep:
 		return  # (another launch has begun: it calls this again when it is over)
+	scr._keep_bag_order = false
 	scr._resort = true
 	_refresh_stock()
 	scr._resort = false
@@ -739,8 +791,11 @@ func _build_strips_puppet() -> void:
 	scr._chant_note.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.03))
 	scr._chant_note.mouse_filter = Control.MOUSE_FILTER_STOP
 	cin.add_child(scr._chant_note)
-	scr._chant_row = HBoxContainer.new()
-	scr._chant_row.add_theme_constant_override("separation", 6)
+	scr._chant_row = Control.new() if UiSkin.is_dec9_arc() else HBoxContainer.new()
+	if scr._chant_row is HBoxContainer:
+		scr._chant_row.add_theme_constant_override("separation", 6)
+	else:
+		scr._chant_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ring_px := NewUiLayout.RING_PX
 	scr._chant_row.position = Vector2(PuppetLayout.RING_X0 + 26.0 - ring_px / 2.0, PuppetLayout.RING_CY - ring_px / 2.0)
 	cin.add_child(scr._chant_row)
@@ -812,6 +867,7 @@ func _build_strips_puppet() -> void:
 func _fit_bottom() -> void:
 	if _puppet_strips():  # (the Puppet HUD is placed exactly as the PDF has it: nothing slides)
 		_place_spell_row()
+
 		return
 	# (the panels are first laid out at their design spots and slid down once their real heights are known: keep them
 	# invisible until then, or the first frame shows them too high)
@@ -832,7 +888,8 @@ func _fit_bottom() -> void:
 				n.position.y += dy
 			n.modulate.a = 1.0
 	if scr._stage != null and puppet:
-		_place_spell_row()  # the stage's front face reaches down to the top of the Chant strip
+		_place_spell_row()
+  # the stage's front face reaches down to the top of the Chant strip
 	scr._log.size.y = maxf(60.0, 1016.0 - scr._log.position.y)  # stop above the Menu button
 
 
@@ -878,6 +935,7 @@ func _build_spells() -> void:
 	_place_spell_row()
 
 
+
 ## The carnival console: portrait cards side by side in one flat row on the left half of the console (the user's sketch, 2026-12-01), at their full size
 ## when they fit. The hand has FAN_SLOTS places: the empty ones show as faint outlines.
 const FAN_SLOTS := 5
@@ -886,19 +944,29 @@ const FAN_GAP := 8.0
 
 func _build_fan() -> void:
 	var spells := scr.fight.shown_spells()
+	if UiSkin.is_dec9_arc():
+		_build_dec9_arc_fan(spells)
+		return
 	var n := maxi(spells.size(), FAN_SLOTS)
 	var fit := 1.0
 	var sep := roundi(FAN_GAP)
-	if NewUiLayout.dec and n <= FAN_SLOTS:
+	if UiSkin.is_dec9() and n <= FAN_SLOTS:
+		var w_d9 := floorf(SpellCard.PW * minf(198.0 / SpellCard.PW, 320.0 / SpellCard.PH))
+		fit = w_d9 / SpellCard.PW
+		sep = roundi(DecHud.D9_CARD_SLOT_STEP - w_d9)
+		NewUiLayout.SPELL_BOTTOM = DecHud.D9_CARD_SLOT_Y + (DecHud.D9_CARD_SLOT_SIZE.y + SpellCard.PH * fit) / 2.0
+	elif NewUiLayout.dec and n <= FAN_SLOTS:
 		var w_dec := floorf(SpellCard.PW * minf(162.71 / SpellCard.PW, 220.95 / SpellCard.PH))
 		fit = w_dec / SpellCard.PW
 		sep = roundi(182.50 - w_dec)
 		NewUiLayout.SPELL_BOTTOM = 827.92 + (220.95 + SpellCard.PH * fit) / 2.0
 	else:
-		var room := (900.0 if NewUiLayout.dec else CarnivalHud.P_CARDS.size.x - 24.0) - FAN_GAP * (n - 1)
-		var w := floorf(SpellCard.PW * minf(1.0, room / (n * SpellCard.PW)))
+		var room := (1240.0 if UiSkin.is_dec9() else (900.0 if NewUiLayout.dec else CarnivalHud.P_CARDS.size.x - 24.0)) - FAN_GAP * (n - 1)
+		var w := floorf(SpellCard.PW * minf(1.32 if UiSkin.is_dec9() else 1.0, room / (n * SpellCard.PW)))
 		fit = w / SpellCard.PW
-		if NewUiLayout.dec:
+		if UiSkin.is_dec9():
+			NewUiLayout.SPELL_BOTTOM = DecHud.D9_CARD_SLOT_Y + (DecHud.D9_CARD_SLOT_SIZE.y + SpellCard.PH * fit) / 2.0
+		elif NewUiLayout.dec:
 			NewUiLayout.SPELL_BOTTOM = 1052.0
 	scr._spell_row.add_theme_constant_override("separation", sep)
 	for i in n:
@@ -950,6 +1018,68 @@ func _build_fan() -> void:
 		scr._cards.append(card)
 	_place_spell_row()
 
+
+
+## Theme "Dec 9 arc": cards fan out precisely along the curve of the red wooden arc backdrop (matching both Y profile and tangent angle).
+func _build_dec9_arc_fan(spells: Array) -> void:
+	var n := spells.size()
+	if n <= 0:
+		return
+	var target_w := 190.0
+	if n > 5:
+		target_w = maxf(148.0, floorf((1060.0 - 8.0 * float(n - 1)) / float(n)))
+	var fit := floorf(target_w) / SpellCard.PW
+	var card_w := SpellCard.PW * fit
+	var card_h := SpellCard.PH * fit
+	# Horizontal span stays comfortably inside the red wooden arch (xn in ~0.16..0.84)
+	var desired_step := minf(card_w + 16.0, 880.0 / maxf(1.0, float(n - 1))) if n > 1 else card_w
+	var sep := roundi(desired_step - card_w)
+	var actual_step := card_w + float(sep)
+	scr._spell_row.add_theme_constant_override("separation", sep)
+	# Center card top sits ~46px below the apex of red board.png (y = 696.9), keeping all 5 card titles legible while hugging the arc
+	var arc_r := DecHud.D9A_ARC_BG
+	var center_top_y := arc_r.position.y + 46.0
+	NewUiLayout.SPELL_BOTTOM = center_top_y + card_h
+	var cx := arc_r.position.x + arc_r.size.x * 0.5
+	var mid := float(n - 1) * 0.5
+	for i in n:
+		var card_cx := cx + (float(i) - mid) * actual_step
+		var xn := clampf((card_cx - arc_r.position.x) / arc_r.size.x, 0.06, 0.94)
+		var rim_p := DecHud.ArcLights._arc_rim_point(xn, 0.0)
+		var dy := (rim_p.y - arc_r.position.y) * 0.90
+		# Compute exact tangent slope of the red board's arc at this card's x position
+		var p_l := DecHud.ArcLights._arc_rim_point(clampf(xn - 0.015, 0.02, 0.98), 0.0)
+		var p_r := DecHud.ArcLights._arc_rim_point(clampf(xn + 0.015, 0.02, 0.98), 0.0)
+		var arc_rot := atan2(p_r.y - p_l.y, p_r.x - p_l.x) * 0.88
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(card_w, card_h)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.z_index = i
+		var arm := DecHud.ArcFloat.new()
+		arm.size = holder.custom_minimum_size
+		arm.pivot_offset = Vector2(card_w * 0.5, card_h * 0.5)
+		arm.base_pos = Vector2(0.0, dy)
+		arm.base_rot = arc_rot
+		arm.position = arm.base_pos
+		arm.rotation = arm.base_rot
+		arm.phase = float(i) * 1.18
+		arm.speed = 1.55 + float(i % 3) * 0.19
+		holder.add_child(arm)
+		scr._spell_row.add_child(holder)
+		var card := SpellCard.make(spells[i])
+		card.portrait = true
+		card.clicked.connect(scr._h_input._on_card_clicked)
+		var pop := Control.new()
+		pop.size = holder.custom_minimum_size
+		pop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.size = Vector2(SpellCard.PW, SpellCard.PH)
+		card.base_scale = fit
+		card.scale = Vector2(fit, fit)
+		pop.add_child(card)
+		arm.card = card
+		arm.add_child(pop)
+		scr._cards.append(card)
+	_place_spell_row()
 
 ## The carnival console: "NEXT DRAW" written on the slot machine's coin tray, under the reels that show the Essence you get next turn.
 func _carnival_next_label() -> void:
@@ -1303,13 +1433,21 @@ func _refresh_chant() -> void:
 		syms = scr.fight.chant_syms.duplicate()
 	var n := maxi(_chant_rings(), shown.size())
 	var lay := _chant_layout(shown.size())
-	scr._chant_row.add_theme_constant_override("separation", int(lay.y))
+	if scr._chant_row is HBoxContainer:
+		scr._chant_row.add_theme_constant_override("separation", int(lay.y))
+	else:
+		var step_f := lay.x + lay.y
+		scr._chant_row.custom_minimum_size = Vector2(maxf(lay.x, step_f * float(maxi(0, n - 1)) + lay.x), lay.x)
+		scr._chant_row.size = scr._chant_row.custom_minimum_size
 	for i in n + 1:
 		if i == n:
 			break
 		var slot := Panel.new()
 		var px := int(lay.x)
 		slot.custom_minimum_size = Vector2(px, px)
+		if not (scr._chant_row is HBoxContainer):
+			slot.size = Vector2(lay.x, lay.x)
+			slot.position = Vector2(float(i) * (lay.x + lay.y), 0.0)
 		var lit: bool = i == scr._step_pos or (scr.chant_mode == "pick" and i == scr.chant_i)
 		var slot_art := UiSkin.box("chant_slot_empty")
 		if NewUiLayout.dec and lit:
@@ -1517,10 +1655,11 @@ func _bag_target_center(uid: int) -> Vector2:
 	return scr._stock_row.global_position + scr._bag_target.get(uid, Vector2.ZERO) + Vector2(FightScreen.BAG_PX, FightScreen.BAG_PX) / 2.0
 
 
-## How many empty rings to show: 8, or fewer under a Toll (its cap).
+## How many empty rings to show: 8 (classic), 10 (Puppet/Dec 1..8), or 6 (Dec 9), or fewer under a Toll (its cap).
 func _chant_rings() -> int:
 	var cap := scr.fight.player.passive("chant_max") if scr.fight.player.passive("chant_max") > 0 else PlayerState.UNLIMITED  # (Burden: the rings stay, the last ones turn to stone)
-	return mini(FightScreen.CHANT_RINGS_PUPPET if _puppet_strips() else FightScreen.CHANT_RINGS, cap)
+	var base := 6 if UiSkin.is_dec9() else (FightScreen.CHANT_RINGS_PUPPET if _puppet_strips() else FightScreen.CHANT_RINGS)
+	return mini(base, cap)
 
 
 ## [orb size, gap between orbs] for a chant of `count` Essence. The gap goes negative (orbs overlap) when the
@@ -1533,8 +1672,9 @@ func _chant_layout(count := -1) -> Vector2:
 	if _puppet_strips():
 		var step0 := NewUiLayout.RING_STEP
 		var px0 := NewUiLayout.RING_PX
-		px = px0 if n <= 10 else px0 - 6.0
-		var pstep := minf(step0, (step0 * 9.0 + px0 - px) / maxf(1.0, n - 1))
+		var base_n := 6 if UiSkin.is_dec9() else 10
+		px = px0 if n <= base_n else px0 - 6.0
+		var pstep := minf(step0, (step0 * float(base_n - 1) + px0 - px) / maxf(1.0, n - 1))
 		return Vector2(px, pstep - px)
 	var step := minf(px + 6.0, ((FightScreen.CHANT_W_CIRCUS if _circus_strips() else FightScreen.CHANT_W) - px) / maxf(1.0, n - 1))
 	return Vector2(px, step - px)
@@ -1742,6 +1882,7 @@ func rebuild_theme() -> void:
 	scr._machine_ready = was_ready
 	_refresh_all()
 	_place_spell_row()
+
 	if scr._machine != null and not scr.fight.player.next_draw.is_empty():
 		var ranked: Array = []
 		for i in scr.fight.player.next_draw.size():

@@ -179,3 +179,46 @@ func test_object_inspector_f9_pause_select_move_resize_undo() -> void:
 		ins.free()
 	layer.free()
 	tree.paused = was_paused
+
+
+func test_dec9_theme_assets_and_layout() -> void:
+	var orig: String = UiSkin.theme_id()
+	assert_true("dec_9" in UiSkin.OPTIONS, "dec_9 registered in UiSkin.OPTIONS")
+	assert_true("Dec 9" in UiSkin.LABELS, "Dec 9 registered in UiSkin.LABELS")
+	UiSkin.set_theme("dec_9")
+	assert_true(UiSkin.is_dec(), "dec_9 activates is_dec()")
+	assert_true(UiSkin.is_dec9(), "dec_9 activates is_dec9()")
+	assert_eq(UiSkin.dec_index(), 9, "dec_9 has dec_index == 9")
+	NewUiLayout.use(true)
+	assert_eq(NewUiLayout.ART_COLS, 5, "Dec 9 has 5 artifact columns")
+	assert_true(NewUiLayout.MOUTH_X < 0.0, "Dec 9 marble outlet hole sits on left of Bag tray")
+	assert_true(DecHud.MACHINE_SPECS.has(9), "DecHud has MACHINE_SPECS[9]")
+	for tex_name in [
+		"dec_left_panel", "dec_right_panel", "dec_light_string", "dec_btn_menu", "dec_card_slot",
+		"dec_chant_strip", "dec_bag_tray", "dec_ticket_box", "dec_art_slot", "dec_menu_act_bar",
+		"dec_menu_cap", "slot_body", "slot_funnel_top", "slot_reel", "slot_lamp_on", "slot_lamp_off",
+		"slot_lever_ball", "slot_lever_stick", "slot_lever_hub", "nu_hp_lower", "nu_hp_upper",
+		"button_chant_normal", "button_clear_normal", "button_pass_normal",
+	]:
+		assert_true(UiSkin.tex(tex_name) != null, "Dec 9 texture exists: %s" % tex_name)
+	assert_true("dec_9_arc" in UiSkin.OPTIONS, "dec_9_arc registered in UiSkin.OPTIONS")
+	assert_true("Dec 9 arc" in UiSkin.LABELS, "Dec 9 arc registered in UiSkin.LABELS")
+	UiSkin.set_theme("dec_9_arc")
+	assert_true(UiSkin.is_dec(), "dec_9_arc activates is_dec()")
+	assert_true(UiSkin.is_dec9(), "dec_9_arc activates is_dec9()")
+	assert_true(UiSkin.is_dec9_arc(), "dec_9_arc activates is_dec9_arc()")
+	assert_eq(UiSkin.dec_index(), 9, "dec_9_arc maps to Dec9 asset folder (index 9)")
+	assert_true(UiSkin.tex("dec_arc_bg") != null, "Dec 9 arc backdrop texture exists: dec_arc_bg")
+	NewUiLayout.use(true)
+	for arc_tex in [
+		"dec_arc_left_panel", "dec_arc_red_board", "dec_arc_tube", "dec_arc_bag",
+		"dec_arc_ticket_board", "dec_arc_info_board", "dec_arc_menu_btn", "dec_arc_menu_btn_press",
+		"dec_arc_bulb_0", "dec_arc_bulb_1", "dec_arc_bulb_2", "dec_arc_bulb_3", "dec_arc_bulb_4", "dec_arc_bulb_5",
+		"slot_funnel_top", "slot_lamp_on", "slot_lamp_off", "nu_hp_gloss",
+		"button_chant_normal", "button_chant_pressed", "button_clear_normal", "button_clear_pressed",
+		"button_pass_normal", "button_pass_pressed", "ticket_health", "ticket_shield",
+	]:
+		assert_true(UiSkin.tex(arc_tex) != null, "Dec 9 arc texture exists: %s" % arc_tex)
+	assert_eq(DecHud.machine_spec(), DecHud.MACHINE_SPEC_DEC9_ARC, "Dec 9 arc uses dedicated PDF page 4 slot machine spec")
+	UiSkin.set_theme(orig)
+	NewUiLayout.use(UiSkin.is_console())

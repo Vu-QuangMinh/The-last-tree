@@ -89,7 +89,7 @@ var _hm_stage: HandymanStage  # the Handyman fight (Puppet Stage): his body and 
 var _views := {}  # EnemyState -> EnemyView
 var _spell_row: HBoxContainer
 var _cards: Array = []
-var _chant_row: HBoxContainer
+var _chant_row: Control
 var _stage: PuppetStage  # Puppet Stage theme: the theatre behind the fight
 ## Puppet Stage: the run stays on the stage between fights. `stage_in` is the theatre of the fight before (taken over, so its scenery can
 ## slide away); `stage_flow` makes a won fight end with the Victory sign and the HUD sinking below the screen; `map_mode` is the stage
@@ -335,6 +335,7 @@ func _ready() -> void:
 	_spell_row.add_theme_constant_override("separation", 10)
 	_spell_row.position = Vector2(0, 530)
 	_spell_row.size = Vector2(1920, 170)
+	_spell_row.mouse_filter = Control.MOUSE_FILTER_IGNORE  # (only the cards themselves take clicks; empty left area must never swallow clicks on _top_layer's Menu/HP/Artifacts)
 	add_child(_spell_row)
 	if _h_hud._puppet_strips():
 		_spell_row.z_index = 1  # (cards over the globe if there are so many that they reach it)

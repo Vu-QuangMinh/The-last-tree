@@ -213,7 +213,7 @@ func build() -> void:
 		_boxes.append(box)
 	_lamp_on = UiSkin.tex("slot_lamp_on")
 	_lamp_off = UiSkin.tex("slot_lamp_off")
-	_use_on_for_base = is_dec or _lamp_off == null
+	_use_on_for_base = (is_dec and not bool(_dec_spec.get("use_lamp_off", false))) or _lamp_off == null
 	var lamp_xs: Array = (_dec_spec["lamp_x"] as Array) if is_dec else PuppetSlotMachine.LAMP_X
 	var lamp_y: float = float(_dec_spec["lamp_y"]) if is_dec else PuppetSlotMachine.LAMP_Y
 	var lamp_sz: Vector2 = (_dec_spec["lamp_size"] as Vector2) if is_dec else PuppetSlotMachine.LAMP_SIZE
@@ -409,7 +409,8 @@ func _set_lamp_level(idx: int, level: float) -> void:
 	if idx < _lamp_glows.size():
 		var g: TextureRect = _lamp_glows[idx] as TextureRect
 		g.visible = k > 0.02
-		g.modulate = Color(1.0, 0.80, 0.35, 0.72 * k)
+		var red_lamp := bool(_dec_spec.get("use_lamp_off", false))
+		g.modulate = Color(1.0, 0.36, 0.18, 0.78 * k) if red_lamp else Color(1.0, 0.80, 0.35, 0.72 * k)
 
 
 func set_lamps(on: bool) -> void:

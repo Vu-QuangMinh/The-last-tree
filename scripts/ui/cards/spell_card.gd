@@ -1,7 +1,7 @@
 class_name SpellCard
 extends PanelContainer
-## A spell card rendered in 3:4 portrait using the SpellCardStudio layered design
-## (750x1000 canonical space scaled to W x H * zoom): baked art+bg diorama window,
+## A spell card rendered in 5:8 portrait using the SpellCardStudio layered design
+## (624x1000 canonical space scaled to W x H * zoom): baked art+bg diorama window,
 ## velvet description backing, live left/right glass tube VFX (CardTubeVfx),
 ## Wood/Iron/Brass rarity frame with 1..5 top orb sockets, carved wooden title plate
 ## (+ / ++ upgrade badges), live 4-slot stat badges with wooden numbers, clean rules text,
@@ -9,11 +9,11 @@ extends PanelContainer
 
 signal clicked(card: SpellCard)
 
-const W := 180.0
+const W := 150.0
 const H := 240.0
-const PW := 180.0
+const PW := 150.0
 const PH := 240.0
-const STUDIO_W := 750.0
+const STUDIO_W := 624.0
 const STUDIO_H := 1000.0
 
 ## Category colours: Offensive red, Defensive blue, Utility gold.
@@ -401,14 +401,14 @@ func _apply_frame_texture() -> void:
 	_last_frame_key = key
 	_frame_tex.texture = StudioCardData.frame_tex(fam, sock)
 	var k: float = _k()
-	var art_r: Rect2 = _view.get("art_win", Rect2(22.0, 22.0, 706.0, 693.0))
+	var art_r: Rect2 = _view.get("art_win", Rect2(22.0, 24.0, 580.0, 689.0))
 	if is_instance_valid(_art_tex):
 		_art_tex.position = art_r.position * k
 		_art_tex.size = art_r.size * k
 	if is_instance_valid(_art_fallback):
 		_art_fallback.position = art_r.position * k
 		_art_fallback.size = art_r.size * k
-	var desc_r: Rect2 = _view.get("desc_center", Rect2(28.0, 779.0, 694.0, 195.0))
+	var desc_r: Rect2 = _view.get("desc_center", Rect2(27.0, 780.0, 570.0, 194.0))
 	if is_instance_valid(_desc_bg):
 		_desc_bg.position = desc_r.position * k
 		_desc_bg.size = desc_r.size * k
@@ -419,10 +419,10 @@ func _build_pattern_orbs(k: float) -> void:
 		_pat.queue_free()
 		_pat = null
 	var ocfg: Dictionary = _view.get("orbs", {})
-	var cx: float = float(ocfg.get("x", 375.0)) * k
-	var cy: float = float(ocfg.get("y", 85.0)) * k
-	var orb_px: float = float(ocfg.get("size", 95.0)) * k
-	var gap_px: float = float(ocfg.get("gap", 2.0)) * k
+	var cx: float = float(ocfg.get("x", STUDIO_W * 0.5)) * k
+	var cy: float = float(ocfg.get("y", 89.0)) * k
+	var orb_px: float = float(ocfg.get("size", 92.0)) * k
+	var gap_px: float = float(ocfg.get("gap", 5.0)) * k
 
 	var full: String = String(spell.get("full_pattern", spell.get("pattern", "")))
 	var seals_arr: Array = spell.get("seals", [])
@@ -589,7 +589,7 @@ func reload_from_studio() -> void:
 
 	_view = StudioCardData.resolve(spell, durability_left, durability_max)
 	var k: float = _k()
-	var art_r: Rect2 = _view.get("art_win", Rect2(22.0, 22.0, 706.0, 693.0))
+	var art_r: Rect2 = _view.get("art_win", Rect2(22.0, 24.0, 580.0, 689.0))
 	if bool(_view.get("has_art", false)):
 		if is_instance_valid(_art_fallback):
 			_art_fallback.visible = false
@@ -686,7 +686,7 @@ func _rebuild_stats_and_rules(record_changes: bool) -> Array[String]:
 				_rules.text = ""
 			else:
 				_rules_holder.visible = true
-				var dbox: Rect2 = _view.get("desc_box", Rect2(85.0, 785.0, 580.0, 170.0))
+				var dbox: Rect2 = _view.get("desc_box", Rect2(56.0, 799.0, 512.0, 158.0))
 				_rules_holder.position = dbox.position * k
 				_rules_holder.size = dbox.size
 				_rules_holder.scale = Vector2(k, k)
@@ -715,9 +715,9 @@ func _rebuild_stats_and_rules(record_changes: bool) -> Array[String]:
 					y0 = 785.0
 					y1 = 885.0
 					start_fs = 26.0
-				var box_w_c: float = 520.0
+				var box_w_c: float = 512.0
 				var box_h_c: float = y1 - y0
-				_rules_holder.position = Vector2((375.0 - box_w_c * 0.5) * k, y0 * k)
+				_rules_holder.position = Vector2((STUDIO_W * 0.5 - box_w_c * 0.5) * k, y0 * k)
 				_rules_holder.size = Vector2(box_w_c, box_h_c)
 				_rules_holder.scale = Vector2(k, k)
 				var bb: String = "[center]" + Keywords.colorize(clean_text, false, false, maxi(14, roundi(start_fs))) + "[/center]"
@@ -847,9 +847,11 @@ func _on_hover(on: bool) -> void:
 	_sync_zoom()
 	_ignore_mouse(z)
 	z.size = zsize
-	var bottom_mid: Vector2 = global_position + Vector2(size.x * real_scale / 2.0, size.y * real_scale)
+	var bottom_mid: Vector2 = get_global_transform() * Vector2(size.x / 2.0, size.y)
 	z.pivot_offset = Vector2(zsize.x / 2.0, zsize.y)
 	z.position = bottom_mid - Vector2(zsize.x / 2.0, zsize.y)
+	if z.position.y + zsize.y > 1072.0:
+		z.position.y = 1072.0 - zsize.y
 	if z.position.y < 8.0:
 		z.position.y = 8.0
 	if z.position.x < 8.0:
@@ -1338,9 +1340,9 @@ class _TitleBar extends Control:
 	var _plate_tex: Texture2D
 	var _display_name: String = ""
 	var _upgrade_lv: int = 0
-	var _center: Vector2 = Vector2(375.0, 744.0)
-	var _max_w: float = 590.0
-	var _fs: float = 34.0
+	var _center: Vector2 = Vector2(312.0, 745.0)
+	var _max_w: float = 516.0
+	var _fs: float = 32.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1351,9 +1353,9 @@ class _TitleBar extends Control:
 		_plate_tex = StudioCardData.title_tex(String(view.get("base_id", ""))) if _use_plate else null
 		_display_name = String(view.get("display_name", "")).strip_edges().to_upper()
 		_upgrade_lv = int(view.get("upgrade_lv", 0))
-		_center = view.get("name_pos", Vector2(375.0, 744.0))
-		_max_w = float(view.get("name_max_w", 590.0))
-		_fs = float(view.get("name_fs", 34.0))
+		_center = view.get("name_pos", Vector2(312.0, 745.0))
+		_max_w = float(view.get("name_max_w", 516.0))
+		_fs = float(view.get("name_fs", 32.0))
 		queue_redraw()
 
 	func _draw() -> void:

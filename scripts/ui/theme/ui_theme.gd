@@ -645,8 +645,8 @@ static func style_puppet_button(b: Button, kind: String, size: int, art := true)
 	for k in st:
 		b.add_theme_stylebox_override(k, st[k])
 	b.add_theme_font_size_override("font_size", size)
-	var dec_embossed := UiSkin.is_dec() and kind in ["chant", "clear"]
-	var dec_pass := UiSkin.is_dec() and kind == "pass"
+	var dec_embossed := UiSkin.is_dec() and (kind in ["chant", "clear"] or (UiSkin.is_dec9_arc() and kind == "pass"))
+	var dec_pass := UiSkin.is_dec() and kind == "pass" and not UiSkin.is_dec9_arc()
 	var gold_plate := (UiSkin.is_carnival() and kind == "chant") or (UiSkin.is_dec() and kind == "release")
 	var ink := Color(0, 0, 0, 0) if dec_embossed else (Color(0.18, 0.13, 0.10) if dec_pass else (Color(0.42, 0.05, 0.05) if gold_plate else Color(0.96, 0.72, 0.42)))
 	var dis_ink := Color(0, 0, 0, 0) if dec_embossed else (Color(0.45, 0.40, 0.36) if dec_pass else Color(0.62, 0.55, 0.48))

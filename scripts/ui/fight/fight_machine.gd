@@ -12,6 +12,265 @@ func _init(p_owner: FightScreen) -> void:
 var _tube_hold_until := 0  # ticks: the tube rests, empty, until then (2 s after a launch)
 var _tube_sync_pending := false
 var _pending: Array = []  # balls a spell gave "for next turn": they lie in the tray on top of the machine; at the next spawn they go down with the others
+var _tray_phys: _TrayPhysics  # Dec 9 arc: 1D billiard-style rigid body physics inside the wooden bag channel
+
+
+## 1D rigid-body physics for marbles emerging from the left brass pipe hole and rolling right into the Dec 9 arc wooden bag tray.
+## Orbs never pass through one another; elastic collisions transfer momentum and play crisp billiard clack SFX.
+class _TrayPhysics extends Node:
+	const GRAV_RIGHT := 640.0  # gentle rightward tilt/drift so all settled orbs collect neatly on the right side
+	const ROLL_DRAG := 1.45  # exponential rolling resistance
+	const RESTITUTION := 0.84  # billiard-like elastic restitution between orbs
+	const WALL_BOUNCE := 0.32  # wooden right-wall bounce
+	const SUBSTEPS := 4
+	const SETTLE_SPEED := 14.0
+	const SETTLE_HOLD := 0.22
+	const MAX_RUN_SECS := 4.8
+
+	var owner_m: FightMachine
+	var bodies: Array = []  # [{ic, uid, x, vx, rot, emerge_t}]
+	var active := false
+	var pending_emerge := 0
+	var _settle_t := 0.0
+	var _run_t := 0.0
+	var _clack_cd := {}  # pair key -> last ticks_msec
+	var _wall_cd := 0
+	var _row_y := 0.0
+	var _hole_x := 0.0
+	var _left_min := 0.0
+	var _right_max := 467.5
+
+	func configure(m: FightMachine) -> void:
+		owner_m = m
+		_row_y = PuppetLayout.AXIS_Y - FightScreen.BAG_PX * 0.5
+		_hole_x = DecHud.D9A_BAG_HOLE_X - NewUiLayout.BAG_AT.x - FightScreen.BAG_PX * 0.5
+		_left_min = _hole_x + FightScreen.BAG_PX * 0.35
+		_right_max = DecHud.D9A_BAG_RIGHT_WALL - NewUiLayout.BAG_AT.x - FightScreen.BAG_PX
+
+	func _orb_diam(count: int) -> float:
+		var span := maxf(1.0, _right_max - _left_min)
+		return minf(FightScreen.BAG_PX + 1.5, span / maxf(1.0, float(count - 1)))
+
+	func _has_uid(uid: int) -> bool:
+		for b in bodies:
+			if int(b.uid) == uid:
+				return true
+		return false
+
+	## Registers existing stationary orbs already resting in the bag so incoming orbs physically collide with them.
+	func sync_existing(scr: FightScreen, exclude_uids: Dictionary) -> void:
+		if scr == null or scr._stock_row == null:
+			return
+		for uid_k in scr._bag_icons.keys():
+			var uid := int(uid_k)
+			if exclude_uids.has(uid) or _has_uid(uid):
+				continue
+			var ic: ElementIcon = scr._bag_icons.get(uid)
+			if ic == null or not is_instance_valid(ic) or ic.is_queued_for_deletion():
+				continue
+			if ic.modulate.a < 0.05:
+				continue
+			if ic.has_meta("slide"):
+				var old_tw: Tween = ic.get_meta("slide")
+				if old_tw != null and old_tw.is_valid():
+					old_tw.kill()
+			ic.set_meta("rolling", true)
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bodies.append({
+				"ic": ic,
+				"uid": uid,
+				"x": clampf(ic.position.x, _left_min, _right_max),
+				"vx": 0.0,
+				"rot": ic.rotation,
+				"emerge_t": 1.0,
+			})
+
+	## Spawns one orb emerging up out of the left brass pipe hole with rightward velocity.
+	func emerge_orb(ic: ElementIcon, uid: int, speed: float) -> void:
+		if ic == null or not is_instance_valid(ic) or ic.is_queued_for_deletion():
+			pending_emerge = maxi(0, pending_emerge - 1)
+			return
+		pending_emerge = maxi(0, pending_emerge - 1)
+		var spawn_x := _hole_x
+		# Never overlap an orb still near the left hole
+		var diam := _orb_diam(bodies.size() + 1)
+		for b in bodies:
+			if is_instance_valid(b.ic) and float(b.x) < spawn_x + diam:
+				b.vx = maxf(float(b.vx), speed * 0.92)
+		ic.visible = true
+		ic.modulate.a = 0.0
+		ic.scale = Vector2.ONE * 0.72
+		ic.position = Vector2(spawn_x, _row_y + 4.0)
+		ic.rotation = 0.0
+		ic.set_meta("rolling", true)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bodies.append({
+			"ic": ic,
+			"uid": uid,
+			"x": spawn_x,
+			"vx": speed,
+			"rot": 0.0,
+			"emerge_t": 0.0,
+		})
+		active = true
+		_settle_t = 0.0
+		_run_t = 0.0
+		var roll_sfx := "wooden_ball_roll" if Audio.has_sfx("wooden_ball_roll") else "sfx_ball_roll"
+		Audio.play(roll_sfx, -11.0, randf_range(0.95, 1.08))
+
+	func _play_clack(uid_a: int, uid_b: int, rel_v: float) -> void:
+		var now := Time.get_ticks_msec()
+		var key := "%d_%d" % [mini(uid_a, uid_b), maxi(uid_a, uid_b)]
+		if now - int(_clack_cd.get(key, 0)) < 40:
+			return
+		_clack_cd[key] = now
+		var db := lerpf(-14.0, -1.0, clampf((rel_v - 45.0) / 560.0, 0.0, 1.0))
+		var sfx := "sfx_billiard_clack" if Audio.has_sfx("sfx_billiard_clack") else "sfx_ball_clack"
+		Audio.play(sfx, db, randf_range(0.93, 1.09))
+
+	func _play_wall(vx: float) -> void:
+		var now := Time.get_ticks_msec()
+		if now - _wall_cd < 50:
+			return
+		_wall_cd = now
+		var db := lerpf(-15.0, -5.0, clampf((vx - 60.0) / 600.0, 0.0, 1.0))
+		var sfx := "wooden_ball_colide" if Audio.has_sfx("wooden_ball_colide") else "sfx_ball_clack"
+		Audio.play(sfx, db, randf_range(0.92, 1.05))
+
+	func _process(delta: float) -> void:
+		if not active or owner_m == null or not owner_m._screen_alive():
+			return
+		var dt := minf(delta, 0.05)
+		_run_t += dt
+		# Prune freed / externally removed orbs
+		var alive: Array = []
+		for b in bodies:
+			var ic: ElementIcon = b.ic
+			if is_instance_valid(ic) and not ic.is_queued_for_deletion() and ic.get_parent() == owner_m.scr._stock_row:
+				alive.append(b)
+		bodies = alive
+		if bodies.is_empty() and pending_emerge <= 0:
+			_finish()
+			return
+
+		var n := bodies.size()
+		var diam := _orb_diam(maxi(2, n))
+		var radius := maxf(12.0, FightScreen.BAG_PX * 0.5)
+		var sub_dt := dt / float(SUBSTEPS)
+		var drag_k := exp(-ROLL_DRAG * sub_dt)
+
+		for _s in SUBSTEPS:
+			# 1. Integrate forces & positions
+			for b in bodies:
+				var vx: float = float(b.vx)
+				vx += GRAV_RIGHT * sub_dt
+				vx *= drag_k
+				var x: float = float(b.x) + vx * sub_dt
+				var rot: float = float(b.rot) + (vx * sub_dt) / radius
+				# Right wall collision
+				if x > _right_max:
+					x = _right_max
+					if vx > 70.0:
+						_play_wall(vx)
+					vx = -vx * WALL_BOUNCE if vx > 38.0 else 0.0
+				# Left boundary (once emerged past the hole, cannot bounce back into the pipe)
+				var min_x := _hole_x if float(b.emerge_t) < 0.99 else _left_min
+				if x < min_x:
+					x = min_x
+					if vx < 0.0:
+						vx = -vx * 0.25
+				b.x = x
+				b.vx = vx
+				b.rot = rot
+
+			# 2. Sort left-to-right and resolve elastic billiard collisions (multiple passes for clean domino chains)
+			bodies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.x) < float(b.x))
+			for _pass in 3:
+				for i in range(n - 1):
+					var a: Dictionary = bodies[i]
+					var b: Dictionary = bodies[i + 1]
+					var dist := float(b.x) - float(a.x)
+					if dist < diam:
+						var pen := diam - dist
+						# Positional separation without penetrating the right wall
+						if float(b.x) >= _right_max - 0.2:
+							a.x = float(b.x) - diam
+						else:
+							var half_p := pen * 0.5
+							a.x = maxf(_hole_x, float(a.x) - half_p)
+							b.x = minf(_right_max, float(b.x) + half_p)
+						var v1 := float(a.vx)
+						var v2 := float(b.vx)
+						var rel_v := v1 - v2
+						if rel_v > 0.0:
+							if rel_v > 48.0:
+								_play_clack(int(a.uid), int(b.uid), rel_v)
+							# 1D equal-mass elastic billiard impulse
+							var new_v1 := 0.5 * ((1.0 - RESTITUTION) * v1 + (1.0 + RESTITUTION) * v2)
+							var new_v2 := 0.5 * ((1.0 + RESTITUTION) * v1 + (1.0 - RESTITUTION) * v2)
+							a.vx = new_v1
+							b.vx = new_v2
+						if float(b.x) >= _right_max - 0.2 and absf(float(b.vx)) < 18.0 and absf(float(a.vx)) < 18.0:
+							a.vx = 0.0
+							b.vx = 0.0
+
+		# 3. Apply transforms & emerge pop-up animation
+		var all_calm := pending_emerge <= 0
+		for i in n:
+			var b: Dictionary = bodies[i]
+			var ic: ElementIcon = b.ic
+			var et := minf(1.0, float(b.emerge_t) + dt / 0.10)
+			b.emerge_t = et
+			var ease_e := 1.0 - pow(1.0 - et, 2.0)
+			ic.position = Vector2(float(b.x), _row_y + (1.0 - ease_e) * 4.0)
+			ic.rotation = float(b.rot)
+			ic.scale = Vector2.ONE * lerpf(0.72, 1.0, ease_e)
+			ic.modulate.a = clampf(et * 1.6, 0.0, 1.0)
+			var expected_right := _right_max - float(n - 1 - i) * diam
+			if absf(float(b.vx)) > SETTLE_SPEED or absf(float(b.x) - expected_right) > 4.0 or et < 1.0:
+				all_calm = false
+
+		if all_calm:
+			_settle_t += dt
+			if _settle_t >= SETTLE_HOLD:
+				_finish()
+		else:
+			_settle_t = 0.0
+			if _run_t >= MAX_RUN_SECS and pending_emerge <= 0:
+				_finish()
+
+	func _finish() -> void:
+		active = false
+		var scr := owner_m.scr
+		bodies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.x) < float(b.x))
+		# Update _bag_order to reflect actual physical left-to-right arrival order on the right side
+		var phys_order: Array = []
+		for b in bodies:
+			var uid := int(b.uid)
+			if not phys_order.has(uid):
+				phys_order.append(uid)
+			var ic: ElementIcon = b.ic
+			if is_instance_valid(ic) and not ic.is_queued_for_deletion():
+				ic.remove_meta("rolling")
+				ic.mouse_filter = Control.MOUSE_FILTER_STOP
+				ic.scale = Vector2.ONE
+				ic.modulate.a = 1.0
+				ic.position.y = _row_y
+				# Gently upright the orb icon once rolling has stopped
+				var target_rot := roundf(ic.rotation / TAU) * TAU
+				var tw := ic.create_tween()
+				tw.tween_property(ic, "rotation", target_rot, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				tw.tween_callback(func() -> void:
+					if is_instance_valid(ic):
+						ic.rotation = 0.0)
+		for u in scr._bag_order:
+			if not phys_order.has(u):
+				phys_order.append(u)
+		scr._bag_order = phys_order
+		bodies.clear()
+		scr._launching = maxi(0, scr._launching - 1)
+		if scr._launching == 0:
+			scr._h_hud._resort_bag()
 
 
 ## The Bag strip's top-left on the screen.
@@ -36,6 +295,12 @@ func _bag_slot(k: int, n: int) -> Vector2:
 	if not scr._h_hud._circus_strips():
 		return Vector2(minf(scr._stock_row.size.x - FightScreen.BAG_PX, k * (FightScreen.BAG_PX + FightScreen.BAG_GAP)), 0)
 	if scr._h_hud._puppet_strips():
+		if UiSkin.is_dec9_arc():
+			# Dec 9 arc: resting orbs pack cleanly against the RIGHT wall of the wooden bag channel (away from the left pipe hole)
+			var x_min := (DecHud.D9A_BAG_HOLE_X - NewUiLayout.BAG_AT.x) + FightScreen.BAG_PX * 0.15
+			var x_max := DecHud.D9A_BAG_RIGHT_WALL - NewUiLayout.BAG_AT.x - FightScreen.BAG_PX
+			var step := minf(FightScreen.BAG_PX + 2.0, (x_max - x_min) / maxf(1.0, float(n - 1)))
+			return Vector2(x_max - float(n - 1 - k) * step, PuppetLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)
 		var proom := NewUiLayout.REST_END - PuppetLayout.REST_X - FightScreen.BAG_PX
 		var pstep := minf(NewUiLayout.RING_STEP, proom / maxf(1.0, n - 1))
 		return Vector2(PuppetLayout.REST_X + minf(k * pstep, proom), PuppetLayout.AXIS_Y - FightScreen.BAG_PX / 2.0)
@@ -526,6 +791,9 @@ func _puppet_launch(balls: Array) -> void:
 		scr._reel_shown = []
 		scr._reels_armed = false
 	var gap := 0.26  # (the orbs run one after another, 160 px apart)
+	if UiSkin.is_dec9_arc():
+		_launch_dec9_arc_physics(balls, order, role, twin_of, from_pt, spawn)
+		return
 	var emerge: Array = []  # seconds from now until each ball comes up out of the port
 	emerge.resize(n)
 	emerge.fill(0.0)
@@ -586,6 +854,114 @@ func _puppet_launch(balls: Array) -> void:
 		scr._h_hud._resort_bag()  # (nothing rolled: nothing else will sort the Bag)
 
 
+## Dec 9 arc physics launch: orbs travel hidden inside the curved brass pipe (with brass tube rolling SFX), then pop out
+## of the left outlet hole and roll rightward as 1D billiard rigid bodies (never overlapping, elastic clack collisions)
+## collecting on the right side of the tray. Only once rolling finishes does _resort_bag() sort them by color.
+func _launch_dec9_arc_physics(balls: Array, order: Array, role: Array, twin_of: Dictionary, from_pt: Vector2, spawn: bool) -> void:
+	if _tray_phys == null or not is_instance_valid(_tray_phys):
+		_tray_phys = _TrayPhysics.new()
+		scr._stock_row.add_child(_tray_phys)
+	_tray_phys.configure(self)
+	var rollers: Array = []
+	var new_uids := {}
+	for j in order:
+		if role[j] != "preset" and is_instance_valid(balls[j][0]):
+			rollers.append(j)
+			new_uids[int(balls[j][2])] = true
+	if rollers.is_empty():
+		scr._tube_prep = false
+		scr._machine.busy = false
+		scr._launching = maxi(0, scr._launching - 1)
+		scr._h_hud._resort_bag()
+		return
+
+	_tray_phys.sync_existing(scr, new_uids)
+	var was_active := _tray_phys.active
+	if not was_active:
+		scr._launching += 1  # held until _tray_phys._finish() completes
+	_tray_phys.pending_emerge += rollers.size()
+
+	var stagger := 0.24
+	var tube_dur := 0.42
+	var m := scr._machine
+	var mouth := m.funnel_top_mouth()
+	var last_emerge := 0.0
+	for r_idx in rollers.size():
+		var j: int = rollers[r_idx]
+		var ic: ElementIcon = balls[j][0]
+		var uid: int = int(balls[j][2])
+		var r_kind := String(role[j])
+		var pre_delay := float(r_idx) * stagger
+		var fly_dur := 0.0
+		# Hide the orb while it enters the pipe; bonus/tray orbs first hop into the top funnel
+		ic.visible = false
+		ic.modulate.a = 0.0
+		if r_kind == "tray":
+			fly_dur = 0.18
+			var lying: Variant = twin_of.get(j, null)
+			_pending.erase(lying)
+			var at: Vector2 = (lying.position + lying.size / 2.0) if is_instance_valid(lying) else mouth
+			scr.get_tree().create_timer(pre_delay).timeout.connect(func() -> void:
+				if is_instance_valid(lying):
+					lying.queue_free()
+				if is_instance_valid(ic):
+					ic.visible = true
+					ic.modulate.a = 1.0
+					ic.scale = Vector2.ONE * _tray_k()
+					ic.position = at - ic.size * 0.5
+					var tw := ic.create_tween()
+					tw.tween_property(ic, "position", mouth - ic.size * 0.5, fly_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+					tw.parallel().tween_property(ic, "scale", Vector2.ONE * _ball_k(), fly_dur)
+					tw.tween_callback(func() -> void:
+						if is_instance_valid(ic):
+							ic.visible = false))
+		elif r_kind == "extra" and from_pt != Vector2.INF and not spawn:
+			fly_dur = 0.42
+			var fl := from_pt - scr._stock_row.global_position
+			scr.get_tree().create_timer(pre_delay).timeout.connect(func() -> void:
+				if is_instance_valid(ic):
+					ic.visible = true
+					ic.modulate.a = 1.0
+					ic.scale = Vector2.ONE * 0.4
+					var half := ic.size * 0.5
+					var tw := ic.create_tween()
+					tw.tween_method(func(u: float) -> void:
+						if is_instance_valid(ic):
+							var e := u * u * (3.0 - 2.0 * u)
+							ic.position = fl.lerp(mouth, e) + Vector2(0.0, -100.0 * sin(u * PI)) - half
+							ic.rotation = -u * TAU * 1.4
+							ic.scale = Vector2.ONE * lerpf(0.4, _ball_k(), minf(1.0, u * 2.0)), 0.0, 1.0, fly_dur)
+					tw.tween_callback(func() -> void:
+						if is_instance_valid(ic):
+							ic.visible = false))
+
+		var enter_pipe_at := pre_delay + fly_dur
+		var emerge_at := enter_pipe_at + tube_dur
+		last_emerge = maxf(last_emerge, emerge_at)
+
+		# Play hidden brass-pipe rolling SFX as each orb enters the curved brass tube
+		scr.get_tree().create_timer(enter_pipe_at).timeout.connect(func() -> void:
+			if _screen_alive():
+				var tsfx := "sfx_brass_tube_roll" if Audio.has_sfx("sfx_brass_tube_roll") else "sfx_tube_roll_loop"
+				Audio.play(tsfx, -5.0, randf_range(0.94, 1.07)))
+
+		# Pop up out of the left outlet hole and launch rightward with billiard physics
+		var launch_spd := randf_range(760.0, 880.0)
+		scr.get_tree().create_timer(emerge_at).timeout.connect(func() -> void:
+			if _screen_alive() and is_instance_valid(_tray_phys):
+				_tray_phys.emerge_orb(ic, uid, launch_spd)
+			elif is_instance_valid(_tray_phys):
+				_tray_phys.pending_emerge = maxi(0, _tray_phys.pending_emerge - 1))
+
+	_tube_hold_until = Time.get_ticks_msec() + int((last_emerge + 1.4) * 1000.0)
+	scr._tube_prep = false
+	scr._machine.busy = false
+	scr._launching = maxi(0, scr._launching - 1)
+	_sync_tube()
+	if spawn:
+		_roll_next_on_reels(last_emerge + 0.6)
+
+
 ## ---- New UI: the Essence of the machine run straight out of the tube into the Bag tray ----------------------------------------------------------------------------
 ## The machine is the Puppet one (see SlotMachine, with `straight`): its Essence fall to the tube's row and run straight left through the tube; out of its mouth they go on along
 ## the Bag tray at the same speed and slow to a stop at their places (_nu_roll). The Bag is not re-sorted: new orbs stay after the ones that are there.
@@ -595,17 +971,17 @@ func _puppet_launch(balls: Array) -> void:
 func _nu_brake(from_x: float, homes: Array) -> float:
 	var shortest := 99999.0
 	for h in homes:
-		shortest = minf(shortest, from_x - float(h.x))
+		shortest = minf(shortest, absf(from_x - float(h.x)))
 	return clampf(shortest * 1.6, 24.0, FightScreen.NU_ROLL_BRAKE)
 
 
 ## One orb rolls from `from_x` to `home` (the places along the Bag strip, so only x changes), `delay` seconds from now. Its speed is a smooth start, a steady run and a
-## smooth stop, and it spins by the distance it covers (whole turns, so it lies upright). The orbs of a launch all follow the same rule: x = home + soft(r), where r shrinks
-## at the same pace for all of them and soft() never changes faster than r, so an orb that comes later can never get closer to the one before it than the time between them
-## allows, and the Bag's places are further apart than an orb is wide. `b` = the length of the smooth stop (the same for the whole launch, see _nu_brake).
+## smooth stop, and it spins by the distance it covers (whole turns, so it lies upright). Supports both right-to-left (New UI / Dec 1..8) and left-to-right (Dec 9).
 ## Returns when it is in place (seconds from now).
 func _nu_roll(ic: ElementIcon, home: Vector2, delay: float, from_x: float, b: float, v0 := 0.0) -> float:
-	var r0 := from_x - home.x
+	var delta := from_x - home.x
+	var r0 := absf(delta)
+	var dir := 1.0 if delta >= 0.0 else -1.0
 	scr._launching += 1
 	var tw := ic.create_tween()
 	tw.tween_interval(delay)
@@ -618,6 +994,7 @@ func _nu_roll(ic: ElementIcon, home: Vector2, delay: float, from_x: float, b: fl
 		var turns := roundf(r0 / (PI * FightScreen.BAG_PX))
 		tw.tween_callback(func() -> void:
 			if is_instance_valid(ic):
+				ic.modulate.a = 1.0
 				ic.position.x = from_x
 				scr._h_anim._ball_sound("roll", -8.0, randf_range(0.95, 1.05)))
 		tw.tween_method(func(u: float) -> void:
@@ -626,11 +1003,12 @@ func _nu_roll(ic: ElementIcon, home: Vector2, delay: float, from_x: float, b: fl
 			var s := v * u if a == 0.0 else (v * u * u / (2.0 * a) if u < a else v * (u - a / 2.0))
 			var r := maxf(0.0, big - s)
 			var soft := r * r / (2.0 * b) if r < b else r - b / 2.0
-			ic.position.x = home.x + soft
-			ic.rotation = -TAU * turns * clampf(1.0 - soft / r0, 0.0, 1.0), 0.0, dur, dur)
+			ic.position.x = home.x + dir * soft
+			ic.rotation = -dir * TAU * turns * clampf(1.0 - soft / r0, 0.0, 1.0), 0.0, dur, dur)
 	tw.tween_callback(func() -> void:
 		scr._launching -= 1
 		if is_instance_valid(ic):
+			ic.modulate.a = 1.0
 			ic.rotation = 0.0
 			ic.position = home
 			ic.remove_meta("rolling")

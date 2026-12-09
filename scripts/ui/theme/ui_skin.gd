@@ -10,8 +10,8 @@ extends RefCounted
 ## root, in ROOTS' order) that holds <name>.png or <name>.jpg wins, so a picture can be moved between those folders freely.
 
 const ASSETS := "res://assets/"
-const OPTIONS := ["new_ui", "carnival", "dec_1", "dec_2", "dec_3", "dec_4", "dec_5", "dec_6", "dec_7", "dec_8"]  # (what the player picks in Settings; "new" is for tools. 2026-11-30: the Puppet HUD, NewUI Ver2, Puppet HUD ver 2 and MinhHUD were deleted)
-const LABELS := ["New UI", "Carnival", "Dec 1", "Dec 2", "Dec 3", "Dec 4", "Dec 5", "Dec 6", "Dec 7", "Dec 8"]
+const OPTIONS := ["new_ui", "carnival", "dec_1", "dec_2", "dec_3", "dec_4", "dec_5", "dec_6", "dec_7", "dec_8", "dec_9", "dec_9_arc"]  # (what the player picks in Settings; "new" is for tools. 2026-11-30: the Puppet HUD, NewUI Ver2, Puppet HUD ver 2 and MinhHUD were deleted)
+const LABELS := ["New UI", "Carnival", "Dec 1", "Dec 2", "Dec 3", "Dec 4", "Dec 5", "Dec 6", "Dec 7", "Dec 8", "Dec 9", "Dec 9 arc"]
 ## Puppet Stage theme: pieces that would clash with the stage (the painted stump under an enemy) are hidden.
 const PUPPET_HIDDEN := ["enemy_stand"]
 
@@ -75,14 +75,26 @@ static func is_carnival() -> bool:
 	return theme_id() == "carnival"
 
 
-## The December HUD themes ("dec_1" .. "dec_8", DecHud + DecArt).
+## The December HUD themes ("dec_1" .. "dec_9", "dec_9_arc", DecHud + DecArt).
 static func is_dec() -> bool:
 	return theme_id().begins_with("dec_")
 
 
-## 1..8 when a December HUD theme is active, else 0.
+## 1..9 when a December HUD theme is active ("dec_9_arc" shares asset folder Dec9 -> 9), else 0.
 static func dec_index() -> int:
-	return int(theme_id().substr(4)) if is_dec() else 0
+	if not is_dec():
+		return 0
+	return int(theme_id().substr(4).get_slice("_", 0))
+
+
+## Dec 9 wooden HUD (both straight "dec_9" and fanned "dec_9_arc").
+static func is_dec9() -> bool:
+	return dec_index() == 9
+
+
+## Dec 9 arc wooden HUD: curved fan backdrop, arched floating card hand with bottom edge sunk below screen.
+static func is_dec9_arc() -> bool:
+	return theme_id() == "dec_9_arc"
 
 
 ## Any bottom-console HUD (Carnival or Dec 1..8).

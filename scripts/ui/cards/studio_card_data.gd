@@ -380,16 +380,19 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 	var full_pat: String = String(spell.get("full_pattern", spell.get("pattern", "")))
 	var sockets: int = clampi(full_pat.length(), 1, 5)
 	var f_key: String = "%s_%d" % [family, sockets]
+	var canvas_arr: Array = _data.get("canvas", [624.0, 1000.0])
+	var canvas_w: float = float(canvas_arr[0]) if canvas_arr.size() >= 1 else 624.0
+	var center_x: float = canvas_w * 0.5
 	var shift_map: Dictionary = _data.get("frameShiftX", {})
 	var fw_map: Dictionary = _data.get("frameWindows", {})
 	var fw_rec: Dictionary = fw_map.get(f_key, {}) if fw_map.has(f_key) and fw_map[f_key] is Dictionary else {}
 	var shift_x: float = float(fw_rec.get("shiftX", shift_map.get(f_key, 0.0)))
-	var art_win_rect: Rect2 = _rect_from_arr(fw_rec.get("artWin", _data.get("artWin", [])), Rect2(22.0, 22.0, 706.0, 693.0))
-	var desc_win_rect: Rect2 = _rect_from_arr(fw_rec.get("descWin", _data.get("descCenter", [])), Rect2(28.0, 779.0, 694.0, 195.0))
+	var art_win_rect: Rect2 = _rect_from_arr(fw_rec.get("artWin", _data.get("artWin", [])), Rect2(22.0, 24.0, 580.0, 689.0))
+	var desc_win_rect: Rect2 = _rect_from_arr(fw_rec.get("descWin", _data.get("descCenter", [])), Rect2(27.0, 780.0, 570.0, 194.0))
 
 	var orig_code: String = String(rec.get("code", ""))
 	var sock_defaults: Dictionary = _data.get("socketDefaults", {})
-	var def_arr: Array = sock_defaults.get(str(sockets), [375.0, 85.0, 95.0, 2.0])
+	var def_arr: Array = sock_defaults.get(str(sockets), [center_x, 89.0, 92.0, 5.0])
 	var orb_x: float = float(def_arr[0])
 	var orb_y: float = float(def_arr[1])
 	var orb_size: float = float(def_arr[2])
@@ -575,10 +578,10 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 				"icon": String(sl.get("icon", "")),
 				"value": String(sl.get("value", "")),
 				"mod": int(sl.get("mod", 0)),
-				"x": float(scfg.get("x", 90.0 + (combat_idx - 1) * 155.0)) + shift_x,
+				"x": float(scfg.get("x", 56.0 + (combat_idx - 1) * 134.0)) + shift_x,
 				"y": float(scfg.get("y", 925.0)),
-				"iconSize": float(scfg.get("iconSize", 62.0)),
-				"fontSize": float(scfg.get("fontSize", 52.0)),
+				"iconSize": float(scfg.get("iconSize", 54.0)),
+				"fontSize": float(scfg.get("fontSize", 44.0)),
 				"gap": float(scfg.get("gap", 6.0)),
 			})
 	var meta_sl: Dictionary = raw_slots[3]
@@ -593,10 +596,10 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 			"icon": String(meta_sl.get("icon", "")),
 			"value": String(meta_sl.get("value", "")),
 			"mod": int(meta_sl.get("mod", 0)),
-			"x": float(mcfg.get("x", 581.0)) + shift_x,
+			"x": float(mcfg.get("x", 472.0)) + shift_x,
 			"y": float(mcfg.get("y", 904.0)),
-			"iconSize": float(mcfg.get("iconSize", 62.0)),
-			"fontSize": float(mcfg.get("fontSize", 52.0)),
+			"iconSize": float(mcfg.get("iconSize", 54.0)),
+			"fontSize": float(mcfg.get("fontSize", 44.0)),
 			"gap": float(mcfg.get("gap", 6.0)),
 		})
 
@@ -606,31 +609,31 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 	var name_cfg: Dictionary = rec.get("nameLayout", {}) if has_rec else {}
 	var g_name: Dictionary = g_root.get("name", {})
 	var name_center: bool = bool(name_cfg.get("center", g_name.get("center", true)))
-	var name_x: float = (375.0 if name_center else float(name_cfg.get("x", g_name.get("x", 375.0)))) + shift_x
-	var name_y: float = float(name_cfg.get("y", g_name.get("y", 744.0)))
-	var name_fs: float = float(name_cfg.get("fontSize", g_name.get("fontSize", 34.0)))
-	var name_min_fs: float = float(name_cfg.get("minFontSize", g_name.get("minFontSize", 20.0)))
-	var name_max_w: float = float(name_cfg.get("maxWidth", g_name.get("maxWidth", 590.0)))
+	var name_x: float = (center_x if name_center else float(name_cfg.get("x", g_name.get("x", center_x)))) + shift_x
+	var name_y: float = float(name_cfg.get("y", g_name.get("y", 745.0)))
+	var name_fs: float = float(name_cfg.get("fontSize", g_name.get("fontSize", 32.0)))
+	var name_min_fs: float = float(name_cfg.get("minFontSize", g_name.get("minFontSize", 18.0)))
+	var name_max_w: float = float(name_cfg.get("maxWidth", g_name.get("maxWidth", 516.0)))
 
 	var g_desc: Dictionary = g_root.get("description", {})
-	var desc_fs: float = float(g_desc.get("fontSize", 24.0))
+	var desc_fs: float = float(g_desc.get("fontSize", 36.0))
 	var desc_min_fs: float = float(g_desc.get("minFontSize", 15.0))
 	var desc_uppercase: bool = bool(g_desc.get("uppercase", true))
 	var desc_box: Rect2
 	if has_rec and rec.get("descLayout", null) is Dictionary:
 		var dl: Dictionary = rec["descLayout"]
-		var dx_c: float = float(dl.get("x", 375.0)) + shift_x
+		var dx_c: float = float(dl.get("x", center_x)) + shift_x
 		var dy_c: float = float(dl.get("y", desc_win_rect.position.y + desc_win_rect.size.y * 0.5))
-		var dw_b: float = float(dl.get("width", minf(desc_win_rect.size.x - 56.0, 580.0)))
+		var dw_b: float = float(dl.get("width", minf(desc_win_rect.size.x - 44.0, 520.0)))
 		var dh_b: float = float(dl.get("height", maxf(120.0, desc_win_rect.size.y - 24.0)))
 		desc_box = Rect2(dx_c - dw_b * 0.5, dy_c - dh_b * 0.5, dw_b, dh_b)
 		desc_fs = float(dl.get("fontSize", desc_fs))
 		desc_min_fs = float(dl.get("minFontSize", desc_min_fs))
 		desc_uppercase = bool(dl.get("uppercase", desc_uppercase))
 	else:
-		var dw_f: float = minf(desc_win_rect.size.x - 56.0, 580.0)
+		var dw_f: float = minf(desc_win_rect.size.x - 44.0, 520.0)
 		var dh_f: float = maxf(120.0, desc_win_rect.size.y - 24.0)
-		var dx_f: float = 375.0 + shift_x
+		var dx_f: float = center_x + shift_x
 		var dy_f: float = desc_win_rect.position.y + desc_win_rect.size.y * 0.5
 		desc_box = Rect2(dx_f - dw_f * 0.5, dy_f - dh_f * 0.5, dw_f, dh_f)
 
@@ -657,8 +660,8 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 		"shift_x": shift_x,
 		"art_win": art_win_rect,
 		"desc_center": desc_win_rect,
-		"tube_left": _rect_from_arr(_data.get("tubeLeft", []), Rect2(68, 780, 48, 190)),
-		"tube_right": _rect_from_arr(_data.get("tubeRight", []), Rect2(634, 780, 48, 190)),
+		"tube_left": _rect_from_arr(_data.get("tubeLeft", []), Rect2(54, 780, 44, 190)),
+		"tube_right": _rect_from_arr(_data.get("tubeRight", []), Rect2(526, 780, 44, 190)),
 		"orbs": {"x": orb_x + shift_x, "y": orb_y, "size": orb_size, "gap": orb_gap},
 		"name_pos": Vector2(name_x, name_y),
 		"name_max_w": name_max_w,

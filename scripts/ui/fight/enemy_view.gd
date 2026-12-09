@@ -39,6 +39,7 @@ var _holder: Control
 var _px := 30.0  # the size of one Essence orb now
 var _px_layout := 40.0  # the Essence size the number of rows is worked out for (see _layout_free)
 var _bar_hp := -1  # (the new fight's HP bar: the HP it showed last, for the "-N" when it drops)
+var _enemy_hp_bar: EnemyHpBar  # persistent glass blood tube so slosh / waves keep animating across refreshes
 var _max_n := 0  # the most Essence this enemy has had in this view: its orb size and its rows follow that, never its Essence now (the bar must not reflow as it is hurt)
 var _ghost := false  # a hand of the Handyman that is not in the fight yet: only its folded arm shows (HandymanStage)
 var _rig_view := false  # a Handyman hand or his body (see _raise_text)
@@ -414,17 +415,27 @@ func refresh(preview: Dictionary) -> void:
 			chip2.resized.connect(place2)
 			place2.call()
 	_refresh_anti()
+	var use_bar := e.has_meta("hp") and not bool(e.get_meta("behind_hedges", false))
 	for ch in _hp_row.get_children():
+		if use_bar and ch == _enemy_hp_bar:
+			continue
 		ch.queue_free()
+	if not use_bar:
+		_enemy_hp_bar = null
 	_hp_icons.clear()
 	var orbs := e.size()
 	if e.has_meta("hp") and bool(e.get_meta("behind_hedges", false)):
 		orbs = 0  # (the Bramble Matron behind her hedges: no HP bar until both are down)
-	elif e.has_meta("hp"):  # (the new fight: an HP bar where the Essence were, 2026-11-22)
+	elif e.has_meta("hp"):  # (the new fight: an animated glass HP tube where the Essence were)
 		orbs = 0
 		var now_hp := int(e.get_meta("hp"))
-		var bar := EnemyHpBar.make(now_hp, int(e.get_meta("max_hp", now_hp)), int(e.get_meta("shield", 0)))
-		_hp_row.add_child(bar)
+		var now_max := int(e.get_meta("max_hp", now_hp))
+		var now_sh := int(e.get_meta("shield", 0))
+		if _enemy_hp_bar == null or not is_instance_valid(_enemy_hp_bar) or _enemy_hp_bar.get_parent() != _hp_row:
+			_enemy_hp_bar = EnemyHpBar.make(now_hp, now_max, now_sh)
+			_hp_row.add_child(_enemy_hp_bar)
+		else:
+			_enemy_hp_bar.set_values(now_hp, now_max, now_sh)
 		if _bar_hp >= 0 and now_hp < _bar_hp:
 			EnemyHpBar.pop(self, get_global_transform().affine_inverse() * Vector2(_hp_row.get_global_rect().get_center().x, _hp_row.global_position.y), _bar_hp - now_hp)  # (at its HP row, wherever the layout put it)
 		_bar_hp = now_hp

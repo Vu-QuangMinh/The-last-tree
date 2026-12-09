@@ -194,6 +194,31 @@ const AGITATE_FADE := 2.0  # ... then seconds they take to calm down to the gent
 const WAVE_AMP_MAX := 3.0  # px: LIQUID_LEVEL minus this must stay clear of the 1.6 px the shine keeps inside the glass, plus half its width
 const LIQUID_LEVEL := 7.0  # px: how far the liquid's surface lies below the top of the glass pill (room for the waves)
 const GLOSS_STRENGTH := 0.55  # the gloss layer over the liquid (nu_hp_gloss = assets/Puppet/_Source/Asset 6.png, the new HP fill): Screen blend too
+static var _candy_tex: Texture2D
+
+
+## Crisp red-and-cream-white diagonal candy cane stripes (seamless tile, 45 degrees) for the player's Noel candy HP bar.
+static func candy_stripes() -> Texture2D:
+	if _candy_tex == null:
+		var n := 64
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var col_red := Color(0.84, 0.11, 0.16, 1.0)
+		var col_white := Color(0.99, 0.96, 0.91, 1.0)
+		var col_pin := Color(0.94, 0.32, 0.34, 1.0)
+		for y in n:
+			for x in n:
+				var u := fposmod(float(x + y), float(n)) / float(n)
+				var d_red := minf(absf(u - 0.23), 1.0 - absf(u - 0.23))
+				var t_white := clampf((d_red - 0.22) * 32.0, 0.0, 1.0)
+				var col := col_red.lerp(col_white, t_white)
+				var d_pin := absf(u - 0.73)
+				var t_pin := clampf(1.0 - (d_pin - 0.018) * 40.0, 0.0, 1.0)
+				col = col.lerp(col_pin, t_pin * 0.42)
+				img.set_pixel(x, y, col)
+		_candy_tex = ImageTexture.create_from_image(img)
+	return _candy_tex
+
+
 class Bar extends HpBar:
 	var _fill: Control  # the HP fill layer: Screen blend at 50 %
 	var _solid: Control  # a second copy of the liquid (same waves) in plain colour at 90 %: the body of the colour under the Overlay one
@@ -237,11 +262,15 @@ class Bar extends HpBar:
 		_gloss = Control.new()
 		_gloss.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_screen(_gloss, NewUiLayout.GLOSS_STRENGTH)
+		if UiSkin.is_dec9_arc():
+			_gloss.modulate.a = 0.88
+		else:
+			_screen(_gloss, NewUiLayout.GLOSS_STRENGTH)
 		_gloss.draw.connect(func() -> void:
 			var tex := UiSkin.tex("nu_hp_gloss")
 			if tex != null:
-				_gloss.draw_texture_rect(tex, NewUiLayout.HP_FILL, false))
+				var gr: Rect2 = DecHud.D9A_HP_GLASS_LOCAL if UiSkin.is_dec9_arc() else NewUiLayout.HP_FILL
+				_gloss.draw_texture_rect(tex, gr, false))
 		add_child(_gloss)
 		_cap = Control.new()
 		_cap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -385,66 +414,80 @@ class Bar extends HpBar:
 			pts.append(Vector2(x0 + (_edge_dx(y, ph_l, vl) if wave_l else 0.0), y))
 		return pts
 
-	## The liquid drawn on `node`: the same shape (and the same waves) on both liquid layers. Only the plain layer (`_solid`) gets the shine: a bright line along the surface, a soft
-	## light band just under it (the meniscus) and a few bubbles rising.
+	## Player HP bar: Noel red-and-white diagonal candy cane stick inside the glass tube (liquid slosh moved to EnemyHpBar).
 	func _draw_liquid(node: Control) -> void:
 		_ensure_pill()
 		var f: Rect2 = NewUiLayout.HP_FILL
 		var iw := f.size.x
 		var h := f.size.y
-		var tint := Color.WHITE.lerp(Color(1.5, 1.3, 1.3), _flash * 0.7)
-		var tr_col: Color = Color(1, 1, 1, 1).lerp(Color(NewUiLayout.LIQUID_TRACK, 1.0), NewUiLayout.FILL_STRENGTH) if node == _fill else NewUiLayout.LIQUID_TRACK
-		node.draw_colored_polygon(_pill_moved, tr_col)
+		var tint := Color.WHITE.lerp(Color(1.4, 1.25, 1.25), _flash * 0.65)
+		if node == _fill:
+			# Subtle dark recessed track inside the empty tube
+			node.draw_colored_polygon(_pill_moved, Color(1, 1, 1, 1).lerp(Color(NewUiLayout.LIQUID_TRACK, 1.0), NewUiLayout.FILL_STRENGTH))
+			return
+		# Empty track
+		node.draw_colored_polygon(_pill_moved, Color(0.10, 0.06, 0.06, 0.85))
 		var xr := clampf(_xr, 0.0, iw)
 		var xs := clampf(_xs, 0.0, xr)
+		var gw := iw * clampf(_ghost / maxf(max_hp, 1.0), 0.0, 1.0)
 		var has_shield := xr - xs > 0.5
-		var vsf := maxf(absf(_vr), absf(_vs))  # (one surface for the red and the Shield: it must not show the red under the blue)
+		# Just-lost chunk (soft warm cream flash while draining)
+		if gw > xr + 0.5:
+			var g_rect := PackedVector2Array([Vector2(xr, 0.0), Vector2(gw, 0.0), Vector2(gw, h), Vector2(xr, h)])
+			for part in Geometry2D.intersect_polygons(g_rect, _pill()):
+				var moved := PackedVector2Array()
+				for q in part:
+					moved.append(q + f.position)
+				if moved.size() >= 3 and not Geometry2D.triangulate_polygon(moved).is_empty():
+					node.draw_colored_polygon(moved, Color(1.0, 0.88, 0.72, 0.78))
+		# Noel candy cane body (diagonal red & cream-white stripes with cylindrical 3D glossy shading)
 		if xr > 0.5:
-			_poly(node, _liquid_body(0.0, xr, false, 0.0, 0.0, true, 0.0, _vr, vsf), NewUiLayout.HP_RED * tint)
-		if has_shield:  # the Shield lies over the end of the red; its right end is the red's, so it ripples in step with it
-			_poly(node, _liquid_body(xs, xr, true, 1.7, _vs, true, 0.0, _vr, vsf), NewUiLayout.HP_BLUE * tint)
-		if node != _solid or xr <= 0.5:
-			return
-		# the shine: a line along the surface (the red and the Shield each have their own), a soft band under it and a fainter reflection: all cut to the pill
-		var clip: PackedVector2Array = _clip_in
-		var segs := [[0.0, xs if has_shield else xr, vsf]]
-		if has_shield:
-			segs.append([xs, xr, vsf])
-		for sg in segs:
-			var x0: float = sg[0] + (3.0 if sg[0] > 0.5 else 0.0)  # (a free end of the liquid ripples sideways: the shine stays clear of it)
-			var x1: float = sg[1] - 3.0
-			if x1 - x0 < 1.0:
-				continue
-			var n := maxi(2, ceili((x1 - x0) / 6.0))
-			var tops := PackedVector2Array()
-			var refl := PackedVector2Array()
-			for k in n + 1:
-				var x := lerpf(x0, x1, float(k) / n)
-				var q := Vector2(x + f.position.x, _surface_y(x, sg[2]) + f.position.y)
-				tops.append(q)
-				refl.append(q + Vector2(0, 8.0))
-			for part in Geometry2D.intersect_polyline_with_polygon(tops, clip):
-				if part.size() >= 2:
-					node.draw_polyline(part, Color(1, 1, 1, 0.55), 1.4, true)
-			for part in Geometry2D.intersect_polyline_with_polygon(refl, clip):
-				if part.size() >= 2:
-					node.draw_polyline(part, Color(1, 1, 1, 0.14), 2.2, true)
-			var band := PackedVector2Array(tops)  # the meniscus: light at the surface, gone 4 px under it
-			for k in range(tops.size() - 1, -1, -1):
-				band.append(tops[k] + Vector2(0, 4.0))
-			for part in Geometry2D.intersect_polygons(band, clip):
+			var body := PackedVector2Array([Vector2(0.0, 0.0), Vector2(xr, 0.0), Vector2(xr, h), Vector2(0.0, h)])
+			var stripe_tex := NewUiLayout.candy_stripes()
+			var tile_px := maxf(24.0, h * 0.95)
+			for part in Geometry2D.intersect_polygons(body, _pill()):
+				var moved := PackedVector2Array()
+				var uvs := PackedVector2Array()
 				var cols := PackedColorArray()
 				for q in part:
-					var under := q.y - (_surface_y(q.x - f.position.x, sg[2]) + f.position.y)
-					cols.append(Color(1, 1, 1, 0.30 * clampf(1.0 - under / 4.0, 0.0, 1.0)))
-				if part.size() >= 3 and not Geometry2D.triangulate_polygon(part).is_empty():
-					node.draw_polygon(part, cols)
-		for i in 6:  # bubbles: rise slowly, drift a little, sway
-			var life := fmod(_wave_t * (0.12 + 0.03 * i) + i * 0.173, 1.0)
-			var bx := fmod(i * 0.381 + 0.07, 1.0) * maxf(xr - 6.0, 1.0) + 3.0 + 2.0 * sin(_wave_t * 1.3 + i * 2.1)
-			var by := lerpf(h - 3.0, NewUiLayout.LIQUID_LEVEL + 4.0, life)
-			if bx < xr - 3.0:
-				node.draw_circle(Vector2(bx, by) + f.position, 0.9 + 0.5 * fmod(i * 0.37, 1.0), Color(1, 1, 1, 0.35 * sin(life * PI)))
+					moved.append(q + f.position)
+					uvs.append(Vector2(q.x / tile_px, q.y / tile_px))
+					var yn := clampf(q.y / maxf(h, 1.0), 0.0, 1.0)
+					# Rounded candy-cylinder lighting: bright creamy top, rich saturated middle, soft warm shadow at bottom
+					var sh := lerpf(1.08, 0.72, pow(yn, 1.35))
+					cols.append(Color(tint.r * sh, tint.g * sh, tint.b * sh, 1.0))
+				if moved.size() >= 3 and not Geometry2D.triangulate_polygon(moved).is_empty():
+					node.draw_polygon(moved, cols, uvs, stripe_tex)
+			# Glossy cylindrical milk-candy highlight strip along the upper third
+			var hi_top := h * 0.14
+			var hi_bot := h * 0.36
+			var hi_rect := PackedVector2Array([Vector2(2.0, hi_top), Vector2(maxf(2.0, xr - 2.0), hi_top), Vector2(maxf(2.0, xr - 2.0), hi_bot), Vector2(2.0, hi_bot)])
+			for part in Geometry2D.intersect_polygons(hi_rect, _pill()):
+				var moved := PackedVector2Array()
+				var cols := PackedColorArray()
+				for q in part:
+					moved.append(q + f.position)
+					var a := 0.36 if absf(q.y - hi_top) < 1.0 else 0.06
+					cols.append(Color(1.0, 0.99, 0.97, a))
+				if moved.size() >= 3 and not Geometry2D.triangulate_polygon(moved).is_empty():
+					node.draw_polygon(moved, cols)
+		# Shield: translucent frosted-blue glass sheath over the protected end of the candy bar
+		if has_shield:
+			var s_rect := PackedVector2Array([Vector2(xs, 0.0), Vector2(xr, 0.0), Vector2(xr, h), Vector2(xs, h)])
+			var shimmer := 0.06 * sin(_wave_t * 2.5)
+			for part in Geometry2D.intersect_polygons(s_rect, _pill()):
+				var moved := PackedVector2Array()
+				var cols := PackedColorArray()
+				for q in part:
+					moved.append(q + f.position)
+					var yn := clampf(q.y / maxf(h, 1.0), 0.0, 1.0)
+					var c_top := Color(0.32, 0.74, 1.0, 0.78 + shimmer)
+					var c_bot := Color(0.06, 0.36, 0.88, 0.88)
+					cols.append(c_top.lerp(c_bot, yn))
+				if moved.size() >= 3 and not Geometry2D.triangulate_polygon(moved).is_empty():
+					node.draw_polygon(moved, cols)
+			# Crisp left edge of the shield cap
+			node.draw_line(f.position + Vector2(xs, 2.0), f.position + Vector2(xs, h - 2.0), Color(0.85, 0.96, 1.0, 0.88), 2.0, true)
 		if _crack > 0.0 and has_shield:
 			var c := Vector2(f.position.x + (xr + xs) / 2.0, f.position.y + h / 2.0)
 			for k in 5:

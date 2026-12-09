@@ -915,8 +915,8 @@ func _test_event(id: String) -> void:
 	_test_flow._test_event(id)
 
 
-func _test_fight(ids: Array, spells: Array, tweak := Callable(), artifacts := [], bottles := []) -> void:
-	_test_flow._test_fight(ids, spells, tweak, artifacts, bottles)
+func _test_fight(ids: Array, spells: Array, tweak := Callable(), artifacts := [], bottles := [], tickets := []) -> void:
+	_test_flow._test_fight(ids, spells, tweak, artifacts, bottles, tickets)
 
 
 func start_room_test() -> void:

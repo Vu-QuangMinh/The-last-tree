@@ -33,14 +33,17 @@ func _ready() -> void:
 func refresh() -> void:
 	for c in get_children():
 		c.queue_free()
+	var eff_px := chip_px if chip_px > 0.0 else ArtifactChip.SIZE
 	if chip_px > 0.0:
 		var n := maxi(1, artifacts.size() if per_row <= 0 else mini(artifacts.size(), per_row))
-		var step := minf(slot_step, (row_width - chip_px) / maxf(1.0, n - 1.0))
-		add_theme_constant_override("h_separation", int(floor(step - chip_px)))
+		if per_row <= 0 and n * chip_px > row_width:
+			eff_px = maxf(24.0, floorf((row_width - 2.0 * float(n - 1)) / float(n)))
+		var step := minf(slot_step, (row_width - eff_px) / maxf(1.0, n - 1.0))
+		add_theme_constant_override("h_separation", maxi(0, roundi(step - eff_px)))
 		if per_row > 0:
 			add_theme_constant_override("v_separation", int(row_gap))
 	for id in artifacts:
-		add_child(ArtifactChip.make(id, id in plus, chip_px if chip_px > 0.0 else ArtifactChip.SIZE))
+		add_child(ArtifactChip.make(id, id in plus, eff_px))
 
 
 ## Artifacts that charge up (Kindling Stone, Echo Shell) shine and pulse while charged; their tooltip shows
@@ -103,6 +106,7 @@ class ArtifactChip extends PanelContainer:
 		if HoverBoard.available():  # (its hover board is its own picture: the game's plain tooltip box must not show behind it)
 			c.theme = HoverBoard.bare_theme()
 		c.custom_minimum_size = Vector2(px, px)
+		c.size = Vector2(px, px)
 		# under the mouse: no glowing outline, a tiny click and the icon grows a little (the info panel still shows)
 		c.mouse_entered.connect(func():
 			Audio.play("ui_click", -14.0, 1.35)
@@ -113,17 +117,26 @@ class ArtifactChip extends PanelContainer:
 			if not c.charged:
 				c.create_tween().tween_property(c, "scale", Vector2.ONE, 0.08))
 		c.mouse_filter = Control.MOUSE_FILTER_STOP
-		var art := UiSkin.artifact_icon(p_id, px if UiSkin.is_puppet() else px * ICON / SIZE)  # New theme: the painted artifact (kept in proportion); otherwise its symbol
+		var icon_px := (px * 0.72) if UiSkin.is_dec9_arc() else (px if UiSkin.is_puppet() else px * ICON / SIZE)
+		var art := UiSkin.artifact_icon(p_id, icon_px)  # New theme: the painted artifact (kept in proportion); otherwise its symbol
 		if art != null:
+			art.custom_minimum_size = Vector2(icon_px, icon_px)
 			art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			c.add_child(art)
 		else:
-			var l := UiTheme.label(a.get("icon", "◆"), 36, Color.WHITE)
+			var holder := Control.new()
+			holder.custom_minimum_size = Vector2(icon_px, icon_px)
+			holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var l := UiTheme.label(a.get("icon", "◆"), maxi(16, int(round(icon_px * 0.76))), Color.WHITE)
+			l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			c.add_child(l)
+			holder.add_child(l)
+			c.add_child(holder)
 		c.tooltip_text = ArtifactCard.tip(a, "" if UiSkin.is_puppet() else UiSkin.inline(UiSkin.ARTIFACT_ART.get(p_id, p_id), a.get("icon", ""), 28))  # (Puppet: the big picture of the hover board stands for it)
 		c._sb = sb
 		c._base_border = sb.border_color
