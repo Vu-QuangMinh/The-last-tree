@@ -508,7 +508,8 @@ func _anti_cast(ev: Dictionary) -> void:
 		var n := int(p.get("n", 1))
 		var op := ""
 		var dests: Array = []
-		var on_you := {"body": scr._h_anim._attack_point(), "row": scr._h_anim._attack_point(), "rect": scr._chant_panel.get_global_rect() if is_instance_valid(scr._chant_panel) else Rect2(scr._h_anim._attack_point() - Vector2(200, 50), Vector2(400, 100))}
+		var hp_rect := scr._hp_bar.get_global_rect() if is_instance_valid(scr._hp_bar) else Rect2(scr._h_anim._attack_point() - Vector2(125, 22), Vector2(250, 44))
+		var on_you := {"body": scr._h_anim._attack_point(), "row": scr._h_anim._attack_point(), "rect": hp_rect}
 		var foes: Array = []
 		for w in scr._views.values():
 			if is_instance_valid(w) and is_instance_valid(w.creature) and not w.enemy.is_dead():

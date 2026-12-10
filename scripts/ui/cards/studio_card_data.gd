@@ -8,6 +8,28 @@ const STUDIO_DIR := "res://assets/Puppet/Card/Studio/"
 const FONT_BOLD_PATH := "res://assets/Global/Fonts/SFUFuturaBold.TTF"
 const FONT_EXTRABOLD_PATH := "res://assets/Global/Fonts/SFUFuturaExtraBold.TTF"
 const META_KEY := "_studio_card_json_cache"
+## Enemy cards: a set of their own (muted look), synced by SpellCardStudio's "Bài quái".
+const ENEMY_DATA_PATH := "res://data/enemy_cards_studio.json"
+const ENEMY_DIR := "res://assets/Puppet/Card/Enemy/Studio/"
+static var _enemy_cards: Variant = null
+
+
+static func enemy_id(card_name: String) -> String:
+	if _enemy_cards == null:
+		_enemy_cards = {}
+		if FileAccess.file_exists(ENEMY_DATA_PATH):
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ENEMY_DATA_PATH))
+			if parsed is Dictionary:
+				_enemy_cards = (parsed as Dictionary).get("cards", {})
+	var id: String = card_name.to_lower().replace(" ", "_")
+	var rec: Dictionary = (_enemy_cards as Dictionary).get(id, {})
+	return id if bool(rec.get("art", false)) else ""
+
+## The picture's centre (x, y) and scale (z) on the 624x1000 card, as set in SpellCardStudio.
+static func enemy_art_cfg(id: String) -> Vector3:
+	var rec: Dictionary = (_enemy_cards as Dictionary).get(id, {}) if _enemy_cards != null else {}
+	return Vector3(float(rec.get("x", 312.0)), float(rec.get("y", 400.0)), float(rec.get("scale", 1.1)))
+
 
 static var _tex_cache: Dictionary = {}
 static var _font_bold: Font
@@ -96,6 +118,7 @@ static func reload(reload_disk_pngs: bool = false) -> void:
 	var c: Dictionary = _cache()
 	c["loaded"] = false
 	c["data"] = {}
+	_enemy_cards = null
 	ensure_loaded()
 	if reload_disk_pngs and not OS.has_feature("standalone"):
 		var base_dir: String = ProjectSettings.globalize_path(STUDIO_DIR)
@@ -145,23 +168,35 @@ static func _load_tex(rel_path: String) -> Texture2D:
 		return null
 	if _tex_cache.has(rel_path):
 		return _tex_cache[rel_path] as Texture2D
-	var full: String = STUDIO_DIR + rel_path
+	var full: String = rel_path if rel_path.begins_with("res://") else STUDIO_DIR + rel_path
 	var tex: Texture2D = load(full) as Texture2D if ResourceLoader.exists(full) else null
 	_tex_cache[rel_path] = tex
 	return tex
 
 
-static func frame_tex(family: String, sockets: int) -> Texture2D:
-	var fam: String = family if family in ["wood", "iron", "brass"] else "wood"
+static func frame_tex(family: String, sockets: int, enemy: bool = false) -> Texture2D:
+	var fam: String = family if family in ["wood", "iron", "brass", "unique"] else "wood"
+	if enemy and fam == "unique":  # (the enemy set has no purple frame)
+		fam = "brass"
 	var sock: int = clampi(sockets, 1, 5)
-	return _load_tex("frames/frame_%s_%d.png" % [fam, sock])
+	return _load_tex((ENEMY_DIR if enemy else "") + "frames/frame_%s_%d.png" % [fam, sock])
 
 
-static func desc_bg_tex(category: String) -> Texture2D:
+static func _category_key(category: String) -> String:
 	var key: String = category.to_lower()
-	if not (key in ["offensive", "defensive", "utility"]):
-		key = "utility"
-	return _load_tex("desc_bg/desc_bg_%s.png" % key)
+	return key if key in ["offensive", "defensive", "utility"] else "utility"
+
+
+static func desc_bg_tex(category: String, enemy: bool = false) -> Texture2D:
+	return _load_tex((ENEMY_DIR if enemy else "") + "desc_bg/desc_bg_%s.png" % _category_key(category))
+
+
+static func enemy_art_tex(id: String) -> Texture2D:
+	return _load_tex(ENEMY_DIR + "arts/%s.png" % id)
+
+
+static func enemy_bg_tex(category: String) -> Texture2D:
+	return _load_tex(ENEMY_DIR + "bg/%s.png" % _category_key(category))
 
 
 static func art_tex(base_id: String) -> Texture2D:
@@ -360,8 +395,10 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 	# Determine rarity & frame family
 	var rar_raw: String = String(spell.get("rarity", rec.get("rarity", "common"))).to_lower()
 	var family: String = "wood"
-	if rar_raw in ["legendary", "unique"]:
+	if rar_raw == "legendary":
 		family = "brass"
+	elif rar_raw == "unique":
+		family = "unique"
 	elif rar_raw == "rare":
 		family = "iron"
 
@@ -649,6 +686,7 @@ static func resolve(spell: Dictionary, dur_left: int = -1, dur_max: int = -1) ->
 		"is_studio": has_rec,
 		"is_fused": is_fused,
 		"is_anti": is_anti,
+		"enemy_id": enemy_id(raw_name) if is_anti else "",
 		"has_art": has_rec and bool(rec.get("hasArt", false)),
 		"use_title_plate": use_title_plate,
 		"display_name": stripped_raw if stripped_raw != "" else raw_name,

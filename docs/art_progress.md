@@ -9,6 +9,14 @@ Art pipeline: ImageSet (prompts/styles live next to the art in `assets/**`), Tac
 - Icons per room (see `map_room_art_prompts.txt` for what is already drawn): Fuse screen (title flame, eye "See all", warning, wake, arrow), Merchant (cart for the title, price tag, Buy coin), event cost/reward glyphs (Max HP, Leaves, artifact, spell, Legendary, Cursed, purple resin), tutorial pointing hands + Sprout box, Elite / Boss badges, Resin icon (no icon yet).
 - Other rooms are still plain screens over their backgrounds (campfire is the only one rebuilt from separate objects).
 
+## Open after 2026-12-10
+- Startup is ~5–6 s to the first frame (mostly script compiling); shorten it so the window fix is no longer needed.
+- Hit-stop (`Engine.time_scale` 0.02) may feel like lag: user said "later".
+- Player's Geyser card VFX still heavy; 25–60 ms hitch when a new screen is built, ~0.4 s entering a fight.
+- Test `test_card_tube_vfx_assignments_and_persistence` red (key order in `card_tube_vfx.json`).
+- `tools/import_puppet_stage.py` still calls `.resize(` (against the never-resize rule).
+- Old `Stage/.../curtain_1..5.png` unused, still on disk.
+
 ## Open after 2026-11-30
 - Choose the Scholar's Quill: old (in game) or `assets/Workplace/artifacts/scholars_quill_NEW_option.png`.
 - Check by eye: hammer in the artifact pick screen and top HUD; orbs everywhere else.

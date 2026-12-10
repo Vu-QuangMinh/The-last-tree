@@ -32,10 +32,52 @@ uniform float amount = 0.0;
 void fragment() {
 	vec2 p = (UV - 0.5) * vec2(1.0, 0.9);
 	float d = length(p) * 1.55;
-	float v = smoothstep(0.5, 1.1, d);
+	float v = smoothstep(0.7, 1.1, d);
 	COLOR = vec4(0.95, 0.04, 0.03, v * amount);
 }
 """
+
+
+const CHROMA_LIFE := 0.42
+const CHROMA := """
+shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform float t = 0.0;
+uniform float strength = 1.0;
+void fragment() {
+	vec2 d = SCREEN_UV - 0.5;
+	float r = length(d * vec2(1.7778, 1.0));
+	float wave = exp(-pow((r - t * 1.3) / 0.2, 2.0));  // the front running out from the middle
+	float amt = strength * (wave + 0.7 * smoothstep(0.1, 1.0, r)) * (1.0 - smoothstep(0.45, 1.0, t));
+	vec2 off = d / max(length(d), 0.001) * amt * 0.0045;
+	COLOR = vec4(texture(screen_tex, SCREEN_UV - off).r, texture(screen_tex, SCREEN_UV).g, texture(screen_tex, SCREEN_UV + off).b, 1.0);
+}
+"""
+static var _csh: Shader
+
+
+## The jolt of a blow: the colours split apart in a ring that runs out from the middle of the screen. Over everything, no blur.
+static func chroma(parent: Node, strength: float) -> void:
+	if _csh == null:
+		_csh = Shader.new()
+		_csh.code = CHROMA
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	var copy := BackBufferCopy.new()
+	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	layer.add_child(copy)
+	var r := ColorRect.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var m := ShaderMaterial.new()
+	m.shader = _csh
+	m.set_shader_parameter("strength", strength)
+	r.material = m
+	layer.add_child(r)
+	parent.add_child(layer)
+	var tw := layer.create_tween()
+	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("t", v), 0.0, 1.0, CHROMA_LIFE)
+	tw.tween_callback(layer.queue_free)
 
 
 ## `dmg` = the damage taken (0 when it was all blocked), `max_hp` = your max HP.
@@ -138,7 +180,7 @@ func _process(d: float) -> void:
 	_sparks = _sparks.filter(func(s): return s.life > 0.0)
 	if _vmat != null:
 		var k := clampf(_t / 0.07, 0.0, 1.0) * clampf(1.0 - (_t - 0.07) / 0.9, 0.0, 1.0)
-		_vmat.set_shader_parameter("amount", k * (0.16 + hurt * 0.7))
+		_vmat.set_shader_parameter("amount", k * minf(0.55, 0.14 + hurt * 0.6))
 	queue_redraw()
 	if _t > LIFE:
 		queue_free()
@@ -155,25 +197,28 @@ func _spawn_spark(c: Dictionary, h: float) -> void:
 
 
 func _draw() -> void:
-	var hot := Color(0.55, 0.9, 1.0) if blocked else Color(1.0, 0.32, 0.18)  # (the glow's colour)
-	var mid_col := Color(0.8, 0.97, 1.0) if blocked else Color(1.0, 0.62, 0.35)
+	var hot := Color(0.65, 1.05, 1.45) if blocked else Color(1.38, 0.38, 0.20)  # (HDR bloom glow colour)
+	var mid_col := Color(0.95, 1.25, 1.50) if blocked else Color(1.45, 0.78, 0.42)
 	var gtex := _glow_tex()
 	# the flash of light where it lands: bright for a moment, then gone
 	var flash := clampf(1.0 - _t / 0.4, 0.0, 1.0)
 	if flash > 0.0:
-		var r := 88.0 * heavy * (0.6 + 0.4 * (1.0 - flash))
-		draw_texture_rect(gtex, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(hot, flash * 0.5))
-		var r2 := 30.0 * heavy
-		draw_texture_rect(gtex, Rect2(at - Vector2(r2, r2), Vector2(r2, r2) * 2.0), false, Color(1, 1, 1, flash * flash * 0.55))
+		var r := 92.0 * heavy * (0.6 + 0.4 * (1.0 - flash))
+		draw_texture_rect(gtex, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(hot.r, hot.g, hot.b, flash * 0.55))
+		var r2 := 34.0 * heavy
+		draw_texture_rect(gtex, Rect2(at - Vector2(r2, r2), Vector2(r2, r2) * 2.0), false, Color(1.6, 1.55, 1.48, flash * flash * 0.65))
 	for c in _cuts:
 		_draw_cut(c, hot, mid_col, gtex)
 	for s in _sparks:
 		var a: float = s.life / s.max
-		var tail: Vector2 = s.pos - (s.vel as Vector2) * 0.035
-		draw_line(tail, s.pos, Color(hot.lightened(0.35), a * 0.9), s.size)
-		draw_line(tail.lerp(s.pos, 0.5), s.pos, Color(1, 1, 1, a), maxf(1.0, s.size * 0.45))
-		var gr: float = s.size * 5.0
-		draw_texture_rect(gtex, Rect2(s.pos - Vector2(gr, gr), Vector2(gr, gr) * 2.0), false, Color(hot, a * 0.35))
+		var pos: Vector2 = s.pos
+		var vel: Vector2 = s.vel
+		var sz: float = float(s.size) * 1.45
+		var ln: float = sz * (1.4 + vel.length() / 70.0)
+		draw_set_transform(pos, vel.angle(), Vector2.ONE)
+		draw_texture_rect(gtex, Rect2(-ln, -sz * 0.72, ln * 2.0, sz * 1.44), false, Color(hot.r, hot.g, hot.b, a * 0.85))
+		draw_texture_rect(gtex, Rect2(-ln * 0.55, -sz * 0.30, ln * 1.1, sz * 0.60), false, Color(1.55, 1.50, 1.44, a))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_cut(c: Dictionary, hot: Color, mid_col: Color, gtex: GradientTexture2D) -> void:
@@ -191,15 +236,15 @@ func _draw_cut(c: Dictionary, hot: Color, mid_col: Color, gtex: GradientTexture2
 		var along := sin(PI * clampf(u, 0.0, 1.0))  # (a crescent: thin at both ends of the whole cut, thick in the middle)
 		var recency := lerpf(0.25, 1.0, s)  # (the head end is the brightest)
 		var ww := w * along * lerpf(0.5, 1.0, s)
-		draw_line(prev, p, Color(hot, 0.22 * recency * life_fade), ww * 2.6)  # (the glow round the blade)
-		draw_line(prev, p, Color(mid_col, 0.7 * recency * life_fade), ww * 1.1)  # (the blade)
-		draw_line(prev, p, Color(1, 1, 1, 0.95 * recency * life_fade), maxf(1.5, ww * 0.38))  # (the white-hot core)
+		draw_line(prev, p, Color(hot.r, hot.g, hot.b, 0.24 * recency * life_fade), ww * 2.5, true)
+		draw_line(prev, p, Color(mid_col.r, mid_col.g, mid_col.b, 0.78 * recency * life_fade), ww * 1.05, true)
+		draw_line(prev, p, Color(1.55, 1.52, 1.48, 0.95 * recency * life_fade), maxf(1.5, ww * 0.36), true)
 		prev = p
 	# the bright point of the blade at its head, while it is still crossing
 	if h < 1.0:
 		var hp := _bez(c, h)
-		var gr: float = w * 2.4
-		draw_texture_rect(gtex, Rect2(hp - Vector2(gr, gr), Vector2(gr, gr) * 2.0), false, Color(1.0, 0.9, 0.8, 0.55))
+		var gr: float = w * 2.6
+		draw_texture_rect(gtex, Rect2(hp - Vector2(gr, gr), Vector2(gr, gr) * 2.0), false, Color(1.55, 1.42, 1.25, 0.65))
 	# the cut line that stays a little longer: a thin hot crack, orange, then dark red, then gone
 	var lingers := clampf(1.0 - (_t - float(c.delay) - SWEEP) / 0.85, 0.0, 1.0)
 	if lingers > 0.0:
@@ -207,4 +252,4 @@ func _draw_cut(c: Dictionary, hot: Color, mid_col: Color, gtex: GradientTexture2
 		var pts := PackedVector2Array()
 		for i in range(0, SEGMENTS + 1):
 			pts.append(_bez(c, float(i) / SEGMENTS))
-		draw_polyline(pts, Color(col, lingers * 0.55), maxf(1.5, w * 0.12), true)
+		draw_polyline(pts, Color(col.r, col.g, col.b, lingers * 0.58), maxf(1.5, w * 0.12), true)

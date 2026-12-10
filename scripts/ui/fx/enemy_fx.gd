@@ -73,6 +73,12 @@ static func _dest(at: Vector2) -> Dictionary:
 ## The blow itself, from the enemy (`from`) to your chant (`to`): `n` its damage, `heavy` 0..1 how big that is for you.
 ## Returns the seconds until it lands.
 static func strike(layer: Control, id: String, from: Vector2, to: Vector2, n: int, heavy: float, shake: Callable, stop: Callable) -> float:
+	var land := _show(layer, id, from, to, n, heavy, shake, stop)
+	VfxAtmos.after(layer, style_of(id), to, color_of(id), 1.0 + 0.35 * heavy, land)
+	return land
+
+
+static func _show(layer: Control, id: String, from: Vector2, to: Vector2, n: int, heavy: float, shake: Callable, stop: Callable) -> float:
 	var st := style_of(id)
 	var col := color_of(id)
 	var k := 1.0 + 0.5 * heavy
@@ -91,8 +97,11 @@ static func strike(layer: Control, id: String, from: Vector2, to: Vector2, n: in
 			return CardFx.play(layer, "hail", from, d, to, to, n, shake, stop)
 		"wind":
 			return CardFx.play(layer, "thousand_cuts", from, d, to, to, n, shake, stop)
-		"water":
-			return CardFx.play(layer, "geyser" if heavy > 0.5 else "water_gun", from, d, to, to, n, shake, stop)
+		"water":  # (not your whole-screen Geyser: it buried the Bag and halved the frame rate)
+			var wet := CardFx.play(layer, "water_gun", from, d, to, to, n, shake, stop)
+			if heavy > 0.5:
+				v.splash(to, Vector2.UP, col, 1.2, wet, false)
+			return wet
 		"storm":
 			return _lightning(v, from, to, col, k)
 		"slime":

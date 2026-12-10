@@ -91,6 +91,8 @@ var _gray_overlay: CardVfxOverlays.GrayscaleOverlay
 var _dur_rift: CardVfxOverlays.DurabilityRift
 var _charge_holder: Control
 var _charge_border: CardVfxOverlays.ChargeBorder
+var _ready_holder: Control
+var _ready_border: CardVfxOverlays.ReadyBorder
 var _charge_blink_t := 0.0
 var _tilt := 0.0
 static var _re_charge_at: RegEx
@@ -149,6 +151,17 @@ func _ready() -> void:
 	_view = StudioCardData.resolve(spell, durability_left, durability_max)
 	var k: float = _k()
 
+	# 0. READY-TO-ACTIVE GILDED VOID BORDER (rendered strictly behind the card face, peeking 5-7 px outside the rim)
+	_ready_holder = Control.new()
+	_ready_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ready_holder.clip_contents = false
+	_ready_holder.custom_minimum_size = card_sz
+	_ready_holder.size = card_sz
+	add_child(_ready_holder)
+
+	_ready_border = CardVfxOverlays.ReadyBorder.new()
+	_ready_holder.add_child(_ready_border)
+
 	_canvas = Control.new()
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.custom_minimum_size = card_sz
@@ -159,7 +172,12 @@ func _ready() -> void:
 	var art_r: Rect2 = _view["art_win"]
 	var art_pos := art_r.position * k
 	var art_sz := art_r.size * k
-	if bool(_view["has_art"]):
+	if String(_view.get("enemy_id", "")) != "":
+		_art_tex = _enemy_art(String(_view["enemy_id"]), String(_view["category"]))
+		_art_tex.position = art_pos
+		_art_tex.size = art_sz
+		_canvas.add_child(_art_tex)
+	elif bool(_view["has_art"]):
 		_art_tex = TextureRect.new()
 		_art_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_art_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -184,7 +202,7 @@ func _ready() -> void:
 	_desc_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_desc_bg.stretch_mode = TextureRect.STRETCH_SCALE
 	_desc_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_desc_bg.texture = StudioCardData.desc_bg_tex(String(_view["category"]))
+	_desc_bg.texture = StudioCardData.desc_bg_tex(String(_view["category"]), String(_view.get("enemy_id", "")) != "")
 	_desc_bg.position = desc_r.position * k
 	_desc_bg.size = desc_r.size * k
 	_canvas.add_child(_desc_bg)
@@ -309,7 +327,7 @@ func _ready() -> void:
 	_charge_border = CardVfxOverlays.ChargeBorder.new()
 	_charge_holder.add_child(_charge_border)
 
-	if spell.get("anti", false):
+	if spell.get("anti", false) and String(_view.get("enemy_id", "")) == "":  # (no enemy picture yet: the old negative look)
 		_add_holo()
 	if spell.get("ephemeral", false):
 		_static_mat = _add_overlay(_static_shader())
@@ -392,6 +410,31 @@ func _ready() -> void:
 	refresh()
 
 
+## The gloomy backdrop with the enemy's emblem on it, placed as SpellCardStudio draws it.
+func _enemy_art(id: String, category: String) -> TextureRect:
+	var bg := _fit_rect(StudioCardData.enemy_bg_tex(category), TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	bg.clip_contents = true
+	var win: Rect2 = _view["art_win"]
+	var cfg: Vector3 = StudioCardData.enemy_art_cfg(id)
+	var side: float = minf(win.size.x, win.size.y) * 0.88 * cfg.z
+	var centre := Vector2(cfg.x + float(_view.get("shift_x", 0.0)), cfg.y)
+	var art := _fit_rect(StudioCardData.enemy_art_tex(id), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+	art.size = Vector2(side, side) * _k()
+	art.position = (centre - win.position) * _k() - art.size * 0.5
+	bg.add_child(art)
+	return bg
+
+
+func _fit_rect(tex: Texture2D, mode: TextureRect.StretchMode) -> TextureRect:
+	var r := TextureRect.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = mode
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.texture = tex
+	return r
+
+
 func _apply_frame_texture() -> void:
 	var fam: String = String(_view.get("family", "wood"))
 	var sock: int = int(_view.get("sockets", 1))
@@ -399,7 +442,7 @@ func _apply_frame_texture() -> void:
 	if key == _last_frame_key and _frame_tex.texture != null:
 		return
 	_last_frame_key = key
-	_frame_tex.texture = StudioCardData.frame_tex(fam, sock)
+	_frame_tex.texture = StudioCardData.frame_tex(fam, sock, String(_view.get("enemy_id", "")) != "")
 	var k: float = _k()
 	var art_r: Rect2 = _view.get("art_win", Rect2(22.0, 24.0, 580.0, 689.0))
 	if is_instance_valid(_art_tex):
@@ -432,6 +475,8 @@ func _build_pattern_orbs(k: float) -> void:
 	var pat := HBoxContainer.new()
 	pat.alignment = BoxContainer.ALIGNMENT_CENTER
 	pat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pat_wrap.add_child(pat)  # (before it is sized: outside the tree it ignores its separation and comes out too wide)
+	_pat = pat
 
 	if alts.size() > 1:
 		var max_cnt: int = 1
@@ -463,7 +508,10 @@ func _build_pattern_orbs(k: float) -> void:
 			var ratio: float = max_span / maxf(1.0, float(n) * orb_px + float(n - 1) * gap_px)
 			orb_px *= ratio
 			gap_px *= ratio
-		pat.add_theme_constant_override("separation", roundi(gap_px))
+		var step: int = roundi(orb_px + gap_px)
+		orb_px = roundf(orb_px)  # (a container lays out in whole pixels: this keeps each orb on its socket)
+		var sep: int = step - int(orb_px)
+		pat.add_theme_constant_override("separation", sep)
 		var lit_arr: Array = spell.get("lit", [])
 		for i in n:
 			var ic := ElementIcon.make(full[i], orb_px)
@@ -471,12 +519,9 @@ func _build_pattern_orbs(k: float) -> void:
 			ic.sealed = i in seals_arr
 			ic.highlight = i in lit_arr
 			pat.add_child(ic)
-		var total_w: float = float(n) * orb_px + maxf(0.0, float(n - 1)) * float(roundi(gap_px))
+		var total_w: float = float(n) * orb_px + maxf(0.0, float(n - 1)) * float(sep)
 		pat.position = Vector2(cx - total_w * 0.5, cy - orb_px * 0.5)
 		pat.size = Vector2(maxf(orb_px, total_w), orb_px)
-
-	_pat_wrap.add_child(pat)
-	_pat = pat
 
 
 func _sync_tubes(instant := false) -> void:
@@ -517,6 +562,8 @@ func refresh_tube_vfx() -> void:
 		_dur_rift.refresh_params()
 	if is_instance_valid(_charge_border):
 		_charge_border.refresh_params()
+	if is_instance_valid(_ready_border):
+		_ready_border.refresh_params()
 	_sync_tubes(false)
 	_sync_card_vfx()
 
@@ -559,6 +606,9 @@ func _sync_card_vfx() -> void:
 		var eff_at: int = _effective_charge_at()
 		var chg_disabled: bool = dur_depleted or state == "broken"
 		_charge_border.configure(charge_count, eff_at, chg_disabled, card_sz, zoom)
+	if is_instance_valid(_ready_border):
+		var is_ready: bool = charges > 0 and state == ""
+		_ready_border.configure(is_ready, card_sz, zoom)
 
 
 ## Hot-reload live card metadata, art, layout, and rules text after SpellCardStudio syncs.
@@ -590,7 +640,9 @@ func reload_from_studio() -> void:
 	_view = StudioCardData.resolve(spell, durability_left, durability_max)
 	var k: float = _k()
 	var art_r: Rect2 = _view.get("art_win", Rect2(22.0, 24.0, 580.0, 689.0))
-	if bool(_view.get("has_art", false)):
+	if String(_view.get("enemy_id", "")) != "":
+		pass
+	elif bool(_view.get("has_art", false)):
 		if is_instance_valid(_art_fallback):
 			_art_fallback.visible = false
 		if not is_instance_valid(_art_tex):
@@ -615,7 +667,7 @@ func reload_from_studio() -> void:
 			_art_tex.visible = false
 
 	if is_instance_valid(_desc_bg):
-		_desc_bg.texture = StudioCardData.desc_bg_tex(String(_view.get("category", "Utility")))
+		_desc_bg.texture = StudioCardData.desc_bg_tex(String(_view.get("category", "Utility")), String(_view.get("enemy_id", "")) != "")
 	_last_frame_key = ""
 	_apply_frame_texture()
 	if is_instance_valid(_pat_wrap):
@@ -751,6 +803,60 @@ static var _layer: CanvasLayer
 static var hover_off := false
 var _zoom: SpellCard
 var is_zoom_copy := false
+var _flash_tw: Tween
+var _pop_scale := 1.0
+var _pop_tw: Tween
+
+
+func visual_card() -> SpellCard:
+	return _zoom if is_instance_valid(_zoom) else self
+
+
+func _base_modulate() -> Color:
+	var dur_depleted: bool = durability_max > 0 and durability_left == 0
+	var base := Color(0.45, 0.45, 0.48, 1.0) if state == "used" else (Color(0.52, 0.52, 0.54, 1.0) if state == "spent" else Color.WHITE)
+	if state == "broken" and not dur_depleted:
+		base = Color(0.5, 0.5, 0.52, 1.0)
+	if spell.get("ephemeral", false):
+		base.a *= EPHEMERAL_ALPHA
+	return base
+
+
+func _apply_flash_tint(tint: Color) -> void:
+	var base := _base_modulate()
+	var rgb := Color(base.r * tint.r, base.g * tint.g, base.b * tint.b, base.a)
+	if is_instance_valid(_zoom):
+		modulate = Color(rgb.r, rgb.g, rgb.b, 0.0)
+		_zoom.modulate = rgb
+	else:
+		modulate = rgb
+
+
+## Flash the card without ever overriding the hidden base card's alpha while its hover zoom copy is shown.
+func flash(col: Color, in_sec := 0.12, out_sec := 0.4, loops := 1) -> void:
+	if _flash_tw != null and _flash_tw.is_valid():
+		_flash_tw.kill()
+	_flash_tw = create_tween()
+	if loops > 1:
+		_flash_tw.set_loops(loops)
+	_flash_tw.tween_method(_apply_flash_tint, Color.WHITE, col, in_sec)
+	_flash_tw.tween_method(_apply_flash_tint, col, Color.WHITE, out_sec)
+
+
+func pop_cast() -> void:
+	if _pop_tw != null and _pop_tw.is_valid():
+		_pop_tw.kill()
+	pivot_offset = size / 2.0
+	_pop_scale = 1.0
+	_pop_tw = create_tween()
+	_pop_tw.tween_method(_set_pop_scale, 1.0, 1.14, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_pop_tw.tween_method(_set_pop_scale, 1.14, 1.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _set_pop_scale(v: float) -> void:
+	_pop_scale = v
+	if charges <= 0 or state != "" or z_index != 0:
+		scale = Vector2(base_scale * _pop_scale, base_scale * _pop_scale)
 
 
 func drop_zoom() -> void:
@@ -867,6 +973,7 @@ func _sync_zoom() -> void:
 	var z := _zoom
 	z.fires = fires
 	z.charges = charges
+	z.aiming = aiming
 	z.state = state
 	z.state_text = state_text
 	z.lock_pattern = lock_pattern
@@ -1044,7 +1151,7 @@ func _add_overlay(shader: Shader) -> ShaderMaterial:
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(holder)
 	var copy := BackBufferCopy.new()
-	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT  # (RECT left the overlay reading an empty buffer: a blank card)
 	holder.add_child(copy)
 	var holo := ColorRect.new()
 	holo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1068,21 +1175,22 @@ func _add_overlay(shader: Shader) -> ShaderMaterial:
 func _process(d: float) -> void:
 	if _hover and not (is_visible_in_tree() and get_global_rect().has_point(get_global_mouse_position())):
 		_on_hover(false)
+	if is_instance_valid(_zoom) and modulate.a != 0.0:
+		modulate.a = 0.0
 	var max_chg: bool = is_max_charge()
 	if charges > 0 and state == "" and z_index == 0:
 		pivot_offset = size / 2.0 if base_scale >= 0.999 else Vector2.ZERO
 		_t += d
 		rotation = sin(_t * 6.0) * (0.02 if not aiming else 0.0) + _tilt
-		var s := (1.06 if aiming else 1.0 + 0.02 * sin(_t * 3.0)) * base_scale
+		var s := (1.06 if aiming else 1.0 + 0.02 * sin(_t * 3.0)) * base_scale * _pop_scale
 		scale = Vector2(s, s)
 		self_modulate = Color(1, 1, 1).lerp(Color(1.18, 1.12, 0.9), 0.5 + 0.5 * sin(_t * 4.0))
 		if not max_chg:
-			var glow := 0.5 + 0.5 * sin(_t * 4.0)
-			_box.shadow_color = Color(1.0, 0.82, 0.2, 0.55 + 0.35 * glow)
-			_box.shadow_size = _zi(10 + 8 * glow)
+			_box.shadow_color = Color(0, 0, 0, 0.52)
+			_box.shadow_size = _zi(5)
 	elif _t != 0.0:
 		rotation = _tilt
-		scale = Vector2(base_scale, base_scale)
+		scale = Vector2(base_scale * _pop_scale, base_scale * _pop_scale)
 		self_modulate = Color.WHITE
 		pivot_offset = Vector2.ZERO
 		_t = 0.0
@@ -1220,12 +1328,7 @@ func refresh() -> void:
 	if is_instance_valid(split):
 		split.modulate = glow
 
-	var dur_depleted: bool = durability_max > 0 and durability_left == 0
-	modulate = Color(1, 1, 1, 0.45) if state == "used" else (Color(0.55, 0.55, 0.55, 0.8) if state == "spent" else Color.WHITE)
-	if state == "broken" and not dur_depleted:
-		modulate = Color(0.5, 0.5, 0.52, 0.9)
-	if spell.get("ephemeral", false):
-		modulate.a *= EPHEMERAL_ALPHA
+	modulate = _base_modulate()
 	if is_instance_valid(_zoom):
 		modulate.a = 0.0
 		_sync_zoom()

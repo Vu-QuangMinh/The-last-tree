@@ -63,10 +63,10 @@ const WHEEL_SOUND_MS := 140  # the winch is heard this long after each notch of 
 var _drop_v := 0.0
 var _land_t := -1.0  # seconds since the map first reached its place (-1 = not yet / over)
 var _base := {}  # Vector2i(floor, col) -> the room button's own place
-## The board (2026-11-30, MapBoard): on the stage the map is a wooden board drawn on in charcoal, under a lamp.
-var _board: ColorRect
+## The board (2026-11-30, MapBoard): on the stage the map is a wooden board with its paths in charcoal, under a lamp.
+var _board: Control
 var _ink: Control  # (the charcoal paths: drawn once, again only when something changes; over the board, under the rooms)
-## Performance (2026-11-30): the wood and the charcoal paths are drawn ONCE into a picture (_bake, a SubViewport that
+## Performance (2026-11-30): the board and the charcoal paths are drawn ONCE into a picture (_bake, a SubViewport that
 ## renders only when asked), and the board shows that picture: one quad a frame instead of a heavy wood shader and
 ## some 1900 strokes. _board_rect is where the board is in the content; _ropes draws its two ropes (outside the picture).
 var _bake: SubViewport
@@ -77,6 +77,7 @@ var _lamp: Array = []  # [dark, light] layers
 var _lamp_at := Vector2(960, 560)
 var _focus: Control  # the room the mouse is on (the lamp swings over to it)
 var _bt := 0.0  # seconds since the board came down (the rings are scribbled in)
+var _lamp_t := 0.0  # the lamp's own clock: its dust never stands still
 var _sizes := {}  # Vector2i(floor, col) -> the room's size on the board
 var _piece: Control  # your piece, standing on your room
 var jump := false  # Test mode's Run test: every fight ahead you can reach is clickable too (RunSkip.targets)
@@ -123,14 +124,14 @@ func _ready() -> void:
 		_world.add_child(_content)
 		if not testing:  # the board, and the charcoal layer on it
 			var bw := (MapGen.COLS - 1) * _col_w + MapBoard.BOARD_PAD * 2.0
-			_board_rect = Rect2(Vector2(_cx - bw / 2.0, 30.0), Vector2(bw, rows * ROW_H + 150.0))
+			_board_rect = Rect2(Vector2(_cx - bw / 2.0, -70.0), Vector2(bw, rows * ROW_H + 250.0))
 			_bake = SubViewport.new()
 			_bake.size = Vector2i(_board_rect.size.ceil())
-			_bake.transparent_bg = false
+			_bake.transparent_bg = true
 			_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
 			_bake.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
 			add_child(_bake)
-			_board = MapBoard.make_board(Vector2.ZERO, _board_rect.size)
+			_board = MapBoard.make_board(_board_rect.size)
 			_bake.add_child(_board)
 			_ink = Control.new()
 			_ink.size = _content.size
@@ -692,39 +693,42 @@ func _redraw() -> void:
 
 
 ## Every frame on the board: the lamp swings over to the room under the mouse (else your own room) and flickers a
-## little; it comes on as the board comes down and goes off as it is pulled up. The rings are scribbled in.
+## little. Its light and dust travel with the board: they come in with it and leave with it. The rings are scribbled in.
 func _board_tick(delta: float) -> void:
-	if _world.visible and _world.modulate.a > 0.5:  # (not during the warm-up before the drop: the rings are scribbled once it is seen)
+	var seen := _world.visible and _world.modulate.a > 0.5  # (not during the warm-up before the drop)
+	if seen:
 		_bt += delta
-	var want := _lamp_at
-	var on_board := _world.visible and not _lowering
+	_lamp_t += delta
+	var dy := _world.position.y
+	var up := Vector2(0, dy)
+	var want := Vector2(960, 640)  # (in the resting board's place)
 	if is_instance_valid(_focus):
-		want = _focus.get_global_rect().get_center()
+		want = _focus.get_global_rect().get_center() - up
 	elif _buttons.has(Vector2i(run.row, run.col)):
-		want = (_buttons[Vector2i(run.row, run.col)] as Control).get_global_rect().get_center() + Vector2(0, -ROW_H * 0.6)
-	else:
-		want = Vector2(960, 640)
+		want = (_buttons[Vector2i(run.row, run.col)] as Control).get_global_rect().get_center() - up + Vector2(0, -ROW_H * 0.6)
 	_lamp_at = _lamp_at.lerp(want, 1.0 - exp(-delta * 3.0))
-	var flick := 1.0 + 0.012 * sin(_bt * 11.0) + 0.008 * sin(_bt * 23.7)
+	var flick := 1.0 + 0.012 * sin(_lamp_t * 11.0) + 0.008 * sin(_lamp_t * 23.7)
+	var near := clampf(1.0 + dy / 700.0, 0.0, 1.0) if seen else 0.0
 	for l: ColorRect in _lamp:
-		l.modulate.a = move_toward(l.modulate.a, 1.0 if on_board else 0.0, delta * (1.6 if on_board else 3.0))
+		l.modulate.a = move_toward(l.modulate.a, near, delta * 4.0)
 		var m := l.material as ShaderMaterial
-		m.set_shader_parameter("lamp", _lamp_at)
-		m.set_shader_parameter("t", _bt)
+		m.set_shader_parameter("lamp", _lamp_at + up)
+		m.set_shader_parameter("drift", dy)
+		m.set_shader_parameter("t", _lamp_t)
 		m.set_shader_parameter("flick", flick)
 		m.set_shader_parameter("radius", 640.0)
 	_rings.queue_redraw()  # (only the rings: the paths were drawn once)
 
 
-## The picture a room is sketched from: its room symbol (crossed swords for a fight, the elite's mask, the crown for
+## The picture of a room: its room symbol (crossed swords for a fight, the elite's mask, the crown for
 ## the boss...), never a creature (the user 2026-11-30: "the symbolism of the fight only").
 func _board_tex(_f: int, n: Dictionary) -> Texture2D:
 	var icon := UiSkin.tex(_icon_name(String(n.type)))
 	return icon if icon != null else UiSkin.tex("map_icon_normal")
 
 
-## A room on the board: its charcoal sketch (red chalk for elites and the boss), no ring, no badge. The rooms ahead
-## are a little fainter, the ones behind fainter still.
+## A room on the board: its painted charm, no ring, no badge. The rooms ahead are a little duller, the ones behind
+## dark and faded.
 func _board_button(f: int, n: Dictionary, choices: Array) -> Control:
 	var look: Array = LOOK.get(n.type, LOOK.fight)
 	var t := String(n.type)
@@ -744,13 +748,12 @@ func _board_button(f: int, n: Dictionary, choices: Array) -> Control:
 	var past: bool = f <= run.row and not here
 	var tex := _board_tex(f, n)
 	if tex != null:
-		var sk := MapBoard.sketch(tex, sz, float(f * 7 + n.col), t in ["elite", "boss"])
-		sk.position = Vector2.ZERO
-		sk.size = Vector2(sz, sz)
-		b.add_child(sk)
-		sk.modulate.a = 0.38 if past else (1.0 if can or here else 0.8)
+		var pic := MapBoard.charm(tex, sz * 0.9)
+		pic.position = Vector2.ONE * sz * 0.05
+		b.add_child(pic)
+		pic.modulate = Color(0.55, 0.5, 0.45, 0.75) if past else (Color.WHITE if can or here else Color(0.86, 0.84, 0.8))
 	if t == "boss":
-		var l := UiTheme.label("The Boss", 26, MapBoard.RED.darkened(0.15))
+		var l := UiTheme.label("The Boss", 30, MapBoard.RED.darkened(0.35))
 		UiTheme.use_heading_font(l)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT  # (written beside it, clear of the rooms below)
 		l.size = Vector2(260.0, 36)
@@ -806,7 +809,7 @@ func _draw_board() -> void:
 
 ## The board's two ropes, going up into the flies (outside the board's picture).
 func _draw_board_ropes() -> void:
-	for x: float in [_board_rect.position.x + 70.0, _board_rect.end.x - 70.0]:
+	for x: float in [_board_rect.position.x + 130.0, _board_rect.end.x - 130.0]:
 		MapRope.draw_between(_ropes, Vector2(x, _board_rect.position.y + 8.0), Vector2(x, _board_rect.position.y - ROPE_UP), 0.0, Color.WHITE, 9.0)
 
 

@@ -1,0 +1,213 @@
+{
+ "version": 1,
+ "cards": {
+  "gloom_ooze": {
+   "name": "Gloom Ooze",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "soothing_gel": {
+   "name": "Soothing Gel",
+   "category": "defensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "corroding_ooze": {
+   "name": "Corroding Ooze",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "briar_wall": {
+   "name": "Briar Wall",
+   "category": "defensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "bewitching_glare": {
+   "name": "Bewitching Glare",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "call_the_slimes": {
+   "name": "Call the Slimes",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "avalanche": {
+   "name": "Avalanche",
+   "category": "offensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "might_up": {
+   "name": "Might Up",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "overgrowth": {
+   "name": "Overgrowth",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "incinerate": {
+   "name": "Incinerate",
+   "category": "offensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "tidal_wave": {
+   "name": "Tidal Wave",
+   "category": "defensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "gale_force": {
+   "name": "Gale Force",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "balance": {
+   "name": "Balance",
+   "category": "defensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "blind_rage": {
+   "name": "Blind Rage",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "spawn_brood": {
+   "name": "Spawn Brood",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "crushing_blow": {
+   "name": "Crushing Blow",
+   "category": "offensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "cold_snap": {
+   "name": "Cold Snap",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "ghost_walk": {
+   "name": "Ghost Walk",
+   "category": "defensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "ice_wall": {
+   "name": "Ice Wall",
+   "category": "defensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "emp": {
+   "name": "EMP",
+   "category": "offensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "tornado": {
+   "name": "Tornado",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "alacrity": {
+   "name": "Alacrity",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "sun_strike": {
+   "name": "Sun Strike",
+   "category": "offensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "forge_spirit": {
+   "name": "Forge Spirit",
+   "category": "utility",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "chaos_meteor": {
+   "name": "Chaos Meteor",
+   "category": "offensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  },
+  "deafening_blast": {
+   "name": "Deafening Blast",
+   "category": "offensive",
+   "art": true,
+   "x": 312.0,
+   "y": 424.0,
+   "scale": 1.1
+  }
+ }
+}

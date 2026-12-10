@@ -1,6 +1,6 @@
 class_name DecArt
 extends RefCounted
-## The December HUD themes ("dec_1" .. "dec_9"): painted assets in assets/Puppet/UI/Dec<1..9>/,
+## The Dec 9 HUD themes ("dec_9", "dec_9_arc"): painted assets in assets/Puppet/UI/Dec9/,
 ## mapped under standard HUD / SlotMachine / HP names when UiSkin.is_dec() is active.
 
 const FILE_MAP := {

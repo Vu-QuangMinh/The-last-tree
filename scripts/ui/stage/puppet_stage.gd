@@ -974,6 +974,9 @@ class _Quad extends Control:
 	var x_scale := 1.0
 	var tint := Color.WHITE
 
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC  # (tilted pictures are squeezed one way only: plain mipmaps blur them both ways)
+
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

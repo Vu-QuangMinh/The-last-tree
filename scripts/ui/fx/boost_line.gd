@@ -42,17 +42,22 @@ static func shoot(layer: Control, from: Vector2, to: Vector2, kind: String) -> B
 	return l
 
 
+var _shed := 0.0
+
+
 func _process(dt: float) -> void:
 	_t += dt
 	if _t < FLY:  # (dust shed from the head: it drifts off and fades fast)
 		var hp := _pt(_head())
 		var dir := (_pt(minf(1.0, _head() + 0.02)) - hp).normalized()
-		for k in 3:
+		_shed += dt * 180.0  # (the same dust at any frame rate)
+		while _shed >= 1.0:
+			_shed -= 1.0
 			var vel := -dir * _rng.randf_range(20.0, 70.0) + Vector2(_rng.randf_range(-35.0, 35.0), _rng.randf_range(-35.0, 25.0))
 			_dust.append([hp + Vector2(_rng.randf_range(-3.0, 3.0), _rng.randf_range(-3.0, 3.0)), vel, DUST_LIFE * _rng.randf_range(0.5, 1.0), _rng.randf_range(1.0, 2.6)])
 	for p in _dust:
 		p[0] += p[1] * dt
-		p[1] *= 0.9
+		p[1] *= pow(0.9, dt * 60.0)
 		p[1].y += 40.0 * dt  # (it settles a little)
 		p[2] -= dt
 	_dust = _dust.filter(func(p): return p[2] > 0.0)

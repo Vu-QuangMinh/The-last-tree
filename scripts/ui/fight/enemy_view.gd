@@ -302,13 +302,13 @@ func _has_point(p: Vector2) -> bool:
 ## "Burn 2" / "Poison 3" / "Stunned": in the New theme the painted icon goes in front of the word.
 func _status_bbcode(text: String) -> String:
 	if text.begins_with("Flying "):  # (a flyer in the air: a wing with the hits it has left before it falls, the user 2026-11-23)
-		return "[font_size=24]🪽[/font_size][font_size=22][b][color=#bfe3ff]%s[/color][/b][/font_size]" % text.get_slice(" ", 1)
+		return "%s[font_size=22][b][color=#bfe3ff]%s[/color][/b][/font_size]" % [UiSkin.inline("status_flying", "🪽", 24), text.get_slice(" ", 1)]
 	# the picture for the status named first in `text` (Puppet art first, the older intent pictures as a fallback)
 	var names: Array = {"Burn": ["status_burn", "intent_burn"], "Poison": ["status_poison", "intent_poison"],
 		"Stunned": ["status_stunned", "intent_stunned"], "Weakened": ["status_weak"],
-		"Ethereal": ["status_ethereal", "intent_ethereal"], "Power": ["intent_empower"],
-		"Might": ["intent_empower"], "Thorns": ["status_thorns"], "Dodge": ["status_aegis"],
-		"Expose": ["status_vulnerable"], "Vulnerable": ["status_vulnerable"], "Regen": ["intent_regrow"]}.get(text.get_slice(" ", 0), [])
+		"Ethereal": ["status_ethereal", "intent_ethereal"], "Power": ["status_might", "intent_empower"],
+		"Might": ["status_might", "intent_empower"], "Thorns": ["status_thorns"], "Dodge": ["status_aegis"],
+		"Expose": ["status_expose", "status_vulnerable"], "Vulnerable": ["status_vulnerable"], "Regen": ["intent_regrow"]}.get(text.get_slice(" ", 0), [])
 	for art in names:
 		if UiSkin.tex(art) != null:
 			return "[img=22]%s[/img] %s" % [UiSkin.path_of(art), Keywords.colorize(text)]

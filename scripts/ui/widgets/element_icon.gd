@@ -37,6 +37,40 @@ var plain := false  # Studio spell card top sockets: draw the plain glass marble
 var dim := false
 var hover_lift := 0.0  # px the icon floats up while the mouse is on it
 var _lift_tween: Tween
+const HIT_GROW := 0.0  # OFF. 0.05 = a clickable area 10% bigger than the icon
+var hit_grow := 0.0  # HIT_GROW on the Essence you click in the Bag and the chant
+const SNAP := true  # the pointer jumps onto the nearest Essence when it comes close (WoodCursor draws it there)
+const SNAP_PX := 14.0  # how far outside an Essence it still catches (CLEAR / CHANT stand further off than this)
+var snap := false:
+	set(v):
+		snap = v and SNAP
+		if snap:
+			add_to_group("snap_orb")
+
+
+func _has_point(p: Vector2) -> bool:
+	if snap and is_inside_tree():
+		return _snap_pick(get_global_transform() * p) == self
+	return Rect2(Vector2.ZERO, size).grow(size.x * hit_grow).has_point(p)
+
+
+## Does the pointer at `at` catch this Essence?
+func snap_reaches(at: Vector2) -> bool:
+	return at.distance_to(get_global_transform() * (size / 2.0)) <= size.x / 2.0 + SNAP_PX
+
+
+## The nearest Essence within reach of `at`: only ever one, so a click can't land on its neighbour.
+func _snap_pick(at: Vector2) -> ElementIcon:
+	var best: ElementIcon = null
+	var best_d := INF
+	for o: ElementIcon in get_tree().get_nodes_in_group("snap_orb"):
+		if o.snap and o.is_visible_in_tree() and o.modulate.a > 0.5 and not o.is_queued_for_deletion() and o.snap_reaches(at):
+			var d := at.distance_to(o.get_global_transform() * (o.size / 2.0))
+			if d < best_d:
+				best = o
+				best_d = d
+	return best
+
 
 ## New theme: the bead art for each element (anything else, "?" included, is the wildcard bead)
 const ART := {"F": "essence_fire", "W": "essence_water", "A": "essence_wind"}
@@ -259,7 +293,8 @@ func _draw() -> void:
 		a = 0.2 + 0.65 * (0.5 + 0.5 * cos(Time.get_ticks_msec() / 1000.0 * TAU / 1.2))
 	elif dim:
 		a = 0.45
-	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 5.0)
+	var now_s := Time.get_ticks_msec() / 1000.0
+	var pulse := 0.5 + 0.5 * sin(now_s * 5.0)
 	if wall:  # (the ring of bramble goes UNDER the Essence: drawn first, the orb covers its inner rim)
 		var ring := _wall_ring()
 		if ring != null:  # (the painted ring: scaled so its opening is a little smaller than the orb)
@@ -274,11 +309,13 @@ func _draw() -> void:
 				var ts := Vector2.from_angle(ta + PI / 2.0) * r * 0.12
 				draw_colored_polygon(PackedVector2Array([tb - ts, tt, tb + ts]), Color(0.36, 0.25, 0.12))
 	if highlight:
-		# lit (the chant is building this orb): a soft halo in the element's colour, breathing, behind the bead
-		var gc: Color = GLOW.get(el, Color(1, 0.95, 0.8))
-		for k in 5:
-			var t := float(k) / 4.0
-			draw_circle(c, r * (1.7 - 0.62 * t), Color(gc, (0.12 + 0.34 * t) * (0.75 + 0.25 * pulse)), true, -1.0, true)
+		# Lit (the chant is building this orb): smooth feathered HDR aura instead of banded circles
+		var gc: Color = GLOW.get(el, Color(1.0, 0.92, 0.65))
+		var gtex: Texture2D = Vfx.glow_tex()
+		var outer_r: float = r * (1.88 + 0.16 * pulse)
+		var inner_r: float = r * (1.32 + 0.08 * pulse)
+		draw_texture_rect(gtex, Rect2(c - Vector2(outer_r, outer_r), Vector2(outer_r, outer_r) * 2.0), false, Color(gc.r * 1.15, gc.g * 1.15, gc.b * 1.15, 0.42 + 0.16 * pulse))
+		draw_texture_rect(gtex, Rect2(c - Vector2(inner_r, inner_r), Vector2(inner_r, inner_r) * 2.0), false, Color(gc.r * 1.35 + 0.18, gc.g * 1.35 + 0.18, gc.b * 1.35 + 0.18, 0.55 + 0.20 * pulse))
 	if el == "stone":
 		_draw_stone(c, r)
 		return
@@ -315,11 +352,32 @@ func _draw() -> void:
 		draw_string_outline(f, c + Vector2(-fs * 0.28, fs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(r * 0.18)), Color(0, 0, 0, 0.55 * a))
 		draw_string(f, c + Vector2(-fs * 0.28, fs * 0.36), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95 * a))
 	if highlight and el != "hidden":
-		# ...and the bead itself shines: a bright wash, a hot core and a light rim
-		var gc2: Color = GLOW.get(el, Color(1, 0.95, 0.8))
-		draw_circle(c, r, Color(1, 1, 0.92, 0.05 + 0.07 * pulse), true, -1.0, true)
-		draw_circle(c, r * 0.55, Color(gc2.lightened(0.4), 0.14 + 0.12 * pulse), true, -1.0, true)
-		draw_arc(c, r - 0.5, 0.0, TAU, 40, Color(gc2.lightened(0.6), 0.7 + 0.3 * pulse), maxf(1.5, r * 0.09), true)
+		# Refined animated arcane ring: subtle inner shimmer + twin tapered orbiting light arcs + HDR glint tips
+		var gc2: Color = GLOW.get(el, Color(1.0, 0.92, 0.65))
+		var gtex2: Texture2D = Vfx.glow_tex()
+		var core_r: float = r * 0.92
+		draw_texture_rect(gtex2, Rect2(c - Vector2(core_r, core_r), Vector2(core_r, core_r) * 2.0), false, Color(gc2.r + 0.3, gc2.g + 0.3, gc2.b + 0.3, 0.18 + 0.12 * pulse))
+		var ring_r: float = r + 1.2
+		var base_w: float = maxf(1.2, r * 0.065)
+		draw_arc(c, ring_r, 0.0, TAU, 44, Color(gc2.r * 1.1, gc2.g * 1.1, gc2.b * 1.1, 0.28 + 0.14 * pulse), base_w * 2.2, true)
+		var spin: float = now_s * 2.2 + float(get_instance_id() % 17) * 0.37
+		var hdr_rim := Color(gc2.r * 1.35 + 0.35, gc2.g * 1.35 + 0.35, gc2.b * 1.35 + 0.35, 1.0)
+		for side in 2:
+			var head_a: float = spin + float(side) * PI
+			var arc_steps: int = 8
+			for s in arc_steps:
+				var f0: float = float(s) / float(arc_steps)
+				var f1: float = float(s + 1) / float(arc_steps)
+				var a0: float = head_a - f0 * 1.45
+				var a1: float = head_a - f1 * 1.45
+				var seg_fade: float = pow(1.0 - f0, 1.8) * (0.75 + 0.25 * pulse)
+				draw_arc(c, ring_r, a1, a0, 4, Color(hdr_rim.r, hdr_rim.g, hdr_rim.b, seg_fade * 0.92), base_w * lerpf(1.45, 0.45, f0), true)
+			var tip_p: Vector2 = c + Vector2.from_angle(head_a) * ring_r
+			var tip_sz: float = maxf(5.5, r * 0.34) * (0.9 + 0.18 * pulse)
+			draw_set_transform(tip_p, head_a + PI * 0.5, Vector2.ONE)
+			draw_texture_rect(gtex2, Rect2(-tip_sz * 1.35, -tip_sz * 0.48, tip_sz * 2.7, tip_sz * 0.96), false, Color(hdr_rim.r, hdr_rim.g, hdr_rim.b, 0.85))
+			draw_texture_rect(gtex2, Rect2(-tip_sz * 0.55, -tip_sz * 0.55, tip_sz * 1.1, tip_sz * 1.1), false, Color(1.45, 1.42, 1.35, 0.95))
+			draw_set_transform(Vector2(0.0, -hover_lift), 0.0, Vector2.ONE)
 	if armored:
 		draw_arc(c, r + 1.0, 0, TAU, 32, Color(0.85, 0.85, 0.9, a), 4.0)
 		_mini_shield(c + Vector2(r * 0.62, -r * 0.62), r * 0.38, a)
@@ -343,20 +401,25 @@ func _draw() -> void:
 			draw_string_outline(font, at, str(freeze_n), HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(0.03, 0.1, 0.25))
 			draw_string(font, at, str(freeze_n), HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(0.72, 0.93, 1.0))
 	if burning:
-		# a flickering ring of fire (the flames rise from BurnFlames)
-		draw_arc(c, r + 1.5, 0, TAU, 32, Color(1.0, 0.45, 0.1, 0.95), 3.0)
+		# Soft HDR ember rim (flames rise from BurnFlames)
+		var b_flick: float = 0.78 + 0.22 * sin(now_s * 14.0)
+		draw_arc(c, r + 1.5, 0, TAU, 36, Color(1.35, 0.45, 0.08, 0.38 * b_flick), 5.5, true)
+		draw_arc(c, r + 1.5, 0, TAU, 36, Color(1.45, 0.72, 0.22, 0.88 * b_flick), 2.0, true)
 	if poisoned:
-		# a sickly green ring, venom dripping down and bubbles popping
-		var t := Time.get_ticks_msec() / 1000.0
-		draw_arc(c, r + 1.5, 0, TAU, 32, Color(0.45, 0.95, 0.2, 0.95), 3.0)
-		draw_circle(c, r, Color(0.35, 0.9, 0.15, 0.22 + 0.08 * sin(t * 5.0)))
+		# Soft toxic aura rim with rising translucent venom droplets
+		var gtex_p: Texture2D = Vfx.glow_tex()
+		draw_arc(c, r + 1.5, 0, TAU, 36, Color(0.45, 1.15, 0.2, 0.32), 5.5, true)
+		draw_arc(c, r + 1.5, 0, TAU, 36, Color(0.55, 1.25, 0.25, 0.82), 2.0, true)
+		draw_texture_rect(gtex_p, Rect2(c - Vector2(r, r) * 1.15, Vector2(r, r) * 2.3), false, Color(0.35, 0.95, 0.15, 0.24 + 0.08 * sin(now_s * 5.0)))
 		for k in 3:
-			var ph := fmod(t * 0.9 + k * 0.33, 1.0)
+			var ph := fmod(now_s * 0.9 + k * 0.33, 1.0)
 			var x := (k - 1) * r * 0.55
-			draw_circle(c + Vector2(x, r * (0.6 + ph * 0.9)), r * 0.13 * (1.0 - ph * 0.5), Color(0.5, 1.0, 0.25, 1.0 - ph))
+			var dr: float = r * 0.20 * (1.0 - ph * 0.45)
+			var dp := c + Vector2(x, r * (0.6 + ph * 0.9))
+			draw_texture_rect(gtex_p, Rect2(dp - Vector2(dr, dr), Vector2(dr, dr) * 2.0), false, Color(0.55, 1.25, 0.25, (1.0 - ph) * 0.95))
 		for k in 2:
-			var ph := fmod(t * 1.3 + k * 0.5, 1.0)
-			draw_arc(c + Vector2((k - 0.5) * r * 0.8, -r * (0.2 + ph * 0.6)), r * 0.14 * (0.5 + ph), 0, TAU, 12, Color(0.7, 1.0, 0.45, 1.0 - ph), 1.5)
+			var ph := fmod(now_s * 1.3 + k * 0.5, 1.0)
+			draw_arc(c + Vector2((k - 0.5) * r * 0.8, -r * (0.2 + ph * 0.6)), r * 0.14 * (0.5 + ph), 0, TAU, 14, Color(0.75, 1.25, 0.48, 1.0 - ph), 1.4, true)
 	if cracked > 0.0:
 		if _cracks.is_empty():
 			_make_cracks()

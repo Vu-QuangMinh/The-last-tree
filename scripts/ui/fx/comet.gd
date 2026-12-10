@@ -33,6 +33,9 @@ static func launch(parent: Control, p_from: Vector2, p_to: Vector2, p_col: Color
 
 func _ready() -> void:
 	_rng.randomize()
+	var m := CanvasItemMaterial.new()
+	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	material = m
 
 
 func _eased() -> float:
@@ -47,22 +50,20 @@ func _point(t: float) -> Vector2:
 func _process(d: float) -> void:
 	if not _done:
 		_t = minf(1.0, _t + d / dur)
-		# ease in: slow lift-off, fast arrival
 		var head := _point(_eased())
-		for i in 3:
-			var v := Vector2(_rng.randf_range(-40, 40), _rng.randf_range(-20, 50))
-			_dust.append([head + Vector2(_rng.randf_range(-6, 6), _rng.randf_range(-6, 6)), v, 1.0, _rng.randf_range(2.0, 5.0)])
+		for i in 2:
+			var v := Vector2(_rng.randf_range(-45, 45), _rng.randf_range(-25, 55))
+			_dust.append([head + Vector2(_rng.randf_range(-5, 5), _rng.randf_range(-5, 5)), v, 1.0, _rng.randf_range(3.5, 7.5)])
 		if _t >= 1.0:
 			_done = true
-			# a little burst of sparks on impact
-			for i in 16:
-				var v := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(60, 220)
-				_dust.append([to, v, 1.0, _rng.randf_range(2.5, 6.0)])
+			for i in 18:
+				var v := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(90, 290)
+				_dust.append([to, v, 1.0, _rng.randf_range(4.0, 8.5)])
 			arrived.emit()
 	for p in _dust:
 		p[0] += p[1] * d
-		p[1] *= 0.92
-		p[2] -= d * 1.8
+		p[1] *= pow(0.14, d)
+		p[2] -= d * 2.1
 	_dust = _dust.filter(func(p): return p[2] > 0.0)
 	if _done and _dust.is_empty():
 		queue_free()
@@ -70,22 +71,44 @@ func _process(d: float) -> void:
 
 
 func _draw() -> void:
+	var gtex: Texture2D = Vfx.glow_tex()
+	var hdr_c := Color(col.r * 1.32, col.g * 1.32, col.b * 1.32, 1.0)
+	# Soft velocity-stretched starlight dust (replaces hard draw_circle)
 	for p in _dust:
-		var c := col.lerp(Color.WHITE, 0.25)
-		c.a = p[2] * 0.8
-		draw_circle(p[0], p[3] * p[2], c)
+		var life: float = p[2]
+		var pos: Vector2 = p[0]
+		var vel: Vector2 = p[1]
+		var sz: float = float(p[3]) * life
+		var ln: float = sz * (1.2 + vel.length() / 110.0)
+		draw_set_transform(pos, vel.angle(), Vector2.ONE)
+		draw_texture_rect(gtex, Rect2(-ln, -sz * 0.7, ln * 2.0, sz * 1.4), false, Color(hdr_c.r, hdr_c.g, hdr_c.b, life * 0.72))
+		draw_texture_rect(gtex, Rect2(-ln * 0.5, -sz * 0.3, ln, sz * 0.6), false, Color(1.45, 1.45, 1.45, life * 0.85))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _done:
 		return
 	var e := _eased()
-	# tail: samples behind the head, thinner and fainter further back
+	# Continuous tapered glowing comet tail along tangent
 	var n := 14
-	for i in n:
-		var tt := maxf(0.0, e - i * 0.018)
-		var r := 13.0 * (1.0 - float(i) / n)
-		var c := col
-		c.a = 0.55 * (1.0 - float(i) / n)
-		draw_circle(_point(tt), r, c)
+	var prev_p := _point(e)
+	for i in range(1, n + 1):
+		var tt := maxf(0.0, e - float(i) * 0.017)
+		var cur_p := _point(tt)
+		var f: float = 1.0 - float(i) / float(n)
+		var seg := prev_p - cur_p
+		if seg.length_squared() > 0.25:
+			var ang := seg.angle()
+			var ln_s: float = maxf(seg.length() * 1.4, 10.0)
+			var w_s: float = 16.0 * pow(f, 0.85)
+			draw_set_transform((prev_p + cur_p) * 0.5, ang, Vector2.ONE)
+			draw_texture_rect(gtex, Rect2(-ln_s, -w_s, ln_s * 2.0, w_s * 2.0), false, Color(hdr_c.r, hdr_c.g, hdr_c.b, 0.52 * f))
+			draw_texture_rect(gtex, Rect2(-ln_s * 0.8, -w_s * 0.38, ln_s * 1.6, w_s * 0.76), false, Color(1.45, 1.42, 1.38, 0.45 * f * f))
+		prev_p = cur_p
+	# Incandescent HDR comet head with anamorphic flare
 	var head := _point(e)
-	draw_circle(head, 20.0, Color(col, 0.25))
-	draw_circle(head, 12.0, col.lightened(0.3))
-	draw_circle(head, 6.0, Color(1, 1, 1, 0.95))
+	var back := _point(maxf(0.0, e - 0.02))
+	var hang := (head - back).angle() if head.distance_squared_to(back) > 0.1 else 0.0
+	draw_set_transform(head, hang, Vector2.ONE)
+	draw_texture_rect(gtex, Rect2(-36.0, -24.0, 72.0, 48.0), false, Color(hdr_c.r, hdr_c.g, hdr_c.b, 0.55))
+	draw_texture_rect(gtex, Rect2(-28.0, -7.0, 56.0, 14.0), false, Color(1.5, 1.45, 1.38, 0.88))
+	draw_texture_rect(gtex, Rect2(-12.0, -12.0, 24.0, 24.0), false, Color(1.65, 1.62, 1.55, 0.98))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

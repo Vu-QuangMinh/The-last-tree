@@ -23,8 +23,6 @@ uniform vec4 spots[8];
 uniform int count = 0;
 uniform float t = 0.0;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-
 // light from the spots: x = how lit (1: full light), y = the beam's haze, for the additive layer.
 // A spot on the stage is a theatre spotlight: a cone shining down from the flies, narrow at the top and widening
 // over its target down to an oval pool on the floor (the user 2026-11-30: "from the top down, not just a circle").
@@ -57,53 +55,25 @@ vec2 lit(vec2 p) {
 	}
 	return vec2(clamp(pool, 0.0, 1.0), clamp(beam, 0.0, 1.0));
 }
-
-// slow drifting motes: one per 46 px cell, most of them off
-float dust(vec2 p) {
-	float m = 0.0;
-	vec2 drift = vec2(t * 9.0, -t * 14.0);
-	vec2 pp = p + drift;
-	vec2 c = floor(pp / 46.0);
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 cc = c + vec2(float(x), float(y));
-			float r = hash(cc);
-			if (r < 0.72) { continue; }
-			vec2 o = vec2(hash(cc + 3.1), hash(cc + 7.7)) * 46.0;
-			o += vec2(sin(t * 0.7 + r * 30.0), cos(t * 0.5 + r * 17.0)) * 9.0;
-			float d = length(pp - (cc * 46.0 + o));
-			float tw = 0.55 + 0.45 * sin(t * (1.5 + r * 2.0) + r * 40.0);
-			m += (1.0 - smoothstep(0.0, 2.2 + r * 1.6, d)) * tw;
-		}
-	}
-	return m;
-}
 """
 
 const _VEIL := "shader_type canvas_item;\n" + _COMMON + """
 void fragment() {
 	vec2 p = UV * size;
 	vec2 l = lit(p);
-	float a = dim * (1.0 - l.x);
-	// a vignette: the edges go darker still
-	vec2 e = (UV - 0.5) * vec2(1.0, 1.25);
-	a = clamp(a + dim * edge * smoothstep(0.35, 0.8, length(e)), 0.0, 0.92);
+	// only a vignette: the middle of the stage stays clear (the user 2026-12-10)
+	float v = smoothstep(0.44, 0.76, length((UV - 0.5) * vec2(1.0, 1.15)));
+	float a = clamp(v * dim * (0.5 + edge) * (1.0 - l.x), 0.0, 0.65);
 	COLOR = vec4(0.025, 0.02, 0.07, a);
 }
 """
 
 const _LIGHT := "shader_type canvas_item;\nrender_mode blend_add;\n" + _COMMON + """
-uniform float ambient = 0.0;
 uniform vec3 warm = vec3(1.0, 0.9, 0.72);
 void fragment() {
 	vec2 p = UV * size;
 	vec2 l = lit(p);
-	float stage = 1.0 - smoothstep(0.52, 0.62, UV.y);
-	vec3 c = warm * (l.y * 0.13 * dim);
-	float dust_w = l.y * 0.7 * dim + ambient * stage;
-	if (dust_w > 0.001) {
-		c += warm * dust(p) * dust_w;
-	}
+	vec3 c = warm * (l.y * 0.05 * dim);
 	COLOR = vec4(c, 1.0);
 }
 """
@@ -113,6 +83,7 @@ static var _light_shader: Shader
 
 var _veil: ColorRect
 var _light: ColorRect
+var _dust: GPUParticles2D
 var _dim := 0.0
 var _goal := 0.0
 var _until := 0.0  # (time, in seconds, the lights come back up)
@@ -140,7 +111,52 @@ func _ready() -> void:
 	_veil = _layer(_veil_shader)
 	_veil.visible = false
 	_light = _layer(_light_shader)
-	(_light.material as ShaderMaterial).set_shader_parameter("ambient", 0.05)
+	_light.visible = false
+	_build_dust_particles()
+	resized.connect(_sync_dust_box)
+	_sync_dust_box.call_deferred()
+
+
+func _build_dust_particles() -> void:
+	_dust = GPUParticles2D.new()
+	_dust.name = "StageDust"
+	_dust.amount = 44
+	_dust.lifetime = 8.5
+	_dust.preprocess = 6.0
+	_dust.texture = Vfx.glow_tex()
+	var cmat := CanvasItemMaterial.new()
+	cmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_dust.material = cmat
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(920.0, 290.0, 1.0)
+	pm.direction = Vector3(-0.4, 0.7, 0.0)
+	pm.spread = 38.0
+	pm.initial_velocity_min = 6.0
+	pm.initial_velocity_max = 18.0
+	pm.gravity = Vector3(0.0, 0.0, 0.0)
+	pm.scale_min = 0.035
+	pm.scale_max = 0.095
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
+	ramp.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 0.94, 0.8, 0.24), Color(1, 0.92, 0.78, 0.20), Color(1, 1, 1, 0)])
+	var rtex := GradientTexture1D.new()
+	rtex.gradient = ramp
+	pm.color_ramp = rtex
+	_dust.process_material = pm
+	_dust.modulate = Color(WARM.r, WARM.g, WARM.b, 0.55)
+	add_child(_dust)
+
+
+func _sync_dust_box() -> void:
+	if not is_instance_valid(_dust):
+		return
+	var w: float = maxf(size.x, 1920.0)
+	var h: float = maxf(size.y, 1080.0)
+	_dust.position = Vector2(w * 0.5, h * 0.28)
+	var pm := _dust.process_material as ParticleProcessMaterial
+	if pm != null:
+		pm.emission_box_extents = Vector3(w * 0.48, h * 0.27, 1.0)
 
 
 func _layer(sh: Shader) -> ColorRect:
@@ -203,12 +219,11 @@ func _process(d: float) -> void:
 	var lm := _light.material as ShaderMaterial
 	if _dim <= 0.001 and _goal <= 0.0 and _spots.is_empty():
 		_veil.visible = false
+		_light.visible = false
 		if not _idle_synced:
 			_idle_synced = true
-			lm.set_shader_parameter("size", size)
-			lm.set_shader_parameter("dim", 0.0)
-			lm.set_shader_parameter("count", 0)
-		lm.set_shader_parameter("t", _time)
+			if is_instance_valid(_dust):
+				_dust.modulate = Color(WARM.r, WARM.g, WARM.b, 0.55)
 		return
 	_idle_synced = false
 	var live_n := 0
@@ -231,8 +246,10 @@ func _process(d: float) -> void:
 	_tint = _tint.lerp(_tint_goal, 1.0 - exp(-d * 6.0))
 	var flicker := 1.0 + 0.015 * sin(_time * 13.0) * sin(_time * 7.3)
 	var edge_v := 0.18 + dim_boost * 1.5
-	_veil.visible = _dim > 0.001
-	if _veil.visible:
+	var show_fx: bool = _dim > 0.001
+	_veil.visible = show_fx
+	_light.visible = show_fx
+	if show_fx:
 		var vm := _veil.material as ShaderMaterial
 		vm.set_shader_parameter("size", size)
 		vm.set_shader_parameter("dim", _dim * (DIM + dim_boost))
@@ -240,13 +257,15 @@ func _process(d: float) -> void:
 		vm.set_shader_parameter("spots", _spot_arr)
 		vm.set_shader_parameter("count", live_n)
 		vm.set_shader_parameter("t", _time)
-	lm.set_shader_parameter("size", size)
-	lm.set_shader_parameter("dim", _dim * flicker)
-	lm.set_shader_parameter("edge", edge_v)
-	lm.set_shader_parameter("spots", _spot_arr)
-	lm.set_shader_parameter("count", live_n)
-	lm.set_shader_parameter("t", _time)
-	lm.set_shader_parameter("warm", Vector3(_tint.r, _tint.g, _tint.b))
+		lm.set_shader_parameter("size", size)
+		lm.set_shader_parameter("dim", _dim * flicker)
+		lm.set_shader_parameter("edge", edge_v)
+		lm.set_shader_parameter("spots", _spot_arr)
+		lm.set_shader_parameter("count", live_n)
+		lm.set_shader_parameter("t", _time)
+		lm.set_shader_parameter("warm", Vector3(_tint.r, _tint.g, _tint.b))
+	if is_instance_valid(_dust):
+		_dust.modulate = Color(_tint.r, _tint.g, _tint.b, lerpf(0.55, 1.0, _dim))
 	if _dim <= 0.0 and _goal <= 0.0:
 		_spots.clear()
 

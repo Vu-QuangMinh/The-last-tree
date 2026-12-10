@@ -1,22 +1,18 @@
 extends TestCase
-## Regression tests for Dec 1..8 HUD adjustments (ticket overlay, slot machine lamps/funnel/lever),
+## Regression tests for Dec 9 / Dec 9 arc HUD adjustments (ticket overlay, slot machine lamps/funnel/lever),
 ## plain colored basic orbs, and the F9 ObjectInspector tool.
 
 
 func test_dec_machine_specs_funnel_right_and_lever_touching() -> void:
-	for idx in range(1, 9):
-		var spec: Dictionary = DecHud.MACHINE_SPECS[idx] as Dictionary
+	for spec in [DecHud.MACHINE_SPECS[9] as Dictionary, DecHud.MACHINE_SPEC_DEC9_ARC]:
 		var body: Rect2 = spec["body"] as Rect2
 		var funnel: Rect2 = spec["funnel"] as Rect2
 		var hub: Rect2 = spec["lever_hub"] as Rect2
 		var stick: Rect2 = spec["lever_stick"] as Rect2
-		assert_true(hub.position.x < body.end.x, "Dec %d lever_hub touches/overlaps body right wall" % idx)
-		assert_true(stick.position.x > body.end.x, "Dec %d lever_stick clears body right wall" % idx)
-		if idx != 3:
-			assert_true(funnel.get_center().x > body.get_center().x + 35.0, "Dec %d funnel moved right of body center" % idx)
-			assert_true(funnel.end.x < body.end.x, "Dec %d funnel stays within body roof right edge" % idx)
-		else:
-			assert_true(float(spec.get("funnel_mouth_x", 0.0)) > body.get_center().x + 35.0, "Dec 3 funnel mouth is on right side")
+		assert_true(hub.position.x < body.end.x + 8.0, "Dec 9 lever_hub sits at body right wall")
+		assert_true(stick.position.x > body.end.x, "Dec 9 lever_stick clears body right wall")
+		assert_true(funnel.get_center().x > body.get_center().x, "Dec 9 funnel sits right of body center")
+		assert_true(funnel.end.x <= body.end.x, "Dec 9 funnel stays within body roof right edge")
 
 
 func test_ticket_bar_hides_faint_outline_on_dec_themes() -> void:
@@ -34,7 +30,7 @@ func test_ticket_bar_hides_faint_outline_on_dec_themes() -> void:
 
 	var r := RunState.new()
 	r.tickets = []
-	UiSkin.set_theme("dec_1")
+	UiSkin.set_theme("dec_9")
 	var bar := TicketBar.new()
 	holder.add_child(bar)
 	bar._rebuild(r)
@@ -59,15 +55,15 @@ func test_slot_machine_lamps_always_visible_chase_and_flash() -> void:
 	var holder := Control.new()
 	tree.root.add_child(holder)
 
-	UiSkin.set_theme("dec_1")
+	UiSkin.set_theme("dec_9")
 	NewUiLayout.use(true)
 	var m := SlotMachine.new()
 	m.straight = true
 	m.build()
 	holder.add_child(m.front)
 
-	assert_eq(m._lamps.size(), 8, "Dec 1 slot machine has 8 lamps")
-	assert_eq(m._lamp_glows.size(), 8, "Dec 1 slot machine has 8 additive lamp glows")
+	assert_eq(m._lamps.size(), 8, "Dec 9 slot machine has 8 lamps")
+	assert_eq(m._lamp_glows.size(), 8, "Dec 9 slot machine has 8 additive lamp glows")
 	for i in m._lamps.size():
 		var l: TextureRect = m._lamps[i] as TextureRect
 		var g: TextureRect = m._lamp_glows[i] as TextureRect
@@ -85,9 +81,9 @@ func test_slot_machine_lamps_always_visible_chase_and_flash() -> void:
 	assert_near(fdur, 0.60, 0.01, "3 simultaneous flashes take 0.60s")
 	assert_true(m._flash_tw != null and m._flash_tw.is_valid(), "Flash tween starts cleanly")
 
-	var body: Rect2 = DecHud.MACHINE_SPECS[1]["body"] as Rect2
+	var body: Rect2 = DecHud.MACHINE_SPECS[9]["body"] as Rect2
 	var body_center_x: float = m._to_local(body.get_center()).x
-	assert_true(m.funnel_top_mouth().x > body_center_x + 35.0, "Funnel mouth is on the right side of cabinet")
+	assert_true(m.funnel_top_mouth().x > body_center_x, "Funnel mouth is on the right side of cabinet")
 
 	m._chase_stop()
 	if m._flash_tw != null and m._flash_tw.is_valid():
@@ -102,7 +98,7 @@ func test_slot_machine_lamps_always_visible_chase_and_flash() -> void:
 
 func test_basic_orbs_use_plain_color_textures() -> void:
 	var orig: String = UiSkin.theme_id()
-	UiSkin.set_theme("dec_1")
+	UiSkin.set_theme("dec_9")
 	for el in ["F", "W", "A", "?"]:
 		assert_true(StudioCardData.orb_plain_tex(el) != null, "StudioCardData.orb_plain_tex(%s) exists" % el)
 	assert_true(UiSkin.tex("essence_fire_plain") != null, "UiSkin finds essence_fire_plain")
@@ -222,3 +218,26 @@ func test_dec9_theme_assets_and_layout() -> void:
 	assert_eq(DecHud.machine_spec(), DecHud.MACHINE_SPEC_DEC9_ARC, "Dec 9 arc uses dedicated PDF page 4 slot machine spec")
 	UiSkin.set_theme(orig)
 	NewUiLayout.use(UiSkin.is_console())
+
+
+func test_fight_stage_opacity_and_new_icons() -> void:
+	var orig: String = UiSkin.theme_id()
+	UiSkin.set_theme("dec_9_arc")
+	assert_true("dec_1" not in UiSkin.OPTIONS and "dec_8" not in UiSkin.OPTIONS, "Dec 1..8 removed from UiSkin.OPTIONS")
+	for k in StatusInfo.DEFS.keys():
+		assert_true(StatusInfo.art(String(k)) != "", "StatusInfo has painted art for %s" % String(k))
+	for nm in ["status_might", "status_expose", "status_flying", "status_weak", "intent_take_off", "intent_mirror", "intent_slime_pick"]:
+		assert_true(UiSkin.tex(nm) != null, "Painted icon loads: %s" % nm)
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var holder := Control.new()
+	tree.root.add_child(holder)
+	var sp: Dictionary = MarbleCards.as_spell("spark", 1)
+	var card: SpellCard = SpellCard.make(sp)
+	holder.add_child(card)
+	for st in ["spent", "used", "broken"]:
+		card.state = st
+		card.refresh()
+		assert_near(card.modulate.a, 1.0, 0.001, "Card state '%s' stays opaque (alpha=1.0)" % st)
+		assert_true(card.modulate.r < 0.7, "Card state '%s' darkens RGB" % st)
+	holder.free()
+	UiSkin.set_theme(orig)

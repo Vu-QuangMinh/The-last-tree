@@ -43,12 +43,12 @@ func test_studio_data_all_marble_cards_and_levels() -> void:
 	assert_eq(String(((v_live["slots"] as Array)[0] as Dictionary)["value"]), "12", "live combat damage overrides base 3 -> 12")
 	assert_eq(int(((v_live["slots"] as Array)[0] as Dictionary)["mod"]), 1, "buffed live damage flagged mod=+1")
 
-	# Verify ghost_of_the_well fallback metadata
+	# Verify ghost_of_the_well metadata
 	var g_sp: Dictionary = MarbleCards.as_spell("ghost_of_the_well", 0)
 	var v_g: Dictionary = StudioCardData.resolve(g_sp)
 	assert_eq(String(v_g["base_id"]), "ghost_of_the_well", "ghost_of_the_well resolves")
-	assert_eq(String(v_g["family"]), "brass", "unique ghost_of_the_well uses brass frame")
-	assert_true(not bool(v_g["has_art"]), "ghost_of_the_well gracefully uses fallback art")
+	assert_eq(String(v_g["family"]), "unique", "unique ghost_of_the_well uses the purple frame")
+	assert_true(bool(v_g["has_art"]), "ghost_of_the_well has its art")
 
 
 func test_spell_card_instantiation_live_refresh_and_orbs() -> void:

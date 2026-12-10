@@ -20,9 +20,9 @@ func test_vfx_order_sliders_and_persistence() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	tree.root.add_child(screen)
 
-	assert_eq(screen.entry_count(), 18, "VfxTestScreen has 5 pillars + 7 projectiles + 3 explosions + 3 lightning")
+	assert_eq(screen.entry_count(), 21, "VfxTestScreen has 5 pillars + 7 projectiles + 3 explosions + 3 lightning + 3 crafted pro")
 
-	# Verify exact order: 0..4 pillars, 5..11 projectiles, 12..14 explosions, 15..17 lightning
+	# Verify exact order: 0..4 pillars, 5..11 projectiles, 12..14 explosions, 15..17 lightning, 18..20 crafted
 	for i in 5:
 		assert_eq(String(screen.get_entry(i)["kind"]), "pillar", "entry %d stays EnergyPillar" % i)
 	for i in range(5, 12):
@@ -31,6 +31,8 @@ func test_vfx_order_sliders_and_persistence() -> void:
 		assert_eq(String(screen.get_entry(i)["kind"]), "explosion", "entry %d is ExplosionVfx" % i)
 	for i in range(15, 18):
 		assert_eq(String(screen.get_entry(i)["kind"]), "lightning", "entry %d is LightningVfx" % i)
+	for i in range(18, 21):
+		assert_eq(String(screen.get_entry(i)["kind"]), "crafted", "entry %d is CraftedVfx" % i)
 
 	# Click every VFX and verify sliders match the active family's PARAM_SPECS
 	for i in screen.entry_count():
@@ -75,6 +77,17 @@ func test_vfx_order_sliders_and_persistence() -> void:
 	assert_near(float(screen._active_params["jaggedness"]), 1.65, 0.005, "saved lightning jaggedness persists")
 	screen._reset_current_params()
 	assert_near(float(screen._active_params["jaggedness"]), 1.05, 0.005, "reset restores Sky Thunder Strike default jaggedness")
+
+	# Test CraftedVfx persistence & reset (Inferno Nova Pro = idx 18)
+	screen._select_vfx(18)
+	var sl_ero: HSlider = screen._sliders["erosion"]
+	sl_ero.value = 1.45
+	screen._flush_save()
+	screen._select_vfx(0)
+	screen._select_vfx(18)
+	assert_near(float(screen._active_params["erosion"]), 1.45, 0.005, "saved crafted erosion persists")
+	screen._reset_current_params()
+	assert_near(float(screen._active_params["erosion"]), 1.00, 0.005, "reset restores Inferno Nova Pro default erosion")
 
 	screen.free()
 	_cleanup_test_file(tmp_path)

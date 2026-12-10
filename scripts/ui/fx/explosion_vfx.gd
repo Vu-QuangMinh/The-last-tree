@@ -74,58 +74,20 @@ const MAX_PARTICLES := 180
 const CYCLE_DUR := 1.40
 
 const _NOISE_GLSL := """
+uniform sampler2D noise_tex : repeat_enable, filter_linear;
+
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
 	return fract(p.x * p.y);
 }
 
-vec2 hash22(vec2 p) {
-	return vec2(hash21(p), hash21(p + vec2(37.2, 19.7)));
-}
-
-float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	float a = hash21(i);
-	float b = hash21(i + vec2(1.0, 0.0));
-	float c = hash21(i + vec2(0.0, 1.0));
-	float d = hash21(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
 float fbm3(vec2 p) {
-	float v = 0.0;
-	float a = 0.5;
-	for (int i = 0; i < 3; i++) {
-		v += a * vnoise(p);
-		p = p * 2.07 + vec2(15.2, 27.9);
-		a *= 0.5;
-	}
-	return v;
+	return texture(noise_tex, p * 0.14).r;
 }
 
 vec2 voronoi_f1f2(vec2 p) {
-	vec2 n = floor(p);
-	vec2 f = fract(p);
-	float md1 = 8.0;
-	float md2 = 8.0;
-	for (int j = -1; j <= 1; j++) {
-		for (int i = -1; i <= 1; i++) {
-			vec2 g = vec2(float(i), float(j));
-			vec2 o = hash22(n + g);
-			vec2 r = g + o - f;
-			float d = dot(r, r);
-			if (d < md1) {
-				md2 = md1;
-				md1 = d;
-			} else if (d < md2) {
-				md2 = d;
-			}
-		}
-	}
-	return vec2(sqrt(md1), sqrt(md2) - sqrt(md1));
+	return texture(noise_tex, p * 0.125).ba;
 }
 
 float radial_spikes(float ang, float r, float r_inner, float r_outer, float sectors, float seed_v, float aa) {
@@ -364,11 +326,13 @@ func _ready() -> void:
 		_glow_shader = Shader.new()
 		_glow_shader.code = _GLOW_SHADER_CODE
 
+	var noise_t: Texture2D = VfxNoise.pack()
 	_backing = ColorRect.new()
 	_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bmat := ShaderMaterial.new()
 	bmat.shader = _back_shader
+	bmat.set_shader_parameter("noise_tex", noise_t)
 	_backing.material = bmat
 	add_child(_backing)
 
@@ -377,6 +341,7 @@ func _ready() -> void:
 	_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var gmat := ShaderMaterial.new()
 	gmat.shader = _glow_shader
+	gmat.set_shader_parameter("noise_tex", noise_t)
 	_glow.material = gmat
 	add_child(_glow)
 

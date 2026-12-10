@@ -14,6 +14,7 @@ const BASE_PILLAR_SIZE := Vector2(460.0, 650.0)
 const BASE_PROJECTILE_SIZE := Vector2(760.0, 360.0)
 const BASE_EXPLOSION_SIZE := Vector2(680.0, 560.0)
 const BASE_LIGHTNING_SIZE := Vector2(580.0, 660.0)
+const BASE_CRAFTED_SIZE := Vector2(660.0, 620.0)
 
 var _entries: Array[Dictionary] = []
 var _selected: int = 0
@@ -31,6 +32,9 @@ var _pillar_node: EnergyPillar
 var _proj_node: ProjectileVfx
 var _expl_node: ExplosionVfx
 var _bolt_node: LightningVfx
+var _crafted_node: CraftedVfx
+var _perf_lbl: Label
+var _perf_accum: float = 0.0
 var _single_title: Label
 var _single_desc: Label
 
@@ -106,6 +110,14 @@ func _build_entries() -> void:
 			"preset": LightningVfx.get_preset(i),
 			"base_size": BASE_LIGHTNING_SIZE,
 		})
+	for i in CraftedVfx.preset_count():
+		_entries.append({
+			"kind": "crafted",
+			"category": "AAA Pro (GPU + Tex)",
+			"local_idx": i,
+			"preset": CraftedVfx.get_preset(i),
+			"base_size": BASE_CRAFTED_SIZE,
+		})
 
 
 func _specs_for_kind(kind: String) -> Array[Dictionary]:
@@ -116,6 +128,8 @@ func _specs_for_kind(kind: String) -> Array[Dictionary]:
 			return ExplosionVfx.PARAM_SPECS
 		"lightning":
 			return LightningVfx.PARAM_SPECS
+		"crafted":
+			return CraftedVfx.PARAM_SPECS
 		_:
 			return EnergyPillar.PARAM_SPECS
 
@@ -128,6 +142,8 @@ func _node_for_kind(kind: String) -> Control:
 			return _expl_node
 		"lightning":
 			return _bolt_node
+		"crafted":
+			return _crafted_node
 		_:
 			return _pillar_node
 
@@ -362,6 +378,30 @@ func _build_center_stage(body: HBoxContainer) -> void:
 	_bolt_node.process_mode = Node.PROCESS_MODE_DISABLED
 	vfx_wrap.add_child(_bolt_node)
 
+	_crafted_node = CraftedVfx.new(0)
+	_crafted_node.custom_minimum_size = BASE_CRAFTED_SIZE
+	_crafted_node.visible = false
+	_crafted_node.process_mode = Node.PROCESS_MODE_DISABLED
+	vfx_wrap.add_child(_crafted_node)
+
+	var perf_badge := PanelContainer.new()
+	perf_badge.position = Vector2(14.0, 12.0)
+	perf_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color(0.06, 0.07, 0.10, 0.78)
+	psb.border_color = Color(0.28, 0.34, 0.42, 0.65)
+	psb.set_border_width_all(1)
+	psb.set_corner_radius_all(6)
+	psb.set_content_margin_all(6)
+	psb.content_margin_left = 10.0
+	psb.content_margin_right = 10.0
+	perf_badge.add_theme_stylebox_override("panel", psb)
+	_perf_lbl = UiTheme.label("FPS: -- | CPU: -- ms | Draws: --", 13, Color(0.76, 0.94, 0.82))
+	_perf_lbl.remove_meta("hg")
+	_perf_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	perf_badge.add_child(_perf_lbl)
+	canvas.add_child(perf_badge)
+
 	_single_title = UiTheme.heading("", 28, Color.WHITE)
 	_single_title.remove_meta("hg")
 	_single_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -510,7 +550,7 @@ func _select_vfx(idx: int) -> void:
 	if is_instance_valid(_param_target_lbl):
 		_param_target_lbl.text = "%s — changes apply & save automatically" % title
 
-	var all_nodes: Array[Control] = [_pillar_node, _proj_node, _expl_node, _bolt_node]
+	var all_nodes: Array[Control] = [_pillar_node, _proj_node, _expl_node, _bolt_node, _crafted_node]
 	var active_node: Control = _node_for_kind(kind)
 	for node in all_nodes:
 		var is_active: bool = node == active_node
@@ -527,6 +567,9 @@ func _select_vfx(idx: int) -> void:
 		"lightning":
 			_bolt_node.apply_preset(local_idx)
 			_active_params = _bolt_node.current_params()
+		"crafted":
+			_crafted_node.apply_preset(local_idx)
+			_active_params = _crafted_node.current_params()
 		_:
 			_pillar_node.apply_preset(local_idx)
 			_active_params = _pillar_node.current_params()
@@ -573,6 +616,8 @@ func _on_slider_changed(key: String, val: float, is_int: bool) -> void:
 			_expl_node.apply_params(_active_params)
 		"lightning":
 			_bolt_node.apply_params(_active_params)
+		"crafted":
+			_crafted_node.apply_params(_active_params)
 		_:
 			_pillar_node.apply_params(_active_params)
 	if key == "scale_factor":
@@ -614,6 +659,9 @@ func _reset_current_params() -> void:
 		"lightning":
 			_active_params = LightningVfx.reset_saved_params(local_idx)
 			_bolt_node.apply_params(_active_params)
+		"crafted":
+			_active_params = CraftedVfx.reset_saved_params(local_idx)
+			_crafted_node.apply_params(_active_params)
 		_:
 			_active_params = EnergyPillar.reset_saved_params(local_idx)
 			_pillar_node.apply_params(_active_params)
@@ -636,6 +684,8 @@ func _flush_save() -> void:
 			ExplosionVfx.set_saved_params(local_idx, _active_params)
 		"lightning":
 			LightningVfx.set_saved_params(local_idx, _active_params)
+		"crafted":
+			CraftedVfx.set_saved_params(local_idx, _active_params)
 		_:
 			EnergyPillar.set_saved_params(local_idx, _active_params)
 
@@ -648,6 +698,8 @@ func _replay_active() -> void:
 			_expl_node.replay()
 		"lightning":
 			_bolt_node.replay()
+		"crafted":
+			_crafted_node.replay()
 		_:
 			_pillar_node.replay()
 
@@ -1012,6 +1064,19 @@ func _style_pill_button(btn: Button, active: bool) -> void:
 			btn.remove_theme_stylebox_override(st)
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			btn.remove_theme_color_override(c)
+
+
+func _process(delta: float) -> void:
+	_perf_accum += delta
+	if _perf_accum < 0.25 or not is_instance_valid(_perf_lbl):
+		return
+	_perf_accum = 0.0
+	var fps: int = int(Engine.get_frames_per_second())
+	var cpu_ms: float = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	var draws: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	var mode_tag: String = "GPU+Tex" if _active_kind == "crafted" else "Shader+CPU"
+	var rend: String = "Forward+ HDR" if RenderingServer.get_current_rendering_method() == "forward_plus" else "GL Compat"
+	_perf_lbl.text = "FPS: %d  |  CPU: %.2f ms  |  Draws: %d  |  %s (%s)" % [fps, cpu_ms, draws, mode_tag, rend]
 
 
 func _unhandled_input(ev: InputEvent) -> void:

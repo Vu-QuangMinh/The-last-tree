@@ -793,11 +793,11 @@ func cursor_zone(p: Vector2) -> String:
 		return ""
 	for uid in _bag_icons:
 		var ic: Control = _bag_icons[uid]
-		if is_instance_valid(ic) and ic.is_visible_in_tree() and ic.modulate.a > 0.5 and ic.get_global_rect().grow(2.0).has_point(p):
+		if is_instance_valid(ic) and ic.is_visible_in_tree() and ic.modulate.a > 0.5 and ic.get_global_rect().grow(ic.size.x * ElementIcon.HIT_GROW).has_point(p):
 			return "bag"
 	if _chant_row != null:
 		for slot in _chant_row.get_children():
-			if slot is Panel and slot.get_child_count() > 0 and slot.get_global_rect().has_point(p):
+			if slot is Panel and slot.get_child_count() > 0 and slot.get_global_rect().grow(slot.size.x * ElementIcon.HIT_GROW).has_point(p):
 				return "chant"
 	return ""
 
@@ -1066,7 +1066,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 ## [text, colour, keyword] for each status you have: shown as bright badges above your HP bar.
 ## The picture names to try for each of your statuses (the first that exists is used; Puppet art first, the older intent pictures as a fallback).
 const STATUS_ART_NAMES := {"shield": ["icon_armor_shield"], "thorns": ["status_thorns"], "silence": ["status_silenced"], "aegis": ["status_aegis"],
-	"evasion": ["status_aegis"], "weak": ["status_weak"], "expose": ["status_vulnerable"], "might": ["intent_empower"],
+	"evasion": ["status_aegis"], "weak": ["status_weak"], "expose": ["status_expose", "status_vulnerable"], "might": ["status_might", "intent_empower"],
+	"flying": ["status_flying"],
 	"overload": ["status_overload"], "ethereal": ["status_ethereal", "intent_ethereal"],
 	"burn": ["status_burn", "intent_burn"], "blind": ["status_blind", "intent_blind"],
 	"lock": ["status_burden", "status_toll", "intent_toll"], "vulnerable": ["status_vulnerable"], "stun": ["status_stunned", "intent_stunned"],

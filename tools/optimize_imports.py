@@ -2,12 +2,12 @@
 
 Rules:
 - All runtime PNGs: mipmaps/generate=true (matches default_texture_filter=2 in project.godot).
-- Large non-UI sprites (Enemies, Events, Stage, Map): compress/mode=2 (VRAM Compressed BPTC/S3TC).
+- Large non-UI sprites (Enemies, Events): compress/mode=2 (VRAM Compressed BPTC/S3TC).
+- Stage and Map art: lossless, full size.
 - Resolution-independent sprites (safe to cap in imported .ctex):
     * assets/Puppet/Icon/** and assets/New/Icon/**: process/size_limit=256
     * assets/Puppet/Enemies/Act*/*.png (top-level non-rig single cutouts): process/size_limit=1024
     * assets/Puppet/Events/*.png: process/size_limit=1024
-    * assets/Puppet/Stage/**/Backdrop/*.png: process/size_limit=1920
 - 9-slice UI frames, pixel-mapped Merchant Cart, Campfire/Apothecary layers, and *_rig/ parts keep
   process/size_limit=0 (exact pixel dimensions preserved).
 
@@ -67,13 +67,15 @@ def classify(rel_png: str):
     # Event props drawn by aspect ratio
     if len(parts) >= 3 and parts[1] == "Puppet" and parts[2] == "Events":
         return (2, 1024, True)
-    # Stage backdrops/walls/floor/props
-    if len(parts) >= 3 and parts[2] == "Stage":
-        limit = 1920 if "Backdrop" in parts else 0
-        return (2, limit, True)
-    # Rig parts / other Enemy subfolders / Map / Card / UI: keep exact size, enable mipmaps
-    if len(parts) >= 3 and parts[2] in ("Enemies", "Map"):
+    # Stage and map art fill the screen: lossless and full size (VRAM compression and size caps made them blurry)
+    if len(parts) >= 3 and parts[2] in ("Stage", "Map"):
+        return (0, 0, True)
+    # Rig parts / other Enemy subfolders: keep exact size, enable mipmaps
+    if len(parts) >= 3 and parts[2] == "Enemies":
         return (2, 0, True)
+    # Orbs are full-size art drawn at 40-140px
+    if "/Card/Studio/orbs/" in rel_png:
+        return (0, 512, True)
     # UI, Card, Fx: lossless (sharp text/thin 9-slice rims), mipmaps on
     return (0, 0, True)
 

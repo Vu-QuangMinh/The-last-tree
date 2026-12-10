@@ -123,7 +123,25 @@ float fbm3(vec2 p) {
 }
 """
 
-const _BACK_SHADER_CODE := "shader_type canvas_item;\n" + _NOISE_GLSL + """
+const _TEX_NOISE_GLSL := """
+uniform sampler2D noise_tex : repeat_enable, filter_linear;
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+	return texture(noise_tex, p * 0.16).g;
+}
+
+float fbm3(vec2 p) {
+	return texture(noise_tex, p * 0.14).r;
+}
+"""
+
+const _BACK_SHADER_CODE := "shader_type canvas_item;\n" + _TEX_NOISE_GLSL + """
 uniform int style = 0;
 uniform float t = 0.0;
 uniform float appear = 1.0;
@@ -193,7 +211,7 @@ void fragment() {
 }
 """
 
-const _GLOW_SHADER_CODE := "shader_type canvas_item;\nrender_mode blend_add;\n" + _NOISE_GLSL + """
+const _GLOW_SHADER_CODE := "shader_type canvas_item;\nrender_mode blend_add;\n" + _TEX_NOISE_GLSL + """
 uniform int style = 0;
 uniform float t = 0.0;
 uniform float appear = 1.0;
@@ -453,11 +471,13 @@ func _ready() -> void:
 		_glow_shader = Shader.new()
 		_glow_shader.code = _GLOW_SHADER_CODE
 
+	var noise_t: Texture2D = VfxNoise.pack()
 	_backing = ColorRect.new()
 	_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bmat := ShaderMaterial.new()
 	bmat.shader = _back_shader
+	bmat.set_shader_parameter("noise_tex", noise_t)
 	_backing.material = bmat
 	add_child(_backing)
 
@@ -466,6 +486,7 @@ func _ready() -> void:
 	_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var gmat := ShaderMaterial.new()
 	gmat.shader = _glow_shader
+	gmat.set_shader_parameter("noise_tex", noise_t)
 	_glow.material = gmat
 	add_child(_glow)
 

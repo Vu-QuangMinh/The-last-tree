@@ -26,9 +26,31 @@ class _TrayPhysics extends Node:
 	const SETTLE_SPEED := 14.0
 	const SETTLE_HOLD := 0.22
 	const MAX_RUN_SECS := 4.8
+	const RISE_SECS := 0.22  # coming up out of the hole
+	const RISE_DEPTH := 44.0  # px under its resting place: fully hidden inside the hole
+	const POP := 7.0  # px it jumps over the rim before it drops into the channel
+	const HOP_SECS := 0.16
+	## Hides whatever of the orb is below the hole's front rim, and keeps it dark while it is deep inside.
+	const HOLE_SHADER := """
+shader_type canvas_item;
+uniform vec2 hole_c;
+uniform float hole_r;
+uniform float wide;  // half width of the opening: grows to the orb's own as it clears the rim (no notches at its sides)
+uniform float lit;
+varying vec2 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	float edge = hole_r * (1.0 - length((wp - hole_c) / vec2(wide, hole_r)));
+	COLOR.a *= max(smoothstep(-0.7, 0.7, edge), 1.0 - smoothstep(-1.0, 1.0, wp.y - hole_c.y));
+	float lip = mix(0.35, 1.0, max(smoothstep(0.0, 9.0, edge), step(wp.y, hole_c.y)));
+	COLOR.rgb *= mix(0.22, 1.0, lit) * mix(lip, 1.0, lit * lit);
+}
+"""
+	static var _hole_shader: Shader
 
 	var owner_m: FightMachine
-	var bodies: Array = []  # [{ic, uid, x, vx, rot, emerge_t}]
+	var bodies: Array = []  # [{ic, uid, x, vx, rot, hop_t}]
+	var rising: Array = []  # [{ic, uid, speed, t}]: still coming up out of the hole, not rolling yet
 	var active := false
 	var pending_emerge := 0
 	var _settle_t := 0.0
@@ -43,8 +65,8 @@ class _TrayPhysics extends Node:
 	func configure(m: FightMachine) -> void:
 		owner_m = m
 		_row_y = PuppetLayout.AXIS_Y - FightScreen.BAG_PX * 0.5
-		_hole_x = DecHud.D9A_BAG_HOLE_X - NewUiLayout.BAG_AT.x - FightScreen.BAG_PX * 0.5
-		_left_min = _hole_x + FightScreen.BAG_PX * 0.35
+		_hole_x = DecHud.D9A_BAG_HOLE.x - NewUiLayout.BAG_AT.x - FightScreen.BAG_PX * 0.5
+		_left_min = DecHud.D9A_BAG_HOLE_X - NewUiLayout.BAG_AT.x - FightScreen.BAG_PX * 0.15
 		_right_max = DecHud.D9A_BAG_RIGHT_WALL - NewUiLayout.BAG_AT.x - FightScreen.BAG_PX
 
 	func _orb_diam(count: int) -> float:
@@ -52,7 +74,7 @@ class _TrayPhysics extends Node:
 		return minf(FightScreen.BAG_PX + 1.5, span / maxf(1.0, float(count - 1)))
 
 	func _has_uid(uid: int) -> bool:
-		for b in bodies:
+		for b in bodies + rising:
 			if int(b.uid) == uid:
 				return true
 		return false
@@ -82,41 +104,68 @@ class _TrayPhysics extends Node:
 				"x": clampf(ic.position.x, _left_min, _right_max),
 				"vx": 0.0,
 				"rot": ic.rotation,
-				"emerge_t": 1.0,
+				"hop_t": 1.0,
 			})
 
-	## Spawns one orb emerging up out of the left brass pipe hole with rightward velocity.
+	## One orb comes up out of the left brass pipe hole, then rolls off to the right.
 	func emerge_orb(ic: ElementIcon, uid: int, speed: float) -> void:
 		if ic == null or not is_instance_valid(ic) or ic.is_queued_for_deletion():
 			pending_emerge = maxi(0, pending_emerge - 1)
 			return
-		pending_emerge = maxi(0, pending_emerge - 1)
-		var spawn_x := _hole_x
-		# Never overlap an orb still near the left hole
+		# Orbs still near the hole get out of the way
 		var diam := _orb_diam(bodies.size() + 1)
 		for b in bodies:
-			if is_instance_valid(b.ic) and float(b.x) < spawn_x + diam:
+			if is_instance_valid(b.ic) and float(b.x) < _hole_x + diam:
 				b.vx = maxf(float(b.vx), speed * 0.92)
-		ic.visible = true
-		ic.modulate.a = 0.0
-		ic.scale = Vector2.ONE * 0.72
-		ic.position = Vector2(spawn_x, _row_y + 4.0)
-		ic.rotation = 0.0
+		if _hole_shader == null:
+			_hole_shader = Shader.new()
+			_hole_shader.code = HOLE_SHADER
+		var mat := ShaderMaterial.new()
+		mat.shader = _hole_shader
+		mat.set_shader_parameter("hole_r", DecHud.D9A_BAG_HOLE_R)
+		ic.material = mat
 		ic.set_meta("rolling", true)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bodies.append({
-			"ic": ic,
-			"uid": uid,
-			"x": spawn_x,
-			"vx": speed,
-			"rot": 0.0,
-			"emerge_t": 0.0,
-		})
+		var r := {"ic": ic, "uid": uid, "speed": speed, "t": 0.0}
+		rising.append(r)
+		_pose_rising(r)
+		ic.visible = true
+		ic.modulate.a = 1.0
 		active = true
 		_settle_t = 0.0
 		_run_t = 0.0
-		var roll_sfx := "wooden_ball_roll" if Audio.has_sfx("wooden_ball_roll") else "sfx_ball_roll"
-		Audio.play(roll_sfx, -11.0, randf_range(0.95, 1.08))
+
+	func _pose_rising(r: Dictionary) -> void:
+		var ic: ElementIcon = r.ic
+		var u := minf(1.0, float(r.t) / RISE_SECS)
+		var e := 1.0 - pow(1.0 - u, 2.4)
+		ic.pivot_offset = ic.size * 0.5
+		ic.position = Vector2(_hole_x, _row_y + lerpf(RISE_DEPTH, -POP, e))
+		ic.rotation = lerpf(-1.1, 0.0, e)
+		ic.scale = Vector2.ONE * lerpf(0.88, 1.05, e)
+		var mat := ic.material as ShaderMaterial
+		var hole := Vector2(_hole_x, _row_y) + Vector2.ONE * FightScreen.BAG_PX * 0.5
+		mat.set_shader_parameter("hole_c", owner_m.scr._stock_row.get_global_transform() * hole)
+		mat.set_shader_parameter("lit", smoothstep(0.1, 0.85, u))
+		mat.set_shader_parameter("wide", lerpf(DecHud.D9A_BAG_HOLE_R, FightScreen.BAG_PX * 0.5 + 3.0, smoothstep(0.3, 0.65, u)))
+
+	func _step_rising(dt: float) -> void:
+		for r in rising.duplicate():
+			if not is_instance_valid(r.ic) or r.ic.is_queued_for_deletion():
+				rising.erase(r)
+				pending_emerge = maxi(0, pending_emerge - 1)
+				continue
+			r.t = float(r.t) + dt
+			_pose_rising(r)
+			if float(r.t) < RISE_SECS:
+				continue
+			var ic: ElementIcon = r.ic
+			ic.material = null
+			rising.erase(r)
+			pending_emerge = maxi(0, pending_emerge - 1)
+			bodies.append({"ic": ic, "uid": r.uid, "x": _hole_x, "vx": r.speed, "rot": 0.0, "hop_t": 0.0})
+			var roll_sfx := "wooden_ball_roll" if Audio.has_sfx("wooden_ball_roll") else "sfx_ball_roll"
+			Audio.play(roll_sfx, -11.0, randf_range(0.95, 1.08))
 
 	func _play_clack(uid_a: int, uid_b: int, rel_v: float) -> void:
 		var now := Time.get_ticks_msec()
@@ -142,6 +191,16 @@ class _TrayPhysics extends Node:
 			return
 		var dt := minf(delta, 0.05)
 		_run_t += dt
+		_step_rising(dt)
+		# An orb put back into the Bag while others roll joins them, so they push apart instead of overlapping
+		for uid in owner_m.scr._bag_icons:
+			var back: ElementIcon = owner_m.scr._bag_icons[uid]
+			if is_instance_valid(back) and not back.has_meta("rolling") and back.modulate.a >= 0.05 and not _has_uid(int(uid)):
+				if back.has_meta("slide") and (back.get_meta("slide") as Tween).is_valid():
+					(back.get_meta("slide") as Tween).kill()
+				back.set_meta("rolling", true)
+				back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				bodies.append({"ic": back, "uid": int(uid), "x": clampf(back.position.x, _left_min, _right_max), "vx": 0.0, "rot": 0.0, "hop_t": 1.0})
 		# Prune freed / externally removed orbs
 		var alive: Array = []
 		for b in bodies:
@@ -174,7 +233,7 @@ class _TrayPhysics extends Node:
 						_play_wall(vx)
 					vx = -vx * WALL_BOUNCE if vx > 38.0 else 0.0
 				# Left boundary (once emerged past the hole, cannot bounce back into the pipe)
-				var min_x := _hole_x if float(b.emerge_t) < 0.99 else _left_min
+				var min_x := _hole_x if float(b.hop_t) < 0.99 else _left_min
 				if x < min_x:
 					x = min_x
 					if vx < 0.0:
@@ -214,20 +273,19 @@ class _TrayPhysics extends Node:
 							a.vx = 0.0
 							b.vx = 0.0
 
-		# 3. Apply transforms & emerge pop-up animation
+		# 3. Apply transforms (a fresh orb drops from the rim into the channel with one small bounce)
 		var all_calm := pending_emerge <= 0
 		for i in n:
 			var b: Dictionary = bodies[i]
 			var ic: ElementIcon = b.ic
-			var et := minf(1.0, float(b.emerge_t) + dt / 0.10)
-			b.emerge_t = et
-			var ease_e := 1.0 - pow(1.0 - et, 2.0)
-			ic.position = Vector2(float(b.x), _row_y + (1.0 - ease_e) * 4.0)
+			var h := minf(1.0, float(b.hop_t) + dt / HOP_SECS)
+			b.hop_t = h
+			var lift := POP * (1.0 - pow(h / 0.65, 2.0)) if h < 0.65 else 2.0 * sin((h - 0.65) / 0.35 * PI)
+			ic.position = Vector2(float(b.x), _row_y - lift)
 			ic.rotation = float(b.rot)
-			ic.scale = Vector2.ONE * lerpf(0.72, 1.0, ease_e)
-			ic.modulate.a = clampf(et * 1.6, 0.0, 1.0)
+			ic.scale = Vector2.ONE * lerpf(1.05, 1.0, h)
 			var expected_right := _right_max - float(n - 1 - i) * diam
-			if absf(float(b.vx)) > SETTLE_SPEED or absf(float(b.x) - expected_right) > 4.0 or et < 1.0:
+			if absf(float(b.vx)) > SETTLE_SPEED or absf(float(b.x) - expected_right) > 4.0 or h < 1.0:
 				all_calm = false
 
 		if all_calm:
@@ -252,6 +310,7 @@ class _TrayPhysics extends Node:
 			var ic: ElementIcon = b.ic
 			if is_instance_valid(ic) and not ic.is_queued_for_deletion():
 				ic.remove_meta("rolling")
+				ic.remove_meta("goal")  # (it stopped wherever physics left it: the resort below must slide it to its real place)
 				ic.mouse_filter = Control.MOUSE_FILTER_STOP
 				ic.scale = Vector2.ONE
 				ic.modulate.a = 1.0
@@ -942,11 +1001,12 @@ func _launch_dec9_arc_physics(balls: Array, order: Array, role: Array, twin_of: 
 		# Play hidden brass-pipe rolling SFX as each orb enters the curved brass tube
 		scr.get_tree().create_timer(enter_pipe_at).timeout.connect(func() -> void:
 			if _screen_alive():
+				_tube_glint(ic.el, tube_dur * 0.65)
 				var tsfx := "sfx_brass_tube_roll" if Audio.has_sfx("sfx_brass_tube_roll") else "sfx_tube_roll_loop"
 				Audio.play(tsfx, -5.0, randf_range(0.94, 1.07)))
 
 		# Pop up out of the left outlet hole and launch rightward with billiard physics
-		var launch_spd := randf_range(760.0, 880.0)
+		var launch_spd := randf_range(430.0, 500.0)
 		scr.get_tree().create_timer(emerge_at).timeout.connect(func() -> void:
 			if _screen_alive() and is_instance_valid(_tray_phys):
 				_tray_phys.emerge_orb(ic, uid, launch_spd)
@@ -960,6 +1020,37 @@ func _launch_dec9_arc_physics(balls: Array, order: Array, role: Array, twin_of: 
 	_sync_tube()
 	if spawn:
 		_roll_next_on_reels(last_emerge + 0.6)
+
+
+## A soft light in the orb's colour that runs down the brass tube, so you see it travel from the machine to the hole.
+func _tube_glint(el: String, dur: float) -> void:
+	var g := Node2D.new()
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	g.material = mat
+	scr._stock_row.add_child(g)
+	var col: Color = ElementIcon.GLOW.get(el, Color(1.0, 0.85, 0.55))
+	var at := [0.0]
+	g.draw.connect(func() -> void:
+		for k in 4:  # (the head and a short fading tail)
+			var u: float = at[0] - k * 0.09
+			if u < 0.0 or u > 1.0:
+				continue
+			var path: Array = DecHud.D9A_TUBE_PATH
+			var f := u * (path.size() - 1)
+			var i := mini(int(f), path.size() - 2)
+			var p: Vector2 = path[i].lerp(path[i + 1], f - i)
+			var fade := clampf((780.0 - p.y) / 14.0, 0.0, 1.0) * (1.0 - k * 0.22)
+			var q := p - scr._stock_row.global_position
+			var r := 19.0 - k * 2.5
+			g.draw_texture_rect(Vfx.glow_tex(), Rect2(q - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(col.r, col.g, col.b, 0.75 * fade))
+			if k == 0:
+				g.draw_texture_rect(Vfx.glow_tex(), Rect2(q - Vector2(8, 8), Vector2(16, 16)), false, Color(1.0, 0.9, 0.7, 0.7 * fade)))
+	var tw := g.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		at[0] = u
+		g.queue_redraw(), 0.0, 1.3, dur * 1.3)
+	tw.tween_callback(g.queue_free)
 
 
 ## ---- New UI: the Essence of the machine run straight out of the tube into the Bag tray ----------------------------------------------------------------------------

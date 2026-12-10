@@ -33,6 +33,7 @@ var _agit := 0.0
 var _hold := 0.0
 var _flash := 0.0
 var _started := false
+var _since_draw := 0.0
 var _pill_rect := Rect2()
 var _pill_pts := PackedVector2Array()
 var _pill_moved := PackedVector2Array()
@@ -102,7 +103,10 @@ func _process(d: float) -> void:
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - dt * 3.0)
 	_wave_t += dt * (WAVE_SPEED_REST + WAVE_SPEED_HIT * _agit)
-	if is_visible_in_tree():
+	_since_draw += d
+	# the liquid's polygons are costly: a calm tube is redrawn 30 times a second, a shaken one every frame
+	if is_visible_in_tree() and (_agit > 0.0 or _since_draw >= 1.0 / 30.0):
+		_since_draw = 0.0
 		queue_redraw()
 
 

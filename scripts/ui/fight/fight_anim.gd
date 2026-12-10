@@ -240,6 +240,9 @@ func _pulse_next_thing() -> void:
 		var alive := scr._cards.filter(func(c): return c.charges > 0)
 		targets = alive if not alive.is_empty() else [scr._cast_btn]
 	for t in targets:
+		if t is SpellCard:
+			(t as SpellCard).flash(Color(1.6, 1.5, 1.0), 0.25, 0.25, 3)
+			continue
 		var tw := (t as Control).create_tween().set_loops(3)
 		tw.tween_property(t, "modulate", Color(1.6, 1.5, 1.0), 0.25)
 		tw.tween_property(t, "modulate", Color.WHITE, 0.25)
@@ -412,6 +415,7 @@ func _power_fly(sp: Dictionary) -> void:
 	var card_size := Vector2(SpellCard.W, SpellCard.H)
 	var start: Vector2 = card.global_position if card else Vector2(view_size.x / 2.0, 700) - card_size / 2.0
 	if card:
+		card.drop_zoom()
 		card.modulate.a = 0.0  # (its copy flies; the card leaves the row once the Power is used)
 	# a picture of the card (so the dissolve shader can eat it)
 	var pad := Vector2(12, 12)
@@ -890,6 +894,7 @@ func _anim_event(ev: Dictionary) -> void:
 				var c := _card_for(s.id)
 				froms.append(c.global_position if c else Vector2(960, 760))
 				if c:
+					c.drop_zoom()
 					c.modulate.a = 0.0
 			await TrinityScene.play(scr, ev.parts, froms, ev.result)
 			scr._h_hud._build_spells()
@@ -943,6 +948,7 @@ func _anim_event(ev: Dictionary) -> void:
 				# no dissolve: its Essence fly out of the card for you to pick one (_attune_chooser)
 				var c := _card_for(ev.spell.id)
 				if c:
+					c.drop_zoom()
 					c.create_tween().tween_property(c, "modulate:a", 0.0, 0.25)
 				Audio.play("spell_glow")
 				return
@@ -953,9 +959,7 @@ func _anim_event(ev: Dictionary) -> void:
 			# the card lifts and glows (its text is right there on the card); 2026-11-27: it also pops up with a ring of light and sparks rising off it
 			var card: SpellCard = ev.get("card_node") if ev.get("card_node") is SpellCard and is_instance_valid(ev.get("card_node")) else _card_for(ev.spell.id)  # (Test mode's card lab: the card clicked there)
 			if card:
-				var tw := card.create_tween()
-				tw.tween_property(card, "modulate", Color(1.5, 1.4, 1.1), 0.12)
-				tw.tween_property(card, "modulate", Color.WHITE, 0.4)
+				card.flash(Color(1.5, 1.4, 1.1), 0.12, 0.4)
 				_cast_pop(card, bool(ev.get("big", false)))
 			await _wait(0.4)
 		"spell_effect":
@@ -1515,9 +1519,7 @@ func _wake_fx(hits: Array, extension: bool) -> void:
 			if card:
 				card.charges = scr.fight.charges.get(h.id, 0)
 				card.refresh()
-				var fl := card.create_tween()
-				fl.tween_property(card, "modulate", Color(2.0, 1.6, 2.0), 0.08)
-				fl.tween_property(card, "modulate", Color.WHITE, 0.3)
+				card.flash(Color(2.0, 1.6, 2.0), 0.08, 0.3)
 		if not hits.is_empty():
 			Audio.play("spell_glow")
 			await _wait(0.3)
@@ -1561,9 +1563,7 @@ func _wake_fx(hits: Array, extension: bool) -> void:
 			continue
 		card.charges = scr.fight.charges.get(h.id, 0)
 		card.refresh()
-		var fl := card.create_tween()
-		fl.tween_property(card, "modulate", Color(2.2, 2.0, 1.4), 0.07)
-		fl.tween_property(card, "modulate", Color.WHITE, 0.3)
+		card.flash(Color(2.2, 2.0, 1.4), 0.07, 0.3)
 	Audio.play("spell_glow")
 	if extension:
 		for k in hits.size():
@@ -1821,7 +1821,8 @@ func _spell_fly(ev: Dictionary) -> void:
 		_shot_fired = false  # the gunshot was the hit
 		return
 	var card := _card_for(ev.spell.id)
-	var from := (card.global_position + card.size * card.scale / 2.0) if card else Vector2(960, 620)
+	var shown_card := card.visual_card() if card != null else null
+	var from := shown_card.get_global_rect().get_center() if shown_card != null else Vector2(960, 620)
 	if ev.has("from_pos"):
 		from = ev.from_pos  # (Test mode's card lab: from the card that was clicked)
 	var src: String = ev.get("from_artifact", "")
@@ -2151,10 +2152,10 @@ func _player_point() -> Vector2:
 	return scr._player_panel.get_global_rect().get_center()
 
 
-## Where the enemies' attacks land: the middle of your Chant bar (they used to go for the HP bar; the HP still drops, and its bar still cracks on a block).
+## Where the enemies' attacks land: the middle of your HP bar.
 func _attack_point() -> Vector2:
-	if is_instance_valid(scr._chant_panel) and scr._chant_panel.is_inside_tree():
-		return scr._chant_panel.get_global_rect().get_center()
+	if is_instance_valid(scr._hp_bar) and scr._hp_bar.is_inside_tree():
+		return scr._hp_bar.get_global_rect().get_center()
 	return _player_point()
 
 
@@ -2636,13 +2637,17 @@ func repeated_pop(card: Control) -> void:
 func _cast_pop(card: SpellCard, big := false) -> void:
 	if not is_instance_valid(card):
 		return
-	var holder := card.get_parent() as Control
-	if holder != null and not (holder is Container):
-		holder.pivot_offset = holder.size / 2.0
-		var tw := holder.create_tween()
-		tw.tween_property(holder, "scale", Vector2.ONE * 1.14, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(holder, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var r := card.get_global_rect()
+	var shown := card.visual_card()
+	if shown != card:
+		shown.pop_cast()
+	else:
+		var holder := card.get_parent() as Control
+		if holder != null and not (holder is Container):
+			holder.pivot_offset = holder.size / 2.0
+			var tw := holder.create_tween()
+			tw.tween_property(holder, "scale", Vector2.ONE * 1.14, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(holder, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var r := shown.get_global_rect()
 	var at := r.get_center() - scr._fx.global_position
 	var fx := Vfx.make(scr._fx, 70)
 	fx.glow(at, 190.0, Color(1.0, 0.85, 0.45), 0.35)

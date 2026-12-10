@@ -19,6 +19,9 @@ var _back_layer := CanvasLayer.new()  # the "Back to room map" button of a test 
 var _rope_active := false  # Room Test, F5: the rope mode is up (see RopeEditor)
 func _ready() -> void:
 	Vfx.preload_all()  # (the effects' textures are read in the background now, not in the middle of the first spell)
+	VfxNoise.prewarm.call_deferred(self)  # (pre-compile core VFX shaders at startup to avoid first-cast stutter)
+	VfxAtmos.prewarm.call_deferred(self)
+	_setup_hdr_bloom()
 	BossTalk.store = SaveManager  # (the core never looks the save up itself)
 	RunState.default_store = SaveManager
 	MatadorLore.store = SaveManager
@@ -27,6 +30,8 @@ func _ready() -> void:
 	var args := OS.get_cmdline_args()
 	if not ("-s" in args or "--script" in args or "--headless" in args or DisplayServer.get_name() == "headless"):
 		WindowFit.apply()
+		_keep_window_fitted()
+		Engine.max_fps = maxi(60, roundi(DisplayServer.screen_get_refresh_rate()))  # (a flat 60 on a 165 Hz screen judders)
 		CombatLog.enable()
 	overlay_layer.layer = 5
 	UiSkin.apply_clear_color()
@@ -70,6 +75,41 @@ func _ready() -> void:
 	# New theme: every scroll area gets the painted, never-stretched thumb
 	get_tree().node_added.connect(_on_node_added)
 	show_menu()
+
+
+func _keep_window_fitted() -> void:
+	var until := Time.get_ticks_msec() + 15000  # (the first 15 s: see WindowFit.reassert)
+	while Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+		WindowFit.reassert()
+
+
+func _setup_hdr_bloom() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CANVAS
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.glow_enabled = true
+	env.glow_normalized = false
+	env.glow_intensity = 0.42
+	env.glow_strength = 0.86
+	env.glow_bloom = 0.05
+	env.glow_hdr_threshold = 1.08
+	env.glow_hdr_scale = 2.0
+	env.glow_hdr_luminance_cap = 8.0
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.set_glow_level(0, 0.25)
+	env.set_glow_level(1, 0.75)
+	env.set_glow_level(2, 1.0)
+	env.set_glow_level(3, 0.65)
+	env.set_glow_level(4, 0.25)
+	env.set_glow_level(5, 0.0)
+	env.set_glow_level(6, 0.0)
+	var we := WorldEnvironment.new()
+	we.name = "HdrBloomEnv"
+	we.environment = env
+	add_child(we)
 
 
 func _on_node_added(n: Node) -> void:

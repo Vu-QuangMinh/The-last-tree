@@ -16,9 +16,9 @@ uniform float flash = 0.0;  // a hit's red flash, 0..1
 void fragment() {
 	vec2 uv = (UV - 0.5) * vec2(1.0, 0.72);
 	float d = length(uv) * 1.9;
-	float edge = smoothstep(0.55, 1.2, d);
-	float a = edge * (0.3 + 0.55 * k) * k + 0.07 * k;   // red edges, and the whole screen a little dimmer
-	a += flash * (0.1 + 0.45 * edge);
+	float edge = smoothstep(0.72, 1.22, d);
+	float a = edge * (0.3 + 0.45 * k) * k;   // red edges only: the middle stays clear
+	a += flash * 0.35 * edge;
 	COLOR = vec4(mix(vec3(0.05, 0.0, 0.0), vec3(0.6, 0.0, 0.02), edge), clamp(a, 0.0, 0.92));
 }
 """

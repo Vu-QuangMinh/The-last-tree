@@ -48,7 +48,7 @@ var _force_until := 0.0
 
 
 static func on(key: String) -> bool:
-	return bool(SaveManager.setting("clipfx_" + key, true))
+	return bool(SaveManager.setting("clipfx_" + key, key != "wipe"))  # (the cut-in band crosses the whole screen: off unless ticked, the user 2026-12-10)
 
 
 static func set_on(key: String, value: bool) -> void:
@@ -157,9 +157,9 @@ uniform vec2 at = vec2(960.0, 400.0);
 uniform vec2 size = vec2(1920.0, 1080.0);
 void fragment() {
 	vec2 p = UV * size;
-	float near = 1.0 - smoothstep(0.0, 1250.0, length((p - at) * vec2(1.0, 1.3)));
-	float floorband = smoothstep(0.32, 0.5, UV.y) * (1.0 - smoothstep(0.58, 0.72, UV.y));
-	float k = a * (0.25 + 0.75 * near) * (0.75 + 0.5 * floorband);
+	float near = 1.0 - smoothstep(0.0, 1600.0, length(p - at));
+	float v = smoothstep(0.56, 1.0, length((UV - 0.5) * 1.414));
+	float k = a * v * (0.6 + 0.4 * near);
 	COLOR = vec4(col * k, 1.0);
 }
 """
@@ -168,8 +168,8 @@ void fragment() {
 static var _wash_shader: Shader
 
 
-## The stage takes the colour of the move: an additive glow over everything, strongest near the target and along the
-## floor; up in 0.08 s, down over 0.75 s.
+## The edges of the screen take the colour of the move (a vignette, a little stronger on the target's side);
+## up in 0.08 s, down over 0.75 s.
 static func wash(p: FightScreen, at: Vector2, col: Color, strength: float) -> void:
 	var r := ColorRect.new()
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE

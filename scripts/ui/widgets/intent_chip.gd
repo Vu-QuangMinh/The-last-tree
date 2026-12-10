@@ -131,9 +131,10 @@ const ART := {"attack": "intent_attack", "armor": "intent_armor", "freeze": "int
 	"summon_clock": "intent_summon", "guard": "intent_armor", "resurrect": "intent_summon", "recharge": "intent_recharge", "dormant": "intent_dormant", "grounded": "intent_stunned", "glow": "intent_glow", "grow_thorns": "intent_grow_thorns", "hold": "intent_hold", "cleanse_self": "intent_cleanse_self", "drain_essence": "intent_drain_essence", "brittle": "intent_brittle", "regrow": "intent_regrow",
 	"play": "intent_play", "deflect": "intent_deflect", "bottle": "intent_bottle", "steal_spell": "intent_steal_spell", "fireball": "intent_fireball", "fireball_blast": "intent_fireball_blast",
 	# the new fight's moves (2026-11-22): the painted art there is for them
-	"weak": "status_weak", "expose": "status_vulnerable", "block": "intent_armor", "power": "intent_empower", "heal": "intent_mend",
+	"weak": "status_weak", "expose": "status_expose", "block": "intent_armor", "power": "intent_empower", "heal": "intent_mend",
 	"foe_dodge": "status_aegis", "thorns": "status_thorns", "thorns_team": "status_thorns", "regen": "intent_regrow",
-	"ethereal": "status_ethereal", "charging": "intent_charge", "hammer": "intent_hammer_spell", "cleanse": "intent_cleanse_self"}
+	"ethereal": "status_ethereal", "charging": "intent_charge", "hammer": "intent_hammer_spell", "cleanse": "intent_cleanse_self",
+	"take_off": "intent_take_off", "mirror": "intent_mirror", "slime_pick": "intent_slime_pick"}
 
 
 ## New theme: the bubble is five fixed-ratio pieces: two end caps, the arrow in the middle, and a stretchy piece on each

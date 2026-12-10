@@ -73,6 +73,7 @@ class Item:
 
 static var _glow_tex: Texture2D
 static var _texs := {}
+static var _drop_fan := PackedInt32Array([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7, 0, 7, 8, 0, 8, 9, 0, 9, 10, 0, 10, 11, 0, 11, 12, 0, 12, 13, 0, 13, 14, 0, 14, 15])
 
 
 ## Performance (2026-11-30): every effect texture is read in the background when the game starts (Main calls this),
@@ -138,6 +139,27 @@ func _init() -> void:
 	_add_layer.material = m
 	_mix_layer.draw.connect(_draw_layer.bind(_mix_layer, false))
 	_add_layer.draw.connect(_draw_layer.bind(_add_layer, true))
+
+
+const FLASH_MAX := 0.6
+static var _edge_tex: Texture2D
+
+
+## The vignette of a screen flash: clear in the middle, coming in only along the edges, full in the corners.
+static func edge_tex() -> Texture2D:
+	if _edge_tex == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.56, 0.72, 0.86, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0.7), Color(1, 1, 1, 1)])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.width = 256
+		t.height = 256
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.207, 0.5)  # (offset 1 = the corners)
+		_edge_tex = t
+	return _edge_tex
 
 
 ## A soft round light: bright in the middle, falling off smoothly to nothing.
@@ -348,7 +370,7 @@ func dome(at: Vector2, r: float, squash: float, col: Color, life: float, delay :
 	return _add(it, delay)
 
 
-## The whole screen flashes a colour (additive light, or a normal tint such as a sudden darkness).
+## The edges of the screen flash a colour (additive light, or a normal tint such as a sudden darkness); the middle stays clear.
 func flash(col: Color, life: float, delay := 0.0, additive := true) -> Item:
 	var it := Item.new()
 	it.kind = "flash"
@@ -464,17 +486,54 @@ func _draw_layer(L: Control, additive: bool) -> void:
 				_draw_dome(L, it)
 			"flash":
 				var c := it.col
-				c.a *= pow(1.0 - it.t(), 2.0)
-				L.draw_rect(Rect2(Vector2(-60, -60), size + Vector2(120, 120)), c)
+				c.a = minf(c.a * 1.4, FLASH_MAX) * pow(1.0 - it.t(), 2.0)
+				L.draw_texture_rect(edge_tex(), Rect2(Vector2(-60, -60), size + Vector2(120, 120)), false, c)
 			"mover":
 				if it.head > 0.0 and not it.arrived:
-					_soft(L, it.pos, it.head * 3.2, Color(it.col, 0.35))
-					_soft(L, it.pos, it.head * 1.7, Color(it.col, 0.9))
-					_soft(L, it.pos, it.head * 0.8, Color(1, 1, 1, 0.95))
+					_soft(L, it.pos, it.head * 3.4, Color(it.col.r * 1.15, it.col.g * 1.15, it.col.b * 1.15, 0.36))
+					_soft(L, it.pos, it.head * 1.75, Color(it.col.r * 1.32, it.col.g * 1.32, it.col.b * 1.32, 0.90))
+					_soft(L, it.pos, it.head * 0.85, Color(1.55, 1.52, 1.46, 0.96))
 
 
 func _soft(L: Control, p: Vector2, r: float, c: Color, aspect := 1.0) -> void:
 	L.draw_texture_rect(glow_tex(), Rect2(p.x - r, p.y - r * aspect, r * 2.0, r * 2.0 * aspect), false, c)
+
+
+static var _strip_tex: Texture2D
+
+
+## A stripe that is bright along its middle and clear at both sides: what ribbons are painted with.
+static func strip_tex() -> Texture2D:
+	if _strip_tex == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.2, 0.36, 0.5, 0.64, 0.8, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.1), Color(1, 1, 1, 0.55), Color.WHITE, Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.1), Color(1, 1, 1, 0)])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.width = 8
+		t.height = 64
+		t.fill_to = Vector2(0, 1)
+		_strip_tex = t
+	return _strip_tex
+
+
+## A band of light along `pts`, `widths` wide at each of them, with no hard edge anywhere.
+func _ribbon(L: Control, pts: PackedVector2Array, widths: PackedFloat32Array, c: Color) -> void:
+	var tex := strip_tex()
+	var cols := PackedColorArray([c, c, c, c])
+	var uvs := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+	var side := PackedVector2Array()
+	for i in pts.size():
+		side.append((pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized().orthogonal() * widths[i] * 0.5)
+	for i in pts.size() - 1:
+		L.draw_primitive(PackedVector2Array([pts[i] + side[i], pts[i + 1] + side[i + 1], pts[i + 1] - side[i + 1], pts[i] - side[i]]), cols, uvs, tex)
+
+
+func _even(n: int, w: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(n)
+	out.fill(w)
+	return out
 
 
 func _draw_particle(L: Control, it: Item) -> void:
@@ -504,12 +563,14 @@ func _draw_particle(L: Control, it: Item) -> void:
 		GLOW, SMOKE:
 			_soft(L, p, s, c, it.aspect)
 		DOT:
-			L.draw_circle(p, s, c)
+			var dr: float = maxf(2.4, s * 2.15)
+			var dc := Color(c.r * 1.32, c.g * 1.32, c.b * 1.32, c.a) if it.add else c
+			L.draw_texture_rect(glow_tex(), Rect2(p.x - dr, p.y - dr, dr * 2.0, dr * 2.0), false, dc)
 		SPARK:
 			var ln := s * (1.0 + it.stretch * it.vel.length() / 60.0)
 			L.draw_set_transform(p, it.vel.angle(), Vector2.ONE)
-			L.draw_texture_rect(glow_tex(), Rect2(-ln, -s * 0.6, ln * 2.0, s * 1.2), false, c)
-			L.draw_texture_rect(glow_tex(), Rect2(-ln * 0.55, -s * 0.25, ln * 1.1, s * 0.5), false, Color(1, 1, 1, c.a))
+			L.draw_texture_rect(glow_tex(), Rect2(-ln, -s * 0.65, ln * 2.0, s * 1.3), false, Color(c.r * 1.28, c.g * 1.28, c.b * 1.28, c.a))
+			L.draw_texture_rect(glow_tex(), Rect2(-ln * 0.55, -s * 0.28, ln * 1.1, s * 0.56), false, Color(1.55, 1.52, 1.46, c.a))
 			L.draw_set_transform_matrix(Transform2D.IDENTITY)
 		SHARD:
 			var a := it.rot
@@ -598,9 +659,10 @@ func _draw_particle(L: Control, it: Item) -> void:
 				var q := d * along + n * across
 				pts.append(p + q)
 				inner.append(p + q * lerpf(0.72, 0.9, clampf((s - 10.0) / 60.0, 0.0, 1.0)) + d * s * 0.08)  # (a big drop: a thinner rim)
-			L.draw_colored_polygon(pts, Color(c.darkened(0.4), c.a))
-			L.draw_colored_polygon(inner, c)
-			L.draw_circle(p + d * s * 0.3 - n * s * 0.32 * (1.0 if own > 0.5 else -1.0), maxf(1.0, s * 0.24), Color(1, 1, 1, 0.75 * c.a))
+			# (a ready-made triangle fan: draw_colored_polygon cuts the shape up anew every frame, too slow for a hundred drops)
+			RenderingServer.canvas_item_add_triangle_array(L.get_canvas_item(), _drop_fan, pts, PackedColorArray([Color(c.darkened(0.4), c.a)]))
+			RenderingServer.canvas_item_add_triangle_array(L.get_canvas_item(), _drop_fan, inner, PackedColorArray([c]))
+			_soft(L, p + d * s * 0.3 - n * s * 0.32 * (1.0 if own > 0.5 else -1.0), maxf(2.0, s * 0.5), Color(1, 1, 1, 0.9 * c.a))
 
 
 func _draw_ring(L: Control, it: Item) -> void:
@@ -611,10 +673,16 @@ func _draw_ring(L: Control, it: Item) -> void:
 	var al := it.col.a * (1.0 - tt)
 	if r <= 0.5 or al <= 0.003:
 		return
-	L.draw_set_transform(it.pos, 0.0, Vector2(1.0, it.squash))
-	L.draw_arc(Vector2.ZERO, r, 0, TAU, 72, Color(it.col, al * 0.22), w * 3.0, true)
-	L.draw_arc(Vector2.ZERO, r, 0, TAU, 72, Color(it.col, al * 0.85), w, true)
-	L.draw_arc(Vector2.ZERO, r, 0, TAU, 72, Color(1, 1, 1, al * 0.8), maxf(1.0, w * 0.3), true)
+	var hdr_c := Color(it.col.r * 1.28, it.col.g * 1.28, it.col.b * 1.28, 1.0)
+	L.draw_set_transform_matrix(Transform2D(0.0, Vector2(1.0, it.squash), 0.0, it.pos) * Transform2D(it.age * 0.45 + it.phase, Vector2.ZERO))
+	# Textured organic energy shockwave ring + razor HDR core arc (replaces flat concentric rings)
+	var tex_r: float = r * 1.62
+	L.draw_texture_rect(VfxNoise.pro_tex("vfx_ring_white"), Rect2(-tex_r, -tex_r, tex_r * 2.0, tex_r * 2.0), false, Color(hdr_c.r, hdr_c.g, hdr_c.b, al * 0.72))
+	var pts := PackedVector2Array()
+	for i in 49:
+		pts.append(Vector2.from_angle(TAU * i / 48.0) * r)
+	_ribbon(L, pts, _even(49, maxf(5.0, w * 3.0)), Color(hdr_c.r, hdr_c.g, hdr_c.b, al * 0.6))
+	_ribbon(L, pts, _even(49, maxf(2.4, w * 0.8)), Color(1.48, 1.45, 1.40, al * 0.75))
 	L.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -644,11 +712,15 @@ func _draw_beam(L: Control, it: Item) -> void:
 	if pts.size() < 2:
 		return
 	var w := it.w0 * (1.0 + 0.15 * sin(it.age * 40.0))
-	L.draw_polyline(pts, Color(it.col, al * 0.18), w * 4.0, true)
-	L.draw_polyline(pts, Color(it.col, al * 0.6), w * 1.8, true)
-	L.draw_polyline(pts, Color(it.col.lightened(0.4), al), w, true)
-	L.draw_polyline(pts, Color(1, 1, 1, al), maxf(1.0, w * 0.35), true)
-	_soft(L, pts[pts.size() - 1], w * 3.5, Color(it.col, al * 0.8))
+	var hdr_b := Color(it.col.r * 1.5, it.col.g * 1.5, it.col.b * 1.5, 1.0)
+	for i in pts.size() - 1:  # the halo: overlapping soft lights along it
+		var steps := maxi(1, int(pts[i].distance_to(pts[i + 1]) / 12.0))
+		for j in steps:
+			_soft(L, pts[i].lerp(pts[i + 1], float(j) / steps), w * 3.2, Color(it.col.r, it.col.g, it.col.b, al * 0.08))
+	_ribbon(L, pts, _even(pts.size(), w * 1.9), Color(hdr_b.r, hdr_b.g, hdr_b.b, al * 0.85))
+	_ribbon(L, pts, _even(pts.size(), maxf(2.0, w * 0.75)), Color(1.8, 1.75, 1.7, al))
+	_soft(L, pts[pts.size() - 1], w * 3.8, Color(hdr_b.r, hdr_b.g, hdr_b.b, al * 0.85))
+	_soft(L, pts[pts.size() - 1], w * 1.5, Color(1.55, 1.52, 1.48, al * 0.92))
 
 
 func _draw_slash(L: Control, it: Item) -> void:
@@ -657,23 +729,21 @@ func _draw_slash(L: Control, it: Item) -> void:
 	var thin := 1.0 if tt < 0.25 else 1.0 - (tt - 0.25) / 0.75
 	var d := it.b - it.a
 	var n := d.orthogonal().normalized()
-	var steps := 18
+	var steps := 16
+	var pts := PackedVector2Array()
+	var shape := PackedFloat32Array()
+	for i in steps + 1:
+		var u := float(i) / steps * reach
+		pts.append(it.a + d * u + n * sin(u * PI) * d.length() * 0.12)
+		shape.append(pow(maxf(0.0, sin(float(i) / steps * PI)), 0.8))
+	var hdr := Color(it.col.r * 1.5, it.col.g * 1.5, it.col.b * 1.5, 0.9 * thin)
 	for layer in 3:
-		var wl: float = it.w0 * thin * [2.4, 1.0, 0.35][layer]
-		var c: Color = [Color(it.col, 0.3 * thin), Color(it.col.lightened(0.3), 0.9 * thin), Color(1, 1, 1, thin)][layer]
-		var top := PackedVector2Array()
-		var bot := PackedVector2Array()
-		for i in steps + 1:
-			var u := float(i) / steps * reach
-			var center := it.a + d * u + n * sin(u * PI) * d.length() * 0.12
-			var w := maxf(0.4, sin(u / maxf(reach, 0.001) * PI) * wl)
-			top.append(center + n * w * 0.5)
-			if i > 0 and i < steps:
-				bot.append(center - n * w * 0.5)
-		bot.reverse()
-		var poly := top + bot
-		if poly.size() >= 3:
-			L.draw_colored_polygon(poly, c)
+		var wl: float = it.w0 * thin * [5.0, 2.0, 0.7][layer]
+		var widths := PackedFloat32Array()
+		for q in shape:
+			widths.append(maxf(0.4, q * wl))
+		_ribbon(L, pts, widths, [Color(it.col.r, it.col.g, it.col.b, 0.28 * thin), hdr, Color(1.8, 1.7, 1.6, thin)][layer])
+	_soft(L, pts[steps / 2], it.w0 * 3.5 * thin, Color(it.col.r, it.col.g, it.col.b, 0.3 * thin))
 
 
 func _draw_sigil(L: Control, it: Item) -> void:

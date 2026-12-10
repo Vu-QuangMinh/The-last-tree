@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Behind the Curtain"
 run/main_scene="res://scenes/main.tscn"
-config/features=PackedStringArray("4.6", "GL Compatibility")
+config/features=PackedStringArray("4.6", "Forward Plus")
 run/max_fps=60
 
 [autoload]
@@ -96,6 +96,8 @@ dev_object_inspector={
 [rendering]
 
 textures/canvas_textures/default_texture_filter=2
-renderer/rendering_method="gl_compatibility"
+textures/default_filters/anisotropic_filtering_level=4
+renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="gl_compatibility"
+viewport/hdr_2d=true
 environment/defaults/default_clear_color=Color(0.05, 0.07, 0.06, 1)

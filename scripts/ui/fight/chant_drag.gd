@@ -191,19 +191,26 @@ func _draw() -> void:
 			draw_texture_rect(slot_tex, Rect2(Vector2(_slot_x(s), 8.0), Vector2(px, px)), false)
 		else:
 			draw_arc(Vector2(_slot_x(s) + px / 2.0, 8.0 + px / 2.0), px / 2.0 - 2.0, 0, TAU, 32, Color(0.4, 0.5, 0.4, 0.8), 2.0)
-	# a shining glow behind each element you may move
+	# Refined luminous arcane halo behind each movable element (soft glow + orbiting HDR arcs, no banded circles)
+	var gtex: Texture2D = Vfx.glow_tex()
 	for i in els.size():
 		if not live[i] or slot_tex != null:
 			continue
 		var c: Vector2 = _icons[i].position + Vector2(px, px) / 2.0
-		var pulse := 0.5 + 0.5 * sin(_t * 4.0 + i)
-		var strength := (1.6 if i == _held else 1.0) * (2.2 if UiSkin.is_puppet() else 1.0)  # (brighter on the wooden stage)
-		for k in 4:
-			var r := px * (0.55 + 0.09 * k + 0.04 * pulse)
-			draw_circle(c, r, Color(1.0, 0.88, 0.45, (0.10 - 0.02 * k) * strength))
-		# a little sparkle orbiting it
-		var sp := c + Vector2.from_angle(_t * 2.5 + i * 2.0) * px * 0.56
-		draw_circle(sp, 2.5 + pulse, Color(1, 1, 0.85, 0.85))
+		var pulse := 0.5 + 0.5 * sin(_t * 4.2 + i)
+		var strength := (1.45 if i == _held else 1.0) * (1.5 if UiSkin.is_puppet() else 1.0)
+		var aura_r: float = px * (0.92 + 0.08 * pulse) * (1.12 if i == _held else 1.0)
+		draw_texture_rect(gtex, Rect2(c - Vector2(aura_r, aura_r), Vector2(aura_r, aura_r) * 2.0), false, Color(1.25, 0.96, 0.42, minf(0.85, 0.42 * strength)))
+		var ring_r: float = px * 0.56
+		var spin: float = _t * 2.6 + float(i) * 1.9
+		for side in 2:
+			var head_a: float = spin + float(side) * PI
+			draw_arc(c, ring_r, head_a - 1.1, head_a, 14, Color(1.35, 1.08, 0.52, 0.55 + 0.25 * pulse), 2.0, true)
+			var sp: Vector2 = c + Vector2.from_angle(head_a) * ring_r
+			var s_sz: float = (8.0 + 3.0 * pulse) * (1.2 if i == _held else 1.0)
+			draw_set_transform(sp, head_a + PI * 0.5, Vector2.ONE)
+			draw_texture_rect(gtex, Rect2(-s_sz * 1.4, -s_sz * 0.5, s_sz * 2.8, s_sz), false, Color(1.45, 1.25, 0.72, 0.92))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _index_at(p: Vector2) -> int:

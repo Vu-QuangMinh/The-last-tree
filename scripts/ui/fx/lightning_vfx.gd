@@ -78,6 +78,8 @@ const PARAM_SPECS: Array[Dictionary] = [
 const MAX_PARTICLES := 180
 
 const _BOLT_GLSL := """
+uniform sampler2D noise_tex : repeat_enable, filter_linear;
+
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
 	p += dot(p, p + 45.32);
@@ -85,25 +87,11 @@ float hash21(vec2 p) {
 }
 
 float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	float a = hash21(i);
-	float b = hash21(i + vec2(1.0, 0.0));
-	float c = hash21(i + vec2(0.0, 1.0));
-	float d = hash21(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+	return texture(noise_tex, p * 0.16).g;
 }
 
 float fbm3(vec2 p) {
-	float v = 0.0;
-	float a = 0.5;
-	for (int i = 0; i < 3; i++) {
-		v += a * vnoise(p);
-		p = p * 2.06 + vec2(14.7, 25.3);
-		a *= 0.5;
-	}
-	return v;
+	return texture(noise_tex, p * 0.14).r;
 }
 
 float sd_seg(vec2 p, vec2 a, vec2 b) {
@@ -360,11 +348,13 @@ func _ready() -> void:
 		_glow_shader = Shader.new()
 		_glow_shader.code = _GLOW_SHADER_CODE
 
+	var noise_t: Texture2D = VfxNoise.pack()
 	_backing = ColorRect.new()
 	_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bmat := ShaderMaterial.new()
 	bmat.shader = _back_shader
+	bmat.set_shader_parameter("noise_tex", noise_t)
 	_backing.material = bmat
 	add_child(_backing)
 
@@ -373,6 +363,7 @@ func _ready() -> void:
 	_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var gmat := ShaderMaterial.new()
 	gmat.shader = _glow_shader
+	gmat.set_shader_parameter("noise_tex", noise_t)
 	_glow.material = gmat
 	add_child(_glow)
 

@@ -126,31 +126,43 @@ static func storm_cloud(parent: Control, at: Vector2, width: float) -> Control:
 	cl.position = at
 	cl.z_index = 40
 	parent.add_child(cl)
-	var names := ["smoke_01", "smoke_02", "smoke_04", "smoke_05", "smoke_06", "smoke_07", "smoke_08"]
-	for i in 64:
-		var pf := TextureRect.new()
-		pf.texture = Vfx.fx_tex(names.pick_random())
-		pf.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var s := randf_range(170, 270)
-		pf.size = Vector2(s, s * 0.75)
-		pf.pivot_offset = pf.size / 2.0
-		var u := randf_range(-0.5, 0.5)
-		var p := Vector2(u * width * 0.9, randf_range(-22, 18) - 30.0 * (1.0 - 4.0 * u * u))  # (a heap: higher in the middle)
-		pf.position = p - pf.size / 2.0
-		pf.rotation = randf() * TAU
-		var shade := randf_range(0.09, 0.2)
-		pf.modulate = Color(shade, shade, shade + 0.05, 0.0)
-		cl.add_child(pf)
-		var tw := pf.create_tween()
-		tw.tween_property(pf, "modulate:a", randf_range(0.85, 0.97), 0.6).set_delay(i * 0.008)
-		var drift := pf.create_tween().set_loops()  # (it churns slowly, all fight)
-		var d := Vector2(randf_range(-16, 16), randf_range(-6, 6))
-		var dur := randf_range(2.5, 4.5)
-		drift.tween_property(pf, "position", pf.position + d, dur).set_trans(Tween.TRANS_SINE)
-		drift.parallel().tween_property(pf, "rotation", pf.rotation + randf_range(-0.2, 0.2), dur).set_trans(Tween.TRANS_SINE)
-		drift.tween_property(pf, "position", pf.position, dur).set_trans(Tween.TRANS_SINE)
-		drift.parallel().tween_property(pf, "rotation", pf.rotation, dur).set_trans(Tween.TRANS_SINE)
+	# Single GPU particle cloud (1 draw call, 0 per-puff Tweens) replacing 64 TextureRect + 128 Tweens
+	var gp := GPUParticles2D.new()
+	gp.name = "CloudPuffs"
+	gp.amount = 34
+	gp.lifetime = 5.5
+	gp.preprocess = 4.5
+	gp.texture = Vfx.fx_tex("smoke_04")
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(width * 0.44, 24.0, 1.0)
+	pm.direction = Vector3(1.0, 0.0, 0.0)
+	pm.spread = 180.0
+	pm.initial_velocity_min = 4.0
+	pm.initial_velocity_max = 12.0
+	pm.gravity = Vector3.ZERO
+	pm.angle_min = -180.0
+	pm.angle_max = 180.0
+	pm.angular_velocity_min = -8.0
+	pm.angular_velocity_max = 8.0
+	pm.scale_min = 0.42
+	pm.scale_max = 0.68
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.2, 0.8, 1.0])
+	ramp.colors = PackedColorArray([
+		Color(0.12, 0.12, 0.17, 0.0),
+		Color(0.14, 0.14, 0.19, 0.90),
+		Color(0.11, 0.11, 0.16, 0.86),
+		Color(0.10, 0.10, 0.15, 0.0),
+	])
+	var rtex := GradientTexture1D.new()
+	rtex.gradient = ramp
+	pm.color_ramp = rtex
+	gp.process_material = pm
+	gp.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	cl.add_child(gp)
+	var fade_in := gp.create_tween()
+	fade_in.tween_property(gp, "modulate:a", 1.0, 0.55)
 	var lit := TextureRect.new()  # (light flickering inside it)
 	lit.name = "Lit"
 	lit.texture = Vfx.glow_tex()

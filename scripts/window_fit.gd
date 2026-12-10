@@ -108,6 +108,13 @@ static func apply() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
+## A slow start (>5 s without a frame) makes Windows swap in a "Not Responding" ghost; when the game
+## wakes up, Windows puts the window back where it first opened, as a misplaced window. Re-fit it.
+static func reassert() -> void:
+	if supported() and mode_setting() == FULLSCREEN and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED:
+		apply()
+
+
 ## Sizes the (windowed) window for its screen and centres it in the usable area.
 static func place_windowed() -> void:
 	var area := usable()

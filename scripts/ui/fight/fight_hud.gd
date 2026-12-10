@@ -635,7 +635,7 @@ func _refresh_statuses_compact() -> void:
 		var icon: Control = UiSkin.icon(_badge_art_name(b), _status_px())
 		if icon != null:
 			chip.hover_tex = icon.texture
-			chip.hover_left = true  # (its board appears to the left of the icon: the Chant strip stays in view)
+			chip.hover_left = not UiSkin.is_dec9_arc()  # (its board appears to the left of the icon: the Chant strip stays in view; Dec 9 arc: to the right, clear of the slot machine)
 		if id.begins_with("attune_"):
 			icon = ElementIcon.make(id.substr(7), _status_px() - 4.0)
 		if icon == null:  # (no picture: the emoji that leads its words)
@@ -1496,6 +1496,11 @@ func _refresh_chant() -> void:
 					slot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 					slot.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT: scr._h_anim._emit_chant_done(ci))
 			ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			if scr.phase == "build" or scr.chant_mode == "pick":
+				ic.mouse_filter = Control.MOUSE_FILTER_PASS  # (its bigger hit area hands the click to the slot)
+				ic.mouse_default_cursor_shape = slot.mouse_default_cursor_shape
+				ic.hit_grow = ElementIcon.HIT_GROW
+				ic.snap = true
 			slot.add_child(ic)
 		scr._chant_row.add_child(slot)
 	var note := "%d Essence" % scr.chant_idx.size()
@@ -1560,6 +1565,7 @@ func _refresh_stock() -> void:
 			ic.size = Vector2(FightScreen.BAG_PX, FightScreen.BAG_PX)
 			ic.pivot_offset = Vector2(FightScreen.BAG_PX, FightScreen.BAG_PX) / 2.0
 			ic.mouse_filter = Control.MOUSE_FILTER_STOP
+			ic.hit_grow = ElementIcon.HIT_GROW
 			ic.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			ic.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT: scr._h_input._press_element("stock", _stock_index(uid)))
 			ic.mouse_entered.connect(func():
@@ -1571,11 +1577,12 @@ func _refresh_stock() -> void:
 			scr._stock_row.add_child(ic)
 			scr._bag_icons[uid] = ic
 		ic.el = FightScreen._shown_el(s)
+		ic.snap = scr.phase == "build"
 		ic.carve = String(s.get("sym", ""))  # (a carved marble: its symbol stays on the ball)
 		ic.temp = s.temp
 		ic.frozen = s.frozen
 		ic.freeze_n = int(s.get("freeze_n", 0))
-		ic.dim = scr.phase != "build"
+		ic.self_modulate = Color.WHITE if scr.phase == "build" else Color(0.72, 0.7, 0.7)  # (locked while you cast: a shade darker, never see-through)
 		if not ic.has_meta("rolling"):
 			ic.modulate.a = 0.0 if scr._flying.has(uid) else 1.0
 		var tip: String = "Disguised: the Mirror Fairy's illusion hides its colour (it is still your own marble)." if bool(s.get("veiled", false)) else String(Elements.NAMES[s.el])

@@ -402,6 +402,7 @@ func _enemy_attack(ev: Dictionary) -> void:
 	# bigger hits feel bigger: more shake, a red flash, and a moment's hit-stop on heavy blows
 	var hurt: float = float(ev.n) / maxf(1.0, scr.fight.player.max_hp)
 	scr._h_anim._shake(clampf(7.0 + ev.n * 0.9, 7.0, 30.0) if ev.n > 0 else 5.0)
+	SaberSlash.chroma(scr, clampf(0.9 + hurt * 2.0, 0.9, 1.6) if ev.n > 0 else 0.5)
 	if ev.n > 0:
 		scr._danger.flash(0.35 + hurt * 3.0)
 		if ev.n >= 10:
@@ -448,6 +449,7 @@ func _foe_strike(v: EnemyView, ev: Dictionary, target: Vector2) -> void:
 	var fx := Vfx.make(scr._fx, 64)
 	var r := _body_r(c)
 	fx.glow(at, r * 3.2, Color(col, 0.4), wind + 0.2)
+	VfxAtmos.charge(scr._fx, c, at, col, wind, r)
 	for i in 16:
 		var ang := randf() * TAU
 		var dd := randf_range(r * 1.4, r * 2.4)
@@ -960,7 +962,7 @@ func _foe_hex(v: EnemyView, kind: String) -> void:
 	tw.tween_property(c, "scale", Vector2(1.08, 1.08), 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(c, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	await scr._h_anim._wait(0.24)
-	var rect := scr._chant_panel.get_global_rect() if is_instance_valid(scr._chant_panel) else Rect2(to - Vector2(200, 50), Vector2(400, 100))
+	var rect := scr._hp_bar.get_global_rect() if is_instance_valid(scr._hp_bar) else Rect2(to - Vector2(125, 22), Vector2(250, 44))
 	var dest := {"body": to, "row": to, "rect": rect, "feet": to + Vector2(0, 40)}
 	var land := SpellFx.play(scr._fx, String(HEX_OP.get(kind, "curse")), {"n": 1}, body, [dest], col, to, scr._h_anim._shake, scr._h_anim._hitstop)
 	await scr._h_anim._wait(minf(land, 0.7))

@@ -7,6 +7,8 @@ extends RefCounted
 ##    each time durability drops, filled with live Astral Rift VFX using saved game parameters.
 ## 3. ChargeBorder: wraps Emerald Stream VFX around the card perimeter with saved parameters,
 ##    scaling Glow Intensity evenly from 0.3 (1 charge) to 1.0 (max charge).
+## 4. ReadyBorder: wraps Gilded Void VFX around the card perimeter with saved parameters
+##    when the card's chant combo matched and it is ready to activate (charges > 0).
 
 
 static func compute_charge_intensity(charge_count: int, charge_at: int) -> float:
@@ -67,7 +69,7 @@ void fragment() {
 			_shader.code = _SHADER_CODE
 
 		_copy = BackBufferCopy.new()
-		_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+		_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT  # (RECT left the shader reading an empty buffer: a black card)
 		add_child(_copy)
 
 		_rect = ColorRect.new()
@@ -853,3 +855,320 @@ void fragment() {
 			var h_inner: float = sz * 1.65
 			_particles.draw_texture_rect(glow_t, Rect2(-w_inner * 0.5, -h_inner * 0.5, w_inner, h_inner), false, Color(c_core, alpha * 0.78))
 		_particles.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# ------------------------------------------------------------------ 4. Ready-to-Active Gilded Void Border
+
+class ReadyBorder extends Control:
+	const PAD_BASE := 10.0
+
+	const _SDF_GLSL := """
+float rounded_box_sdf(vec2 p, vec2 half_ext, float r) {
+	vec2 q = abs(p) - (half_ext - vec2(r));
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+"""
+
+	const _BACK_SHADER_CODE := "shader_type canvas_item;\n" + EnergyPillar._NOISE_GLSL + _SDF_GLSL + """
+uniform float t = 0.0;
+uniform float width_scale = 1.0;
+uniform float softness = 1.0;
+uniform float backing_alpha = 1.0;
+uniform vec3 back_col = vec3(0.04, 0.03, 0.01);
+uniform vec2 card_size = vec2(150.0, 240.0);
+uniform float pad_px = 10.0;
+uniform float zoom_px = 1.0;
+
+void fragment() {
+	vec2 total_sz = card_size + vec2(pad_px * 2.0);
+	vec2 p = (UV - 0.5) * total_sz;
+	float soft = clamp(softness, 0.3, 2.5);
+	float w_mul = max(0.3, width_scale);
+
+	vec2 dist_to_rect = min(UV, 1.0 - UV) * total_sz;
+	float edge_fade = smoothstep(0.0, 3.0 * zoom_px, dist_to_rect.x)
+		* smoothstep(0.0, 3.0 * zoom_px, dist_to_rect.y);
+
+	vec2 half_ext = card_size * 0.5 + vec2(1.6 * zoom_px);
+	float corner_r = 10.0 * zoom_px;
+	float sd = rounded_box_sdf(p, half_ext, corner_r);
+
+	float ang = atan(p.y, p.x);
+	vec2 circ1 = vec2(cos(ang - t * 0.65), sin(ang - t * 0.65)) * 2.4;
+	vec2 circ2 = vec2(cos(ang * 2.0 + t * 1.1), sin(ang * 2.0 + t * 1.1)) * 3.1;
+	float mist = fbm3(circ1 + vec2(sd * 0.06)) * 0.65 + fbm3(circ2 + vec2(4.3, 1.7)) * 0.35;
+
+	float band_w = (4.0 + 0.8 * mist) * zoom_px * w_mul;
+	float mist_w = 2.2 * zoom_px * soft;
+	float ux = sd / max(0.5, band_w);
+	float body_alpha = 1.0 - smoothstep(band_w - mist_w, band_w + mist_w * 0.85, abs(sd));
+
+	// Gilded Void (style == 4): dark inverted central spine running just outside the card edge
+	float center_spine = exp(-pow(ux / 0.40, 2.0));
+	float core_dark = mix(0.58, 0.96, center_spine);
+	body_alpha *= max(0.72, core_dark);
+
+	float alpha = clamp(body_alpha, 0.0, 0.94) * edge_fade * clamp(backing_alpha, 0.0, 1.0);
+	vec3 col = mix(back_col * 0.5, back_col, mist);
+	float spine = exp(-pow(ux / 0.36, 2.0));
+	col = mix(col, vec3(0.01, 0.008, 0.004), spine * 0.9);
+	COLOR = vec4(col, alpha);
+}
+"""
+
+	const _GLOW_SHADER_CODE := "shader_type canvas_item;\nrender_mode blend_add;\n" + EnergyPillar._NOISE_GLSL + _SDF_GLSL + """
+uniform float t = 0.0;
+uniform float intensity = 1.08;
+uniform float width_scale = 1.0;
+uniform float softness = 1.0;
+uniform float core_strength = 1.0;
+uniform vec3 col_primary = vec3(0.98, 0.78, 0.14);
+uniform vec3 col_secondary = vec3(0.58, 0.42, 0.04);
+uniform vec3 col_core = vec3(1.0, 0.96, 0.72);
+uniform vec2 card_size = vec2(150.0, 240.0);
+uniform float pad_px = 10.0;
+uniform float zoom_px = 1.0;
+
+void fragment() {
+	vec2 total_sz = card_size + vec2(pad_px * 2.0);
+	vec2 p = (UV - 0.5) * total_sz;
+	float soft = clamp(softness, 0.3, 2.5);
+	float w_mul = max(0.3, width_scale);
+
+	vec2 dist_to_rect = min(UV, 1.0 - UV) * total_sz;
+	float edge_fade = smoothstep(0.0, 3.0 * zoom_px, dist_to_rect.x)
+		* smoothstep(0.0, 3.0 * zoom_px, dist_to_rect.y);
+
+	vec2 half_ext = card_size * 0.5 + vec2(1.8 * zoom_px);
+	float corner_r = 10.0 * zoom_px;
+	float sd = rounded_box_sdf(p, half_ext, corner_r);
+
+	float band_w = 4.6 * zoom_px * w_mul;
+	float ux = sd / band_w;
+	float in_cyl = 1.0 - smoothstep(max(0.05, 0.90 - 0.22 * soft), 1.02 + 0.22 * soft, abs(ux));
+
+	// Gilded Void (style == 4): inverted dark central spine, warm feathered twin walls & flowing perimeter shimmer
+	float ang = atan(p.y, p.x);
+	float flow1 = fbm3(vec2(cos(ang - t * 0.85) * 2.5, sin(ang - t * 0.85) * 2.5));
+	float flow2 = fbm3(vec2(cos(ang * 2.0 + t * 1.15) * 2.1 + 3.7, sin(ang * 2.0 + t * 1.15) * 2.1 + 1.9));
+	float flow_mod = 0.78 + 0.44 * (flow1 * 0.65 + flow2 * 0.35);
+
+	float spine_suppress = 1.0 - clamp(0.88 * core_strength, 0.0, 0.98) * exp(-pow(ux / 0.42, 2.0));
+	float fresnel = pow(clamp(abs(ux), 0.0, 1.0), 2.2) * in_cyl;
+	float side_rim = exp(-pow((abs(ux) - 0.85) / clamp(0.18 * soft, 0.07, 0.40), 2.0)) * 0.65;
+	float edge_spill = smoothstep(0.32, 0.92, flow2) * in_cyl * 0.28;
+
+	vec3 acc = col_secondary * (in_cyl * 0.40 * spine_suppress * flow_mod)
+		+ col_primary * ((fresnel * 0.58 + side_rim) * spine_suppress * flow_mod + edge_spill)
+		+ col_core * (side_rim * smoothstep(0.56, 0.92, flow1) * 0.32 * core_strength);
+
+	COLOR = vec4(acc * edge_fade * intensity, 1.0);
+}
+"""
+
+	static var _back_shader: Shader
+	static var _glow_shader: Shader
+
+	var zoom: float = 1.0
+	var card_size: Vector2 = Vector2(SpellCard.W, SpellCard.H)
+
+	var _backing: ColorRect
+	var _glow: ColorRect
+	var _particles: Control
+	var _back_mat: ShaderMaterial
+	var _glow_mat: ShaderMaterial
+
+	var _params: Dictionary = {}
+	var _sim_t: float = 0.0
+	var _pool: Array[Dictionary] = []
+	var _rng := RandomNumberGenerator.new()
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+		_rng.randomize()
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if _back_shader == null:
+			_back_shader = Shader.new()
+			_back_shader.code = _BACK_SHADER_CODE
+		if _glow_shader == null:
+			_glow_shader = Shader.new()
+			_glow_shader.code = _GLOW_SHADER_CODE
+
+		_backing = ColorRect.new()
+		_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_back_mat = ShaderMaterial.new()
+		_back_mat.shader = _back_shader
+		_backing.material = _back_mat
+		add_child(_backing)
+
+		_glow = ColorRect.new()
+		_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_glow_mat = ShaderMaterial.new()
+		_glow_mat.shader = _glow_shader
+		_glow.material = _glow_mat
+		add_child(_glow)
+
+		_particles = Control.new()
+		_particles.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_particles.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var pmat := CanvasItemMaterial.new()
+		pmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_particles.material = pmat
+		_particles.draw.connect(_draw_particles)
+		add_child(_particles)
+
+		_layout_box()
+		refresh_params()
+
+	func _layout_box() -> void:
+		var pad: float = PAD_BASE * zoom
+		position = Vector2(-pad, -pad)
+		size = card_size + Vector2(pad * 2.0, pad * 2.0)
+		for m in [_back_mat, _glow_mat]:
+			if m == null:
+				continue
+			m.set_shader_parameter("card_size", card_size)
+			m.set_shader_parameter("pad_px", pad)
+			m.set_shader_parameter("zoom_px", zoom)
+
+	func configure(p_active: bool, p_card_size: Vector2, p_zoom: float) -> void:
+		zoom = p_zoom
+		card_size = p_card_size
+		visible = p_active
+		set_process(p_active)
+		_layout_box()
+		if p_active:
+			refresh_params()
+
+	func refresh_params() -> void:
+		_params = EnergyPillar.get_params(EnergyPillar.Style.GILDED_VOID)
+		var preset: Dictionary = EnergyPillar.get_preset(EnergyPillar.Style.GILDED_VOID)
+		var hue_shift: float = float(_params.get("hue_shift", 0.0))
+		var sat_mul: float = float(_params.get("saturation", 1.0))
+
+		var c_prim: Color = EnergyPillar._tint_color(preset.get("primary", Color(0.98, 0.78, 0.14)), hue_shift, sat_mul)
+		var c_sec: Color = EnergyPillar._tint_color(preset.get("secondary", Color(0.58, 0.42, 0.04)), hue_shift, sat_mul)
+		var c_core: Color = EnergyPillar._tint_color(preset.get("core", Color(1.0, 0.96, 0.72)), hue_shift, sat_mul)
+		var c_back: Color = EnergyPillar._tint_color(preset.get("back", Color(0.04, 0.03, 0.01)), hue_shift, sat_mul)
+
+		var inten: float = float(_params.get("intensity", 1.08))
+		var width_val: float = float(_params.get("width", 1.0))
+		var soft_val: float = float(_params.get("softness", 1.0))
+		var back_a: float = float(_params.get("backing_alpha", 1.0))
+		var core_val: float = float(_params.get("core_strength", 1.0))
+
+		if _back_mat != null:
+			_back_mat.set_shader_parameter("width_scale", width_val)
+			_back_mat.set_shader_parameter("softness", soft_val)
+			_back_mat.set_shader_parameter("backing_alpha", back_a)
+			_back_mat.set_shader_parameter("back_col", Vector3(c_back.r, c_back.g, c_back.b))
+		if _glow_mat != null:
+			_glow_mat.set_shader_parameter("intensity", inten)
+			_glow_mat.set_shader_parameter("width_scale", width_val)
+			_glow_mat.set_shader_parameter("softness", soft_val)
+			_glow_mat.set_shader_parameter("core_strength", core_val)
+			_glow_mat.set_shader_parameter("col_primary", Vector3(c_prim.r, c_prim.g, c_prim.b))
+			_glow_mat.set_shader_parameter("col_secondary", Vector3(c_sec.r, c_sec.g, c_sec.b))
+			_glow_mat.set_shader_parameter("col_core", Vector3(c_core.r, c_core.g, c_core.b))
+		_resize_pool()
+
+	func _resize_pool() -> void:
+		var raw_cnt: float = float(_params.get("particle_count", 138.0))
+		var cap: int = 56 if zoom <= 1.05 else 88
+		var target_cnt: int = mini(cap, clampi(int(round(raw_cnt * 0.55)), 0, 96))
+		while _pool.size() < target_cnt:
+			_pool.append(_spawn_particle(true))
+		if _pool.size() > target_cnt:
+			_pool.resize(target_cnt)
+
+	func _spawn_particle(random_phase: bool) -> Dictionary:
+		var wide: bool = _rng.randf() < 0.24
+		return {
+			"s": _rng.randf(),
+			"vs": _rng.randf_range(0.035, 0.095),
+			"off": _rng.randf_range(1.2, 5.8) if wide else _rng.randf_range(1.0, 4.2),
+			"voff": _rng.randf_range(-0.9, 0.9),
+			"age": _rng.randf() if random_phase else 0.0,
+			"life": _rng.randf_range(1.1, 2.4),
+			"sz": _rng.randf_range(1.0, 2.2),
+			"phase": _rng.randf() * TAU,
+			"hot": _rng.randf(),
+		}
+
+	func _perimeter_point(s_norm: float, normal_off: float) -> Vector2:
+		var pad: float = PAD_BASE * zoom
+		var w: float = maxf(4.0, card_size.x)
+		var h: float = maxf(4.0, card_size.y)
+		var perim: float = 2.0 * (w + h)
+		var d: float = fposmod(s_norm, 1.0) * perim
+		var ox: float = pad
+		var oy: float = pad
+		if d < w:
+			return Vector2(ox + d, oy - normal_off)
+		if d < w + h:
+			return Vector2(ox + w + normal_off, oy + (d - w))
+		if d < 2.0 * w + h:
+			return Vector2(ox + w - (d - w - h), oy + h + normal_off)
+		return Vector2(ox - normal_off, oy + h - (d - 2.0 * w - h))
+
+	func _process(d: float) -> void:
+		if not visible:
+			return
+		var speed_mul: float = maxf(0.0, float(_params.get("speed", 1.0)))
+		var sd: float = d * speed_mul
+		_sim_t += sd
+		if _back_mat != null:
+			_back_mat.set_shader_parameter("t", _sim_t)
+		if _glow_mat != null:
+			_glow_mat.set_shader_parameter("t", _sim_t)
+		if sd > 0.0:
+			for i in _pool.size():
+				var p: Dictionary = _pool[i]
+				var age_v: float = float(p["age"]) + sd / maxf(0.1, float(p["life"]))
+				var s_v: float = fposmod(float(p["s"]) + float(p["vs"]) * sd, 1.0)
+				if age_v >= 1.0:
+					_pool[i] = _spawn_particle(false)
+				else:
+					p["age"] = age_v
+					p["s"] = s_v
+					_pool[i] = p
+		if is_instance_valid(_particles):
+			_particles.queue_redraw()
+
+	func _draw_particles() -> void:
+		if not visible or _pool.is_empty():
+			return
+		var p_alpha: float = float(_params.get("particle_alpha", 0.95))
+		if p_alpha <= 0.005:
+			return
+		var preset: Dictionary = EnergyPillar.get_preset(EnergyPillar.Style.GILDED_VOID)
+		var hue_shift: float = float(_params.get("hue_shift", 0.0))
+		var sat_mul: float = float(_params.get("saturation", 1.0))
+		var c_prim: Color = EnergyPillar._tint_color(preset.get("primary", Color(0.98, 0.78, 0.14)), hue_shift, sat_mul)
+		var c_core: Color = EnergyPillar._tint_color(preset.get("core", Color(1.0, 0.96, 0.72)), hue_shift, sat_mul)
+		var width_val: float = maxf(0.3, float(_params.get("width", 1.0)))
+		var sz_mul: float = float(_params.get("particle_size", 0.95))
+		var glow_t: Texture2D = Vfx.glow_tex()
+
+		for p in _pool:
+			var tt: float = float(p["age"])
+			if tt >= 1.0:
+				continue
+			var fade: float = sin(tt * PI)
+			var tw: float = 0.65 + 0.35 * sin(_sim_t * 7.5 + float(p["phase"]))
+			var alpha: float = clampf(fade * tw * p_alpha, 0.0, 1.0)
+			if alpha <= 0.02:
+				continue
+			var drift: float = float(p["off"]) + sin(_sim_t * 2.4 + float(p["phase"])) * float(p["voff"])
+			var pos: Vector2 = _perimeter_point(float(p["s"]), clampf(drift, 0.6, 6.2) * zoom * width_val)
+			var sz: float = maxf(0.8, float(p["sz"]) * zoom * 0.42 * sz_mul)
+			var col: Color = c_prim.lerp(c_core, float(p["hot"]))
+			var halo: float = sz * 2.8
+			_particles.draw_texture_rect(glow_t, Rect2(pos - Vector2(halo, halo), Vector2(halo * 2.0, halo * 2.0)), false, Color(c_prim, alpha * 0.42))
+			var core_r: float = sz * 1.25
+			_particles.draw_texture_rect(glow_t, Rect2(pos - Vector2(core_r, core_r), Vector2(core_r * 2.0, core_r * 2.0)), false, Color(col, alpha * 0.85))

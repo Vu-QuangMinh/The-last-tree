@@ -21,6 +21,7 @@ var _hidden_os := false
 var _blank: ImageTexture
 var _last_pos := Vector2(-9999.0, -9999.0)
 var _last_override := ""
+var _pull := Vector2.ZERO  # Essence snap: how far the drawn arrow stands from the real pointer (the real one is never moved)
 
 
 func _ready() -> void:
@@ -52,10 +53,26 @@ func _process(d: float) -> void:
 	var mp := get_local_mouse_position()
 	var prev_angle := _angle
 	_angle = lerp_angle(_angle, SLANT, clampf(d * 16.0, 0.0, 1.0))
-	if mp.distance_squared_to(_last_pos) > 0.01 or _last_override != override_name or absf(_angle - prev_angle) > 0.001:
+	var want := Vector2.ZERO
+	var orb := _hovered_orb()
+	if orb != null and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and orb.snap_reaches(get_global_mouse_position()):
+		want = orb.get_global_transform() * (orb.size / 2.0) - get_global_mouse_position()
+	var prev_pull := _pull
+	_pull = _pull.lerp(want, clampf(d * 30.0, 0.0, 1.0))
+	if mp.distance_squared_to(_last_pos) > 0.01 or _last_override != override_name or absf(_angle - prev_angle) > 0.001 or _pull.distance_squared_to(prev_pull) > 0.01:
 		_last_pos = mp
 		_last_override = override_name
 		queue_redraw()
+
+
+## The snapping Essence under the pointer (the one that would take the click): itself, or the one in the chant slot hovered.
+func _hovered_orb() -> ElementIcon:
+	var h := get_viewport().gui_get_hovered_control()
+	if h is Panel:
+		for c in h.get_children():
+			if c is ElementIcon and c.snap:
+				return c
+	return h as ElementIcon if h is ElementIcon and h.snap else null
 
 
 func _draw() -> void:
@@ -70,7 +87,7 @@ func _draw() -> void:
 		return
 	var h := SIZE_PX
 	var w := h * t.get_width() / float(t.get_height())
-	draw_set_transform(get_local_mouse_position(), _angle, Vector2.ONE)
+	draw_set_transform(get_local_mouse_position() + _pull, _angle, Vector2.ONE)
 	draw_texture_rect(t, Rect2(Vector2(-w / 2.0, -2.0), Vector2(w, h)), false)  # (tip at the origin: the pointer's hotspot)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
